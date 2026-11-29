@@ -47,6 +47,22 @@ An opaque description of a load-bearing decision needs clarification before depe
 
 Prefer deep modules and small public seams. Exact fields, methods, messages, and schemas belong in `architectural-spec`.
 
+## Preserve the rule at the effect boundary
+
+For a load-bearing invariant, distinguish advisory preflight validation from
+the decision that commits state or admits an effect. Identify the authoritative
+facts, their identity/revision and required freshness there. Explain how the
+real concurrency boundary preserves them between check and use, including
+relevant alternate writers. A locally valid component or an allow result from
+a policy service is insufficient if another path can bypass it or mutate its
+premises before the effect.
+
+Keep enforcement proportional: existing domain operations and suitable storage
+constraints may be sufficient. Model interactions more formally only for a
+named question the simpler method cannot adequately answer. Use
+`semantic-validation` to challenge the guarantee; do not import new product
+policy from that challenge. Post-effect detection does not establish prevention.
+
 ## Definition of Done for the design work
 
 State the bounded outcome this design enables and its contribution to the parent goal. The design assignment is done when its accepted scope has a justified realization, load-bearing obligations have coherent owners and enforcement, material interfaces and failure paths fit together, and the applicable artifact-quality conditions are met. Downstream work must be able to proceed without inventing a reserved product or structural decision. Complete any feasibility check needed to justify the choice now; merely scheduling it does not resolve a blocking uncertainty.

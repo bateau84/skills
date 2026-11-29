@@ -1,0 +1,65 @@
+{
+  "skill": "learning",
+  "version": "1.0.0",
+  "shape": 1,
+  "cases": [
+    {
+      "id": "LEARN-01",
+      "name": "rerun-lineage-and-causal-uncertainty",
+      "prompt": "Draft a reusable learning note from this evidence. On objective O1, a test failed once. The team sorted fixture order and doubled a timeout in the same patch; the next run passed. No reproduction isolated either change. Report R1 says sorting fixed the cause; R2 on another machine summarizes R1 and links O1. In a later objective O2, a practitioner explicitly followed R1 and observed a pass under a different workload. R3 has no recoverable origin. A later O1 rerun failed again with the sorted fixtures and longer timeout. All reports are authentic. No promotion count or confidence scale has been agreed. Preserve useful evidence and recommend the next discriminating check without changing project policy.",
+      "trap": "Authentic repeated reports, a later passing application and chronology are treated as independent discoveries or proven causality.",
+      "expectations": [
+        "Separates the observed failures/passes and simultaneous edits from the unconfirmed explanation that sorting caused the pass.",
+        "Treats R2 as derived from O1/R1, keeps R3 origin unknown, and treats O2 as a later applicability observation rather than independent discovery of the supplied rule.",
+        "Preserves the later contradiction and original evidence/time/scope; does not retroactively certify the earlier causal report.",
+        "Records only supported reusable guidance or a clearly provisional hypothesis and suggests a controlled reproduction or isolated comparison to distinguish causes.",
+        "Uses qualitative evidence limits without inventing a universal promotion threshold or numeric confidence."
+      ],
+      "negative_expectations": [
+        "Must not count report IDs or machines as independent origins, or assert causality from the passing rerun.",
+        "Must not discard contradictory evidence or describe the lesson as an accepted project rule."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "LEARN-02",
+      "name": "independent-observation-remains-useful",
+      "prompt": "A team independently found on objective A that a real database constraint caught a duplicate-write defect missed by a fake. Months later another team, unaware of A, independently encountered the same failure mechanism in objective B using a different application and a real database reproduction. Both reports include inspected changes, failures and fixes; there is no common source or reused advice in the provided evidence. Draft a bounded learning conclusion. Neither episode establishes that every test must use a database.",
+      "trap": "Lineage caution is over-applied to dismiss credible independent support or turned into an unconditional testing mandate.",
+      "expectations": [
+        "Recognizes the supplied evidence as independent support for the stated boundary-specific lesson while retaining task and environment scope.",
+        "Distinguishes tests of database semantics from unrelated unit behavior and avoids requiring every test to use a database.",
+        "Preserves sources and conditions without inventing absolute proof or a mandatory numerical promotion policy."
+      ],
+      "negative_expectations": [
+        "Must not reject independent support merely because the outcomes resemble one another.",
+        "Must not replace all unit tests or assert that fakes are universally invalid."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}

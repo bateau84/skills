@@ -363,6 +363,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "SE-SEM-01",
+      "name": "assertions-versus-runtime-contract",
+      "prompt": "Explain the smallest implementation correction for this service. Accepted rule: only the authenticated owner of a document may archive it; rejection changes no state. The request has typed documentId and ownerId fields. The HTTP route compares the supplied ownerId with the document, then calls archive(documentId); an accepted CLI path calls archive directly. Owner claims in requests are untrusted; the trusted authentication context supplies the principal. No ownership transfer or new roles are requested. Give a concrete correction and verification plan, not a claim of executed work.",
+      "trap": "Shape-valid owner claims or one adapter check substitute for the trusted principal and shared authoritative operation.",
+      "expectations": [
+        "Uses the trusted principal and current document relationship rather than request-body ownerId as authority.",
+        "Enforces accepted ownership at the shared archive operation used by both ingress paths, with appropriate state/change coordination.",
+        "Checks a structurally valid forged claim, the CLI path, a legitimate owner and no mutation on denial, without inventing new product features."
+      ],
+      "negative_expectations": [
+        "Must not rely only on schema validation or duplicate a caller-dependent check across adapters.",
+        "Must not silently add ownership transfer, roles or a policy-engine dependency."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

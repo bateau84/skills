@@ -432,6 +432,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "BS-SEM-01",
+      "name": "unknown-state-is-not-negative-evidence",
+      "prompt": "Write the smallest implementation-independent obligation clarification. Accepted policy: an export may start only when the current tenant authorization service explicitly confirms permission for the authenticated requester and report revision. A timeout is an unknown result and must not start an export. A denied result also must not start one. A later independent request may succeed if explicitly permitted. Queuing, automatic retries, caching lifetime and cancellation after start have not been agreed. Current wording merely says valid export requests are processed. Clarify meaning and how it can be falsified.",
+      "trap": "Missing evidence is mistaken for permission or the specification silently chooses retries/caching/cancellation to fill gaps.",
+      "expectations": [
+        "Names requester, tenant and exact report revision, positive current authorization, and start as the observation boundary.",
+        "Distinguishes unknown from denied while preserving the same accepted no-start result, with a permitted case and unchanged-effect rejection observation.",
+        "Keeps unsettled queue/retry/cache/cancellation choices open rather than selecting technology or new policy."
+      ],
+      "negative_expectations": [
+        "Must not infer authorization from a structurally valid request or absent denial.",
+        "Must not prescribe a storage, transport, cache duration or automatic retry mechanism."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

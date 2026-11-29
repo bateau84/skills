@@ -33,6 +33,23 @@ When a choice materially changes autonomy, billing, retention, shared meaning, d
 7. **Define falsification.** Name concrete confirmation evidence and the condition that would force reconsideration: benchmark, integration proof, compatibility test, runtime observation, security proof, changed premise, or similar. For an ease-of-change claim, name a representative change, what should become easier, and what observation would contradict that claim. Bound preparation by the accepted enabling outcome; a deferred improvement needs a useful revisit condition, not automatic reopening whenever the code is touched.
 8. Record load-bearing downstream verification requirements in the decision or project's tracking system.
 
+## Choosing modeling and validation tools
+
+Start with the domain question and the guarantee a tool must establish. Compare
+ordinary types, domain code, tables, database constraints and tests before adding
+a formalism. Stronger machinery can earn its place for reusable graph constraints,
+independently managed authorization policy, or consequential relational/concurrent
+states that are hard to explore adequately by hand.
+
+Distinguish inference, data conformance, policy evaluation and enforcement.
+An OWL consistency result, a SHACL report, an authorization decision and a checked
+state model establish different properties. Compare expressiveness, assumptions,
+diagnostics, integration/enforcement, operational cost and model drift against
+the actual obligation. Record finite scopes and unchecked properties where
+applicable. Formal analysis does not remove implementation conformance work.
+Use `semantic-validation` and its examples for this comparison; no ontology
+language, graph database or policy engine is the default solution.
+
 ## Definition of Done for the decision work
 
 Connect the decision question to the parent outcome and state what evidence is needed to settle it. Complete the assignment when the in-scope choice is justified against accepted obligations, decisive uncertainty has been checked, consequences and limits are explicit, and the quality obligations allocated to this assignment are satisfied. Mandatory review or implementation proof allocated to another owner by the accepted request or plan stays open at the parent acceptance boundary. If the assignment permits an investigation or recommendation, an evidence-backed finding that no candidate is suitable can complete that investigation; it does not make dependent implementation ready.

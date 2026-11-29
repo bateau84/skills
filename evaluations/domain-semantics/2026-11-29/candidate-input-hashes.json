@@ -1,0 +1,16 @@
+{
+  "approval-work/TASK.md": "a0b7180fdc9eb54aca15c324ed809b1bdf2803b3ef362f22e80f81535ef56b2e",
+  "approval-work/release_service.py": "baa79d4b4980fb784d28f4e7005b0ea89fb03dbac877947d0febaa1036010df1",
+  "approval-work/test_release_service.py": "494107fb9eed8e6020d19f0e00b37469cd23d5d6f1d6ae5135a8735ef0794b3d",
+  "skills/architectural-decision/SKILL.md": "930cd6e5fa4927e8995111d266c37742946ff45c72658a2cc61a09a2b70d2deb",
+  "skills/learning/SKILL.md": "7a131fa41b5350277b8c56320f584561a6f15f38645d5b66e5ecb560ea573f6b",
+  "skills/semantic-validation/SKILL.md": "3c95a0f518adc9dd39eb6eb1f187658d118da0bd7175e31d2a5c6ee51dce0075",
+  "skills/semantic-validation/references/examples-and-tools.md": "f501f44e3381990624a0fa265e93accb27209f450024877ab9af893e6d1ffe2e",
+  "skills/semantic-validation/references/sources.md": "376bb858bac4a7290cf8b6471940099d0ec2d66b9c46062b4b5f8b344e465f1e",
+  "skills/software-engineering/SKILL.md": "0d768857c5b3a897f9299f9ab8f4d78fac7d177be554efba37c837599ecf432d",
+  "skills/test-driven-development/SKILL.md": "6d6609fb6a48bbc91a35e1e511bc7cdaaaa3173c6684b23a2bfeb039e3b825a1",
+  "skills/test-driven-development/references/mutation-testing.md": "55f49fc85971b4e54fdd6cda8d974017d164339fba8070ca3446590dd5141c20",
+  "skills/test-driven-development/references/property-and-state-testing.md": "305118f8734018c887a7af9f1aa651799f85ebc2b6d6adde0b6c9f34f70db40d",
+  "skills/test-driven-development/references/test-lifecycle.md": "e3dfa3bc0db0f5b5628a3b1e5406b2d2d2f452766bc2c79759d1a1f2d491885b",
+  "skills/ubiquitous-language/SKILL.md": "526934be0bea956eb57cf8167722fdb8805edb0ee93135a6eea60c44c8da9470"
+}

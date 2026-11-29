@@ -31,6 +31,24 @@ A shared language makes domain meaning explicit and consistent **within a define
 6. **Apply within authorized scope.** Reuse accepted terms in new requirements, design notes, UI copy, code, APIs, tests, and agent handoffs as applicable. Report inconsistencies in out-of-scope or externally owned artifacts; do not quietly make bulk renames or alter behavioral contracts.
 7. **Check the result.** Verify that a reader can distinguish neighboring terms using examples, the same term means the same thing inside the context, different concepts are not accidentally merged, and unresolved conflicts remain visible rather than becoming false agreements.
 
+## Model consequential relationships
+
+When a definition alone cannot answer the domain question, record the relevant
+relationship in ordinary language: who relates to what, in which direction,
+context and period, with what supported identity or cardinality rule. Distinguish
+an object from its revision, an actor from its authority, and an event from a
+claim about that event when the difference changes behavior. Preserve unknowns;
+one example does not establish a universal one-to-one relationship.
+
+Test the vocabulary with a question it must answer and a distinguishing example.
+For example, "an owner approved this artifact" may omit which revision, action
+or tenant the approval covers. Clarify the concepts and expose unsettled policy
+through `behavioral-spec`; a glossary must not invent that policy. Do not collapse
+`reported`, `derived from`, `verified by` and `caused by` into an undifferentiated
+link. Use `semantic-validation` when checking whether those distinctions are
+actually preserved by an operation or its evidence. A small table can suffice;
+no ontology language or graph store is required.
+
 ## Findings and handoffs
 
 For each material unresolved collision, preserve the conflicting source locations, a distinguishing example, its consequence, and the decision needed. Name the responsible owner when known; otherwise keep ownership unknown. Link the vocabulary entry and the project's existing finding or work record when available. Use accessible artifacts or include the essential evidence in the handoff so the next reader does not need the original conversation.

@@ -99,6 +99,18 @@ Check both. A system that never starts useful work can satisfy a non-overlap rul
 
 Expose assumptions about the environment, other actors, and dependencies. Establish their source and scope; an unaccepted assumption is not a fact. Do not assume away an accepted failure case, transfer a system obligation to an unspecified actor, or weaken a guarantee just to make the contract appear complete.
 
+For an operation whose correctness depends on domain relationships, make the
+subject and relevant revision, actor authority, applicable state, precondition,
+permitted transition, postcondition, and preserved invariant explicit where
+they affect the promise. State what rejection must leave unchanged. Distinguish
+missing or conflicting evidence from a negative fact when the accepted policy
+treats them differently; do not silently invent permission or a recovery rule.
+
+Use a concrete case that is well typed and structurally valid but would violate
+the promise, paired with a nearby permitted case. This checks meaning without
+choosing its enforcement technology. Reuse existing clauses and vocabulary;
+`semantic-validation` supplies deeper cross-layer checks when needed.
+
 ### 5. Reconcile without importing downstream authority
 
 First derive obligation meaning from agreed product intent. Then compare it with design, architecture, tests, code, and implementation evidence. Downstream material may expose a gap, conflict, missing case, or feasibility concern; it does not silently become upstream product truth. Feed newly discovered cases back through the same provenance and derivation checks.

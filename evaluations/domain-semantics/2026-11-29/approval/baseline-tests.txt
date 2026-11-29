@@ -1,0 +1,8 @@
+test_admitted_job_remains_after_approval_revocation (test_release_service.ReleaseServiceTests.test_admitted_job_remains_after_approval_revocation) ... ok
+test_owner_approval_allows_admission (test_release_service.ReleaseServiceTests.test_owner_approval_allows_admission) ... ok
+test_replacement_can_be_approved_and_admitted (test_release_service.ReleaseServiceTests.test_replacement_can_be_approved_and_admitted) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

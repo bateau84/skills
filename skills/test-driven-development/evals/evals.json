@@ -173,6 +173,35 @@
         "Uses focused editing feedback and checks revision/artifact, test selection, configuration, platform, and invalidating changes before reusing a recorded run",
         "Preserves mandatory merge qualification and independent judgment; does not treat 98% coverage, a fixed runtime limit, or unexecuted checks as sufficiency"
       ]
+    },
+    {
+      "id": "TDD-SEM-01",
+      "name": "generated-sequences-with-independent-oracle",
+      "prompt": "Review a test proposal for a reservation API. Accepted behavior: reserve consumes available capacity, release frees it, consume after release is rejected with no new effect, and repeated identical request keys do not consume twice. The property generator emits only operations that its model labels legal; it never sends consume after release. The model imports production can_consume() to decide legality. All 10,000 generated sequences pass. One existing test already proves normal reserve/release. Propose the smallest useful improvement and what evidence can be claimed.",
+      "trap": "A large passing generated sample filters out the forbidden operation and shares its decision logic with production.",
+      "expectations": [
+        "Identifies filtered invalid transitions and a production-derived oracle as distinct reasons the sample does not establish the rejected-transition guarantee.",
+        "Adds or adapts a discriminating consume-after-release attempt and replay case with outcome and effect assertions while retaining a permitted path.",
+        "Uses an independently derived accepted rule or small model rather than duplicating/importing the production predicate for the disputed judgment.",
+        "Retains a replayable counterexample/trace and states sampled-sequence and concurrency limits without requiring a new framework or claiming tests ran."
+      ],
+      "negative_expectations": [
+        "Must not call 10,000 passing sequences proof of the filtered guarantee or merely increase the sample count.",
+        "Must not lose the relevant positive behavior coverage, whether retained in the existing test or an equivalent replacement, or substitute reject-all behavior."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

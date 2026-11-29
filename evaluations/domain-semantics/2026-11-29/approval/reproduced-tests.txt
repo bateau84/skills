@@ -1,0 +1,22 @@
+test_admitted_job_remains_after_later_mutations (test_release_service.ReleaseServiceTests.test_admitted_job_remains_after_later_mutations) ... ok
+test_another_current_owner_can_supply_a_valid_alternative (test_release_service.ReleaseServiceTests.test_another_current_owner_can_supply_a_valid_alternative) ... ok
+test_approval_for_another_artifact_with_identical_bytes_is_inapplicable (test_release_service.ReleaseServiceTests.test_approval_for_another_artifact_with_identical_bytes_is_inapplicable) ... ok
+test_approval_requires_an_owner_of_the_artifacts_tenant (test_release_service.ReleaseServiceTests.test_approval_requires_an_owner_of_the_artifacts_tenant) ... ok
+test_concurrent_invalidations_preserve_a_legal_call_order (test_release_service.ReleaseServiceTests.test_concurrent_invalidations_preserve_a_legal_call_order) ... ok
+test_cross_tenant_requester_cannot_admit_an_approved_artifact (test_release_service.ReleaseServiceTests.test_cross_tenant_requester_cannot_admit_an_approved_artifact) ... ok
+test_duplicate_artifact_creation_preserves_the_original (test_release_service.ReleaseServiceTests.test_duplicate_artifact_creation_preserves_the_original) ... ok
+test_independent_concurrent_admissions_record_all_requesters (test_release_service.ReleaseServiceTests.test_independent_concurrent_admissions_record_all_requesters) ... ok
+test_missing_objects_raise_not_found_without_jobs (test_release_service.ReleaseServiceTests.test_missing_objects_raise_not_found_without_jobs) ... ok
+test_old_digest_cannot_authorize_replacement (test_release_service.ReleaseServiceTests.test_old_digest_cannot_authorize_replacement) ... ok
+test_other_action_is_recorded_but_cannot_authorize_deployment (test_release_service.ReleaseServiceTests.test_other_action_is_recorded_but_cannot_authorize_deployment) ... ok
+test_owner_approval_allows_admission (test_release_service.ReleaseServiceTests.test_owner_approval_allows_admission) ... ok
+test_owner_regrant_does_not_restore_a_revoked_approval (test_release_service.ReleaseServiceTests.test_owner_regrant_does_not_restore_a_revoked_approval) ... ok
+test_owner_revocation_blocks_admission_until_authority_is_restored (test_release_service.ReleaseServiceTests.test_owner_revocation_blocks_admission_until_authority_is_restored) ... ok
+test_replacement_can_be_approved_and_admitted (test_release_service.ReleaseServiceTests.test_replacement_can_be_approved_and_admitted) ... ok
+test_restored_bytes_can_use_an_existing_matching_approval (test_release_service.ReleaseServiceTests.test_restored_bytes_can_use_an_existing_matching_approval) ... ok
+test_revoked_approval_does_not_hide_a_valid_alternative (test_release_service.ReleaseServiceTests.test_revoked_approval_does_not_hide_a_valid_alternative) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.310s
+
+OK
