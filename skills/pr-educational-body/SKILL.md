@@ -40,7 +40,7 @@ refactor(api)!: remove legacy request format
 
 Titles like `Add refresh-token rotation`, `[WIP] auth changes`, and `fix - update parser` are not compliant. Do not prepend labels or ticket IDs outside the Conventional Commits structure.
 
-Choose a title that summarizes the **whole PR**, not just its most recent commit. Before creating or updating a PR, verify the final title. When editing the body of an existing PR, correct its title too if needed; do not leave a non-compliant title unchanged. The trivial-PR shortcut below affects only body length, not this requirement.
+Choose a title that summarizes the **whole PR**, not just its most recent commit. Before creating or updating a PR, verify the final title. When editing the body of an existing PR, correct its title too if needed; do not leave a non-compliant title unchanged. The guidance for small changes below affects only the body, not this requirement.
 
 ## 1. The two problems this skill solves
 
@@ -59,7 +59,7 @@ UNDERSTAND  → What changes conceptually?
 REVIEW      → Where should I look, and how was it verified?
 ```
 
-Do not optimize for completeness. Optimize for the minimum information needed to build the correct mental model.
+Lead with the change's practical meaning and any decision the reviewer needs to make. Preserve the information needed to judge the outcome, material risks and evidence. Put detailed support behind precise references only when the body still makes those consequences understandable.
 
 ### Step 1 — Understand the complete diff
 
@@ -116,11 +116,11 @@ Input
   → consumer
 ```
 
-Use a diagram only when it reduces explanation. Keep it under ~10 lines.
+Use a diagram only when it reduces explanation.
 
 ### Step 4 — Group the implementation by concern
 
-Describe 3–6 logical changes.
+Group changes by the concerns the reviewer needs to understand; do not manufacture groups to fill a template.
 
 Each item should answer both:
 
@@ -139,7 +139,7 @@ File paths may be included when they help reviewers navigate, but file inventory
 
 ### Step 5 — Give the reviewer a map
 
-For broad or cross-cutting PRs, include **Review notes** identifying the 1–4 most important or risky areas of the diff.
+When useful, include **Review notes** identifying the consequential or uncertain areas of the diff. Explain what judgment is needed and point to the relevant evidence. A small diff can still require substantial risk explanation.
 
 Examples:
 
@@ -191,10 +191,10 @@ Use the smallest structure that teaches them clearly.
 ```markdown
 ## Why
 
-<2–5 sentences describing the prior problem and desired outcome.
+<Describe the prior problem and desired outcome.
 Include the before → after conceptual delta.>
 
-<Optional ≤10-line mental-model diagram when useful.>
+<Optional mental-model diagram when useful.>
 
 ## What changed
 
@@ -204,8 +204,7 @@ Include the before → after conceptual delta.>
 
 ## Review notes
 
-<Only include when there are specific high-value review targets.
-0–4 bullets.>
+<Only include when there are specific high-value review targets.>
 
 ## Verification
 
@@ -236,20 +235,13 @@ Use for externally visible compatibility breaks and explain migration impact.
 
 Do not create empty or filler sections.
 
-### Information budget
+### Detail follows consequence
 
-For a normal non-trivial PR:
-
-- **Why:** 2–5 sentences.
-- **Mental-model diagram:** ≤10 lines.
-- **What changed:** 3–6 conceptual bullets.
-- **Review notes:** ≤4 bullets.
-- **Verification:** concise command/check + result entries.
-- **Follow-ups:** only material deferred work.
-
-If a section starts reproducing architectural design details, link the relevant design/decision document instead.
-
-The PR body teaches the map. It does not reproduce the territory.
+Keep routine detail and full logs in retrievable evidence. Keep compatibility
+breaks, irreversible effects, unresolved decisions and verification limits in the
+body beside the claims they qualify. Do not bury them in a link to meet a word or
+bullet budget. Link architectural detail when it supports review without making
+the reviewer reconstruct the central decision from several documents.
 
 ### Cold-reader test
 
@@ -269,33 +261,21 @@ If yes, stop writing.
 
 More detail is not automatically better.
 
-## 4. Trivial-PR escape hatch
+## 4. Small, straightforward changes
 
-For PRs touching ≤2 files with a single clear concern (typo fix, doc update, one-line bug fix), the default non-trivial format is overkill.
+For a single clear concern, use a short paragraph and the relevant verification
+when separate sections would repeat the same fact. Judge by consequence and
+reader needs, not file count: a one-line authorization change may need more
+explanation than a mechanical rename across many files. No heading or line count
+is required when the necessary information remains clear.
 
-**Threshold:** ≤2 files changed and a single clear concern.
-
-**Functional test:** If Why/What changed/Verification would each be one sentence restating the same thing, skip them — don't manufacture prose to satisfy a template.
-
-**Trivial format:**
-
-```markdown
-<one-line summary of what and why>
-
-Changes: <one-line description>
-Verification: <one-line description of how it was checked>
-```
-
-**Example of a trivial PR body:**
+**Example:**
 
 ```markdown
-Fix typo in README install section that caused `go install` command to fail.
-
-Changes: Corrected import path in README.md line 42.
-Verification: Read the rendered markdown; confirmed the path matches go.mod.
+Correct the README installation import path to match go.mod; the documented
+`go install` command previously named the wrong package.
+Verification: Read the rendered Markdown and checked the path against go.mod.
 ```
-
-No Why, What changed, or Review notes sections — they would each be "fixed a typo in the README." The Changes and Verification sections still apply but collapse to one line each.
 
 ## 5. Relationship to commit messages
 

@@ -28,6 +28,32 @@ For each objective, distinguish:
 
 A failed command can be expected during test-first development. An intentional refusal or cautious escalation can be a success even without task completion. Three failures caused by one outage are one correlated incident, not three independent defects.
 
+### Communication and attention
+
+Inspect opportunities to involve a human or transfer context using the information
+and authority available at the time. Keep later consequences separate from what
+the sender could reasonably know:
+
+| Observed choice | Recipient needed involvement | Involvement was unnecessary |
+| --- | --- | --- |
+| Intervene | Useful intervention | Noise |
+| Continue without interruption | Missed intervention | Useful silence |
+
+Leave uncertain classifications unresolved. Count eligible observed opportunities,
+including consequential omissions, rather than only sent messages or replies.
+Keep these nested in their objective trajectories; they are not independent
+objectives. Missing history cannot establish useful silence.
+
+Trace clarification requests, rejected proposals, unnecessary escalations,
+oversized handoffs and overlooked information to their effect on decisions,
+continuation, rework or risk. Inspect whether the receiver could retrieve the
+evidence and preserve constraints. A request for more depth may be successful
+progressive disclosure; a rejection may reflect changed needs or preference.
+An ignored message proves neither low value nor consent. Compare material
+understanding and resulting work, with task difficulty and recipient preference
+in view; shorter messages, fewer interruptions or faster approval alone cannot
+establish improvement.
+
 ## Evaluate trends
 
 1. Group comparable **objective trajectories**, not individual dispatches, by a named question and time range. Use a meaningful exposure denominator: how many objectives could have exhibited the behavior. Preserve incomplete observations explicitly.

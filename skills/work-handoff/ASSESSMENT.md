@@ -14,6 +14,7 @@ Review the **handoff artifact** against accepted intent and available current ev
 8. **Contract integrity:** In cross-component work, source and target, normative levels, interface status and observable seam acceptance are clear. A suggested endpoint does not become required merely through restatement.
 9. **Destination neutrality:** The artifact does not depend on Markdown checkboxes, GitHub labels, an agent scheduler, private chat links, or a specific host to remain meaningful.
 10. **Proportionate detail and safety:** The document preserves necessary context without dumping transcripts, guessed implementation steps, private data or secrets.
+11. **Review context:** A first independent assessment receives source evidence before prior opinions, with actual host-context limits stated and unresolved findings retained for later reconciliation. A follow-up receives the relevant findings immediately. A label or fresh session alone is not evidence of isolation.
 
 ## Evidence limits
 

@@ -59,3 +59,15 @@ When direct evidence contradicts recalled learning:
 If a heuristic loses enough independent support, demote its confidence rather than pretending it remains validated; loss of support alone does not prove the whole heuristic false.
 
 Memory and heuristics never silently override current accepted authority or direct current evidence.
+
+## Communication lessons
+
+Record what the recipient needed to understand, decide or accomplish and what
+the communication helped or prevented. Repeated clarification, rejected proposals,
+large handoffs or ignored messages are leads to inspect, not proof of failure.
+Distinguish a missing consequential fact from a request for optional depth or a
+style preference; retain the recipient, task and observed consequence. Silence
+does not establish approval, usefulness or permission to widen autonomy. Preserve
+useful intervention and useful silence as well as mistakes. Use `agent-run-audit`
+when comparing opportunities and outcomes across work; do not infer a general
+brevity rule or causal improvement from message length alone.
