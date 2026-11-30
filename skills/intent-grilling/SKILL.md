@@ -12,8 +12,8 @@ The goal is enough understanding for `anchor-authoring`, not an exhaustive produ
 ## Method
 
 1. Identify the highest-impact unresolved question about product intent, outcome, accepted risk, or scope.
-2. Check existing documentation, code evidence, and permitted research before asking: do not ask the user to repeat what is already known.
-3. Ask one consequential question at a time. When useful, recommend an answer and state one short reason and a meaningful alternative. Keep the question neutral.
+2. Check existing documentation, code evidence, and permitted research before asking: do not ask the user to repeat what is already known. Complete useful authorized preparation that does not depend on the answer; routine uncertainty within the practitioner's authority is not a reason to stop.
+3. Ask the smallest consequential question that unlocks progress. Keep tightly coupled choices together when that helps the user decide, without turning the exchange into a questionnaire. Explain what the answer changes, offer an evidence-backed recommendation and meaningful alternative when useful, and identify a material consequence of waiting. Interrupt promptly if delay would put the accepted outcome at risk; otherwise use the next useful decision point. Keep the question neutral.
 4. Record the user's actual resolution separately from agent proposals and objective observations. Ambiguous replies are not approval of a stronger guarantee.
 5. Challenge contradictions, weak assumptions, unintended scope expansion, and premature architecture.
 6. Follow semantic dependencies as needed, but stop once the goal, observable success, scope, exclusions and reserved decisions are sufficiently clear.

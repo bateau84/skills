@@ -1,5 +1,10 @@
 # Optional runnable skill evaluations
 
+For the bounded attention/communication comparison and its distinct evidence
+limits, see [Attention engineering](attention-engineering.md). Its guided local
+artifact exercises do not qualify native loading or replace this runner's
+installation and exposure checks.
+
 The skill directories still load without Bun, Python, OCI images, Loom, or an
 evaluation runtime. Root tooling is an optional maintainer workflow:
 

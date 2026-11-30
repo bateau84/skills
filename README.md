@@ -42,3 +42,7 @@ any independently verified evaluation aggregate and retained manifest location.
 See [evaluation setup, controls, evidence and exit semantics](docs/evaluations.md)
 and [observed verification/gaps](docs/eval-verification.md). The historical
 four-variant pilot remains a separate record, not a new Boolean-score run.
+
+The [attention-engineering investigation](docs/attention-engineering.md) records
+the focused communication-method changes, combined artifact exercises with the
+agent charters, and limits on claims of effectiveness.
