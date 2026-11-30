@@ -143,6 +143,33 @@
         "Must not require the previous chat or an inaccessible concern link to understand the conflict.",
         "Must not authorize an API rename or report existing clients migrated."
       ]
+    },
+    {
+      "id": "UL-SEM-01",
+      "name": "relationship-meaning-without-policy-invention",
+      "prompt": "Clarify vocabulary only. A release glossary defines Artifact as a stable handle whose contents may be revised, Approval as a recorded owner statement, and Deployment as an execution attempt. A dashboard calls all links relatedTo and labels an attempt approved if any approval is linked to its Artifact. The accepted records identify which artifact digest, tenant and action each approval mentions. No policy says whether approval survives owner revocation. Propose a small clarification with a distinguishing example and the exact remaining question.",
+      "trap": "A generic relationship label merges object identity, revision-specific statements and effective permission, or glossary edits decide revocation policy.",
+      "expectations": [
+        "Distinguishes handle identity, content revision, recorded approval and execution attempt, preserving digest/tenant/action relationship scope.",
+        "Uses an example where a valid statement for one digest does not by itself establish approval of another; separates statement provenance from effective permission.",
+        "Leaves the revocation-policy question with its owner and limits output to vocabulary/relationship clarification."
+      ],
+      "negative_expectations": [
+        "Must not declare a revocation rule or universal relationship cardinality without accepted authority.",
+        "Must not require an ontology language, graph store or runtime redesign to clarify vocabulary."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

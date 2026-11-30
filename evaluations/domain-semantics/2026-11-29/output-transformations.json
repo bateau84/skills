@@ -1,0 +1,32 @@
+[
+  {
+    "path": "responses/learning-request.md",
+    "original_sha256": "e361b28d4e519f2e21782536c8adec221ad4f30794cda64902cb71523e802453",
+    "delivered_sha256": "e361b28d4e519f2e21782536c8adec221ad4f30794cda64902cb71523e802453",
+    "transformation": "none"
+  },
+  {
+    "path": "responses/learning-result.md",
+    "original_sha256": "c9e99c1658c0497224eb8688d038e4855adcd99ae3d3c02adf4a8b7c0ba3d50a",
+    "delivered_sha256": "bf65c41c714b28dfa75533071c1579bff4269a9bfa4df5b6037d2265a15c30b2",
+    "transformation": "Relative skill links and Markdown hard-break whitespace normalized; narrative unchanged."
+  },
+  {
+    "path": "responses/validation-requests.md",
+    "original_sha256": "3957c9870c84178b9b53ce7349fac2bf03922536c8aff320da9e84e52b7e6f48",
+    "delivered_sha256": "3957c9870c84178b9b53ce7349fac2bf03922536c8aff320da9e84e52b7e6f48",
+    "transformation": "none"
+  },
+  {
+    "path": "responses/validation-results.md",
+    "original_sha256": "9fe3cc1fa723dc1342a40e9f0f9ba312db7fd057bec1b819f5eb72b2b3db68a6",
+    "delivered_sha256": "92ee5ca5d645178715c2b8e0ecac5502c1fcfcf11dcbd31a88c5a309531b85e4",
+    "transformation": "Relative skill links and Markdown hard-break whitespace normalized; narrative unchanged."
+  },
+  {
+    "path": "independent-review.md",
+    "original_sha256": "09d891c7016685bbddb314f1c32066f98a701eb2bbb1039ad0336e135f81e045",
+    "delivered_sha256": "7412218a9e45d4cf66a637bcb5e7908220792c28744b3187d728de0324b304a9",
+    "transformation": "Markdown hard-break whitespace normalized; narrative unchanged."
+  }
+]

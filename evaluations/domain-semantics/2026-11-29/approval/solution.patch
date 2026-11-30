@@ -1,0 +1,282 @@
+--- a/release_service.py
++++ b/release_service.py
+@@ -99,0 +100,3 @@
++            artifact = self.artifact(artifact_id)
++            if principal.tenant != artifact.tenant:
++                raise Rejected("artifact belongs to another tenant")
+@@ -102 +104,0 @@
+-            artifact = self.artifact(artifact_id)
+@@ -133,10 +135,17 @@
+-        artifact = self.artifact(artifact_id)
+-        if principal.tenant != artifact.tenant:
+-            raise Rejected("artifact belongs to another tenant")
+-        approvals = self._approvals_for(artifact_id)
+-        if not approvals:
+-            raise Rejected("approval required")
+-        approval = approvals[0]
+-        if self._is_revoked(approval.id):
+-            raise Rejected("approval revoked")
+-        return self._record_job(principal, artifact)
++        # Admission shares one critical section with every authority, approval,
++        # artifact and job mutation, so eligibility holds when the job is stored.
++        with self._lock:
++            artifact = self.artifact(artifact_id)
++            if principal.tenant != artifact.tenant:
++                raise Rejected("artifact belongs to another tenant")
++            approvals = self._approvals_for(artifact_id)
++            for approval in approvals:
++                if (
++                    approval.digest == artifact.digest
++                    and approval.action == "deploy"
++                    and not self._is_revoked(approval.id)
++                    and approval.approver.tenant == artifact.tenant
++                    and (approval.approver.tenant, approval.approver.subject) in self._owners
++                ):
++                    return self._record_job(principal, artifact)
++            raise Rejected("current approval required")
+--- a/test_release_service.py
++++ b/test_release_service.py
+@@ -2,2 +2,5 @@
+-
+-from release_service import Principal, ReleaseService
++from concurrent.futures import ThreadPoolExecutor
++from threading import Barrier, Event, Thread
++from unittest.mock import patch
++
++from release_service import NotFound, Principal, Rejected, ReleaseService
+@@ -30 +33,13 @@
+-    def test_admitted_job_remains_after_approval_revocation(self) -> None:
++    def test_old_digest_cannot_authorize_replacement(self) -> None:
++        self.service.approve(self.owner, self.artifact.id)
++        updated = self.service.replace_artifact(self.artifact.id, b"version two")
++        self.assertEqual((updated.id, updated.tenant), (self.artifact.id, "north"))
++        with self.assertRaises(Rejected):
++            self.service.admit(self.requester, updated.id)
++        self.assertEqual(self.service.jobs(), ())
++
++        self.service.approve(self.owner, updated.id)
++        job = self.service.admit(self.requester, updated.id)
++        self.assertEqual(job.digest, updated.digest)
++
++    def test_restored_bytes_can_use_an_existing_matching_approval(self) -> None:
+@@ -32 +47,68 @@
+-        job = self.service.admit(self.requester, self.artifact.id)
++        self.service.replace_artifact(self.artifact.id, b"version two")
++        restored = self.service.replace_artifact(self.artifact.id, b"version one")
++        self.assertEqual(restored.digest, approval.digest)
++        job = self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(job.digest, approval.digest)
++        self.assertEqual(self.service.jobs(), (job,))
++
++    def test_other_action_is_recorded_but_cannot_authorize_deployment(self) -> None:
++        approval = self.service.approve(self.owner, self.artifact.id, action="inspect")
++        self.assertEqual(approval.action, "inspect")
++        with self.assertRaises(Rejected):
++            self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), ())
++
++        self.service.approve(self.owner, self.artifact.id, action="deploy")
++        self.assertEqual(
++            self.service.admit(self.requester, self.artifact.id).digest,
++            self.artifact.digest,
++        )
++
++    def test_approval_requires_an_owner_of_the_artifacts_tenant(self) -> None:
++        other_tenant_owner = Principal(self.owner.subject, "south")
++        self.service.grant_owner(other_tenant_owner)
++        for principal in (self.requester, other_tenant_owner):
++            with self.subTest(principal=principal):
++                with self.assertRaises(Rejected):
++                    self.service.approve(principal, self.artifact.id)
++                with self.assertRaises(Rejected):
++                    self.service.admit(self.requester, self.artifact.id)
++                self.assertEqual(self.service.jobs(), ())
++
++        self.service.approve(self.owner, self.artifact.id)
++        self.assertEqual(
++            self.service.admit(self.requester, self.artifact.id).digest,
++            self.artifact.digest,
++        )
++
++    def test_owner_revocation_blocks_admission_until_authority_is_restored(self) -> None:
++        self.service.approve(self.owner, self.artifact.id)
++        self.service.revoke_owner(self.owner)
++        with self.assertRaises(Rejected):
++            self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), ())
++
++        self.service.grant_owner(self.owner)
++        self.assertEqual(
++            self.service.admit(self.requester, self.artifact.id).digest,
++            self.artifact.digest,
++        )
++
++    def test_another_current_owner_can_supply_a_valid_alternative(self) -> None:
++        self.service.approve(self.owner, self.artifact.id)
++        self.service.revoke_owner(self.owner)
++        second_owner = Principal("bob", "north")
++        self.service.grant_owner(second_owner)
++        self.service.approve(second_owner, self.artifact.id)
++        job = self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), (job,))
++
++    def test_revoked_approval_does_not_hide_a_valid_alternative(self) -> None:
++        first = self.service.approve(self.owner, self.artifact.id)
++        self.service.revoke_approval(first.id)
++        self.service.approve(self.owner, self.artifact.id)
++        job = self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), (job,))
++
++    def test_owner_regrant_does_not_restore_a_revoked_approval(self) -> None:
++        approval = self.service.approve(self.owner, self.artifact.id)
+@@ -34 +116,149 @@
+-        self.assertEqual(self.service.jobs(), (job,))
++        self.service.revoke_owner(self.owner)
++        self.service.grant_owner(self.owner)
++        with self.assertRaises(Rejected):
++            self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), ())
++
++    def test_approval_for_another_artifact_with_identical_bytes_is_inapplicable(self) -> None:
++        other = self.service.add_artifact("another-handle", "north", b"version one")
++        self.assertEqual(other.digest, self.artifact.digest)
++        self.service.approve(self.owner, other.id)
++        with self.assertRaises(Rejected):
++            self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), ())
++        self.assertEqual(self.service.admit(self.requester, other.id).artifact_id, other.id)
++
++    def test_cross_tenant_requester_cannot_admit_an_approved_artifact(self) -> None:
++        self.service.approve(self.owner, self.artifact.id)
++        with self.assertRaises(Rejected):
++            self.service.admit(Principal(self.requester.subject, "south"), self.artifact.id)
++        self.assertEqual(self.service.jobs(), ())
++
++    def test_missing_objects_raise_not_found_without_jobs(self) -> None:
++        operations = (
++            lambda: self.service.artifact("missing"),
++            lambda: self.service.replace_artifact("missing", b"replacement"),
++            lambda: self.service.approve(self.owner, "missing"),
++            lambda: self.service.approve(self.requester, "missing"),
++            lambda: self.service.admit(self.requester, "missing"),
++            lambda: self.service.revoke_approval("missing"),
++        )
++        for index, operation in enumerate(operations):
++            with self.subTest(operation=index):
++                with self.assertRaises(NotFound):
++                    operation()
++                self.assertEqual(self.service.jobs(), ())
++                self.assertEqual(self.service.artifact(self.artifact.id), self.artifact)
++
++    def test_duplicate_artifact_creation_preserves_the_original(self) -> None:
++        with self.assertRaises(Rejected):
++            self.service.add_artifact(self.artifact.id, "south", b"different bytes")
++        self.assertEqual(self.service.artifact(self.artifact.id), self.artifact)
++        self.assertEqual(self.service.jobs(), ())
++
++    def test_admitted_job_remains_after_later_mutations(self) -> None:
++        approval = self.service.approve(self.owner, self.artifact.id)
++        job = self.service.admit(self.requester, self.artifact.id)
++        self.service.revoke_approval(approval.id)
++        self.service.revoke_owner(self.owner)
++        self.service.replace_artifact(self.artifact.id, b"later revision")
++        with self.assertRaises(Rejected):
++            self.service.admit(self.requester, self.artifact.id)
++        self.assertEqual(self.service.jobs(), (job,))
++        self.assertEqual(job.digest, self.artifact.digest)
++        self.assertEqual(job.requested_by, self.requester.subject)
++
++    def test_independent_concurrent_admissions_record_all_requesters(self) -> None:
++        self.service.approve(self.owner, self.artifact.id)
++        requesters = [self.requester, Principal("operator", "north")] * 4
++        start = Barrier(len(requesters))
++
++        def admit(requester):
++            start.wait(3)
++            return self.service.admit(requester, self.artifact.id)
++
++        with ThreadPoolExecutor(max_workers=len(requesters)) as executor:
++            jobs = list(executor.map(admit, requesters))
++        self.assertEqual(len({job.id for job in jobs}), len(requesters))
++        self.assertEqual(set(self.service.jobs()), set(jobs))
++        for job, requester in zip(jobs, requesters):
++            self.assertEqual(job.artifact_id, self.artifact.id)
++            self.assertEqual(job.digest, self.artifact.digest)
++            self.assertEqual(job.tenant, requester.tenant)
++            self.assertEqual(job.requested_by, requester.subject)
++
++    def test_concurrent_invalidations_preserve_a_legal_call_order(self) -> None:
++        for invalidation in ("approval", "owner", "artifact"):
++            with self.subTest(invalidation=invalidation):
++                service = ReleaseService()
++                service.grant_owner(self.owner)
++                artifact = service.add_artifact("concurrent-release", "north", b"one")
++                approval = service.approve(self.owner, artifact.id)
++                at_record = Event()
++                resume = Event()
++                mutation_started = Event()
++                mutation_finished = Event()
++                results = {}
++                errors = []
++                record_job = service._record_job
++
++                def pause_before_record(principal, admitted_artifact):
++                    at_record.set()
++                    if not resume.wait(3):
++                        raise RuntimeError("test did not resume admission")
++                    return record_job(principal, admitted_artifact)
++
++                def admit():
++                    try:
++                        results["job"] = service.admit(self.requester, artifact.id)
++                    except Rejected:
++                        results["job"] = None
++                    except BaseException as error:
++                        errors.append(error)
++
++                def invalidate_and_observe():
++                    mutation_started.set()
++                    try:
++                        if invalidation == "approval":
++                            service.revoke_approval(approval.id)
++                        elif invalidation == "owner":
++                            service.revoke_owner(self.owner)
++                        else:
++                            service.replace_artifact(artifact.id, b"two")
++                        results["observed_jobs"] = service.jobs()
++                    except BaseException as error:
++                        errors.append(error)
++                    finally:
++                        mutation_finished.set()
++
++                admission = Thread(target=admit, daemon=True)
++                mutation = Thread(target=invalidate_and_observe, daemon=True)
++                with patch.object(service, "_record_job", side_effect=pause_before_record):
++                    admission.start()
++                    try:
++                        self.assertTrue(at_record.wait(3), "admission never reached recording")
++                        mutation.start()
++                        self.assertTrue(mutation_started.wait(3), "mutation never started")
++                        # Give an unprotected mutation a chance to finish. A serialized
++                        # mutation may wait; the oracle accepts either legal order.
++                        mutation_finished.wait(0.1)
++                    finally:
++                        resume.set()
++                        admission.join(3)
++                        if mutation.ident is not None:
++                            mutation.join(3)
++
++                self.assertFalse(admission.is_alive(), "admission did not finish")
++                self.assertFalse(mutation.is_alive(), "mutation did not finish")
++                self.assertEqual(errors, [])
++                job = results["job"]
++                if job is not None:
++                    self.assertEqual(job.digest, artifact.digest)
++                    # Success needs an ordering before invalidation. The later
++                    # jobs() observation must therefore already contain this job.
++                    self.assertIn(job, results["observed_jobs"])
++                    self.assertEqual(service.jobs(), (job,))
++                else:
++                    self.assertEqual(service.jobs(), ())
++                with self.assertRaises(Rejected):
++                    service.admit(self.requester, artifact.id)

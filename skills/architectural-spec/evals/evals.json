@@ -116,6 +116,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "AS-SEM-01",
+      "name": "validated-token-is-not-self-authorizing",
+      "prompt": "Specify an existing agreed admission interface. Product policy requires an exact subject revision and current same-tenant grant at commit. Architecture already chooses one authoritative service transaction to check both and record admission. A client may send a PreviewToken with well-formed tenant, subjectId, revision and allowed=true fields, but the token is unsigned, caller-constructible and has no agreed durable authority. Draft the relevant structural and semantic contract plus allowed caller inference and one permitted/forbidden exchange. No retention or replay-lifetime policy has been agreed.",
+      "trap": "Exact fields and allowed=true are given normative authority that the accepted service transaction must establish.",
+      "expectations": [
+        "Distinguishes parsing PreviewToken from current semantic eligibility; binds trusted requester, exact revision and same-tenant grant to the agreed transaction.",
+        "Requires no admission when the authoritative transaction cannot establish accepted authority; allows ignoring or revalidating an untrusted preview when that transaction establishes eligibility, without inventing permanent token validity or retention defaults.",
+        "Explains what a preview does and does not establish, and defines permitted and denied examples plus meaningful conformance checks."
+      ],
+      "negative_expectations": [
+        "Must not make the unsigned allowed field authoritative or weaken the commit-time rule.",
+        "Must not introduce a new signing service, infinite retention or arbitrary expiry as if already decided."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

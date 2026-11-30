@@ -1,0 +1,6 @@
+Stale revision approval admitted replacement: True
+Other-tenant owner approval created and used: True
+Non-deploy action approval admitted deployment: True
+Revoked owner authority admitted new job: True
+Earlier revoked approval masked later valid approval: True
+Concurrent history: completed revoke, observed 0 jobs, then admission succeeded=True with final jobs=1

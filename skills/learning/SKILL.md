@@ -18,6 +18,36 @@ Record a lesson only when it is both reusable and supported by observed evidence
 5. Never store an unconfirmed theory as established learning.
 6. When recorded episodes justify a general rule, document it as a provisional heuristic. Strengthen confidence only with independent support and review appropriate to the consequence.
 
+## Preserve evidence meaning
+
+Separate the observed choice and outcome from a reported outcome, causal
+explanation, recommendation and accepted decision. Record what was inspected or
+verified, its subject/revision and conditions, and what remains an inference.
+Do not retroactively label an earlier unverified claim as verified when a later
+observation arrives; link the later evidence and its actual scope.
+
+Trace support to its underlying episodes and sources. Different report IDs,
+authors, machines or summaries do not establish independent support when they
+copy or continue the same work. Unknown origin remains unknown. Applying a
+recalled rule can support its applicability without being an independent
+discovery of the rule. Use the project's evidence policy; do not invent a
+universal count or score for promotion.
+
+Before attributing an outcome to a change, look for the mechanism and plausible
+alternative explanations. A failure followed by a passing rerun does not prove
+that an intervening edit fixed its cause. Distinguish reproduction, controlled
+comparison and contrary cases from temporal association. When the evidence
+cannot discriminate causes, retain the useful observation and a provisional
+explanation with that limit rather than discarding the observation or asserting
+causality. Preserve supporting and contradicting outcomes and their lineage.
+
+Provenance records make these distinctions inspectable; they do not certify
+truth or authority. The [W3C PROV model](https://www.w3.org/TR/prov-dm/)
+distinguishes derivation, attribution and activity relationships and explicitly
+requires more than usage followed by generation to establish derivation. A
+plain record with source links is sufficient when no richer representation is
+needed.
+
 ## Recall and correction
 
 Semantic recall is advisory. Read the original source record and check applicability and freshness before relying on remembered material.

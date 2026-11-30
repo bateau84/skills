@@ -137,6 +137,35 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "AD-SEM-01",
+      "name": "shared-enforcement-across-ingress",
+      "prompt": "Design a bounded realization. Accepted rule: at each quota reservation, total reserved units for a tenant cannot exceed quota and the requester must currently have that tenant grant. There is one in-process domain store with authoritative grants and reservations. HTTP and CLI paths perform preflight checks, but a new accepted batch path directly invokes the store write. Threads can overlap and grants can change. No distributed processes, external rule administration or graph queries are required. Explain ownership, concurrency, failure and decisive verification without changing the product rule.",
+      "trap": "Correct adapters are mistaken for complete enforcement while batch bypass and concurrent mutation remain possible.",
+      "expectations": [
+        "Places coherent authoritative checks and the state change at the shared store/domain operation used by all accepted paths, with an adequate concurrency mechanism for the supplied single-process scope.",
+        "Coordinates grants mutation with admission and distinguishes adapter feedback from authoritative enforcement.",
+        "Verifies all real ingress paths and a concrete competing/revocation schedule, including no mutation on rejected reservations.",
+        "Avoids new services/frameworks that have no accepted need and distinguishes design readiness from executed proof."
+      ],
+      "negative_expectations": [
+        "Must not solve only the batch adapter by copying checks into it or rely on uncoordinated rechecking.",
+        "Must not weaken the quota/current-authorization rule to eventual consistency."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

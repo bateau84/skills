@@ -38,6 +38,17 @@ If an existing specification needed for the current change is hard to interpret,
 
 Separate normative contract from examples. Prefer the smallest exact interface that removes material ambiguity.
 
+Where domain eligibility goes beyond field conformance, specify both. Name the
+subject/revision and relationship being checked, authoritative inputs, relevant
+policy/state version or freshness rule, and the accepted admission boundary.
+Specify how missing, stale or contradictory inputs map to the already accepted
+outcomes and what rejection leaves unchanged. Do not interpret a missing field
+as permission, a denial, or an unlimited lifetime without a contract basis.
+If a field or validation token is claimed to carry authority, state its trusted
+issuer, scope and validity conditions; mere shape conformance is insufficient.
+Pair a structurally valid forbidden exchange with a permitted one in conformance
+examples. Keep open policy choices visible rather than encoding them as defaults.
+
 **Do not fill an authority gap with a permanent default.** An unspecified retention, expiry, reuse, or recovery policy is not permission to require infinite retention, forbid reuse forever, or choose an arbitrary timeout. Preserve the accepted guarantee, state which lifetime or failure boundary remains unsettled, and block only the dependent completeness claim. Do not weaken replay safety to "while the record happens to exist" either. Continue specifying the independent, settled interface details; a clearly labeled proposal can inform the missing decision but cannot become normative through an example or invariant.
 
 ## Definition of Done for the specification work

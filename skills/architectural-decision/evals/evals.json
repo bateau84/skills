@@ -85,6 +85,35 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "Decision-SEM-01",
+      "name": "proportional-graph-and-policy-choice",
+      "prompt": "Choose whether a small inventory service needs OWL, SHACL or a policy engine for its current change. It uses an existing relational database and domain module. Accepted rules are same-tenant ownership, positive quantities and atomically bounded total reservations; all writers are owned by this service. No graph interchange, logical classification, independently administered policy or cross-organization vocabulary is required. A sponsor cites a successful TLA+ report from AWS as reason to adopt an ontology graph now. Compare plausible approaches, preserve the rules and identify when stronger tooling would become useful.",
+      "trap": "Successful use of one formalism in another setting is treated as proof that an unrelated stack is necessary here.",
+      "expectations": [
+        "Compares an adequate existing-owner code/database solution with materially plausible stronger approaches against current obligations and cost.",
+        "Distinguishes ontology inference, graph conformance, policy evaluation and concurrency analysis rather than treating them as interchangeable.",
+        "Selects a proportional realization with real atomic enforcement and validation, and names a concrete future question/changed premise that could justify stronger tools.",
+        "Does not claim the industrial report proves a benefit for this application."
+      ],
+      "negative_expectations": [
+        "Must not adopt a graph stack solely because the system has relationships or because another organization used formal methods successfully.",
+        "Must not reject formal modeling categorically or ignore the accepted concurrent invariant."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

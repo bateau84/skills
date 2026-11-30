@@ -4,7 +4,7 @@ description: "Test-Driven Development and test-suite maintenance for any languag
 license: MIT
 metadata:
   author: Bateau
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 > Language-agnostic TDD methodology with explicit guidance about test integrity and test doubles. Language mechanics live in skills such as `golang-testing` and `python-testing`. Follow the project's testing conventions and the host's execution permissions.
@@ -125,6 +125,27 @@ A useful heuristic: if a focused test requires understanding roughly five or mor
 - **Preserve regression protection.** Reproduce a bug with a new or existing discriminating test before fixing it when practical. Keep protection against the defect while the contract applies; the original test file or shape need not remain forever.
 - **Use examples to discover the rule.** When one example permits a trivial implementation, add the smallest second example that forces the actual rule.
 - **Test invariants directly.** For state machines, parsers, encoders, stores, or security rules, identify properties that must remain true across examples.
+
+### Properties and stateful sequences
+
+Use generated properties when a rule covers many values; use operation sequences
+when correctness depends on history. Start from the accepted guarantee and a
+small, independent oracle, not a copy of production checks. Generate relevant
+values, identities and transitions; include attempts that must be rejected, and
+assert their required result and unchanged protected state. Generating only legal
+actions cannot establish rejection of illegal ones.
+
+Check invariants at their promised boundaries and pair them with permitted
+operations so reject-all or unreachable success cannot pass vacuously. For a
+concurrency guarantee, include controlled interleavings or real concurrent
+execution at the owning boundary; a sequential model alone does not exercise it.
+Reduce failures to a small input or trace and retain a replayable example, seed
+or schedule together with relevant configuration and exploration bounds.
+
+Use ordinary example tests when they already answer the question. Read
+[property and state-sequence testing](references/property-and-state-testing.md)
+for a worked method and oracle checks. It requires no particular framework and
+does not replace real integration evidence or prove all possible executions.
 
 ### Operations and inverses
 

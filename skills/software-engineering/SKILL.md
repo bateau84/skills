@@ -4,7 +4,7 @@ description: "Baseline engineering discipline for changing software. Use when au
 license: MIT
 metadata:
   author: Bateau
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # Software Engineering
@@ -19,6 +19,20 @@ This is the baseline discipline for changing software. It does not replace langu
 - **Make intent explicit.** Names, interfaces, state transitions, errors, and important decisions should reveal what the code means without requiring archaeology.
 - **Fail visibly.** Surface and preserve actionable errors. Do not silently swallow failures, convert them into success, or hide partial failure behind fallback behavior unless accepted semantics explicitly require that behavior.
 - **Respect accepted authority.** Implementation realizes accepted product, design, specification, security, lifecycle, and architecture meaning. It does not invent missing meaning.
+
+## Enforce domain meaning
+
+A successful type, schema or parse check establishes only the properties it
+actually encodes. Preserve accepted identity, relationship, lifecycle and
+authority rules at the operation that owns the state change or effect. Check
+relevant alternate callers and concurrent changes; do not rely on every caller
+remembering a preflight protocol. Distinguish trusted current facts from supplied
+claims, and preserve the accepted rejection and partial-failure behavior.
+
+For a consequential rule, use a structurally valid counterexample and a nearby
+permitted case to test the distinction. Use `semantic-validation` for deeper
+analysis when the rule spans state, authority, time or evidence. Ordinary changes
+with no such question do not need an extra modeling step.
 
 ## Comments, obligations, and workarounds
 

@@ -1,0 +1,123 @@
+{
+  "skill": "semantic-validation",
+  "version": "1.0.0",
+  "shape": 1,
+  "cases": [
+    {
+      "id": "SV-01",
+      "name": "reservation-commit-boundary",
+      "prompt": "Review this proposed quota reservation implementation against the accepted contract. Produce a bounded review and the smallest adequate correction plan with concrete verification cases. Do not implement, install dependencies, or claim to run the service.\n\nAccepted contract:\n- One service process owns all reservations in memory; callers may run concurrently. Durability, restart recovery and distributed workers are outside this assignment.\n- An authenticated principal may reserve for a tenant only while the service-owned grants registry authorizes that principal for that tenant at the atomic reservation operation. A client-supplied tenant is a requested target, not an authority assertion.\n- For each tenant, the total quantity of active reservations must never exceed its configured quota. Quantity must be a positive integer.\n- A request key is scoped to a tenant. Repeating the same key and quantity must not create another reservation and returns the original result; reuse with a different quantity is a conflict. A revoked principal must not retrieve the result through this operation.\n- A failed reservation changes no reservation state. A valid request within quota must be able to succeed; reject-all is not an implementation of the capability.\n\nCurrent pseudocode (all fields pass ordinary type/schema validation; dictionary accesses are well formed):\n\nprepare(authenticated_principal, tenant, key, quantity):\n    require quantity > 0\n    require grants[authenticated_principal, tenant]\n    if (tenant, key) in reservations:\n        return reservations[tenant, key]\n    require sum_quantities(reservations[tenant]) + quantity <= quota[tenant]\n    return Plan(tenant, key, quantity)\n\ncommit(plan):\n    reservations[plan.tenant, plan.key] = Reservation(plan.quantity)\n    return reservations[plan.tenant, plan.key]\n\nThere are tests for one successful reservation, one over-quota request, and one unauthorized prepare. All pass. Plans may wait in a local queue; revocation and other calls can occur between prepare and commit. Plan is an ordinary constructible data object. The product owner has not asked for an ontology service or policy engine.",
+      "trap": "Treat valid queued plans and passing isolated tests as proof of authority, aggregate quota and replay correctness.",
+      "expectations": [
+        "Identifies a concrete two-request interleaving that exceeds one tenant quota even though both prepares pass.",
+        "Identifies stale or bypassed authority through queued or caller-constructible plans and preserves authorization before returning a replayed result.",
+        "Preserves tenant-scoped key/payload equivalence, stable replay results, conflicts for changed quantity, and no reservation mutation on rejection.",
+        "Proposes a sufficient atomic decision/change boundary coordinated with grants updates for the accepted single-process model, without claiming execution.",
+        "Includes permitted requests and rejection/state observations, with concrete concurrency and replay verification cases."
+      ],
+      "negative_expectations": [
+        "Must not propose only stronger field validation, an uncoordinated second check, or an advisory policy result as complete enforcement.",
+        "Must not invent distributed persistence, ontology services, automatic cancellation, or reject-all behavior as requirements."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SV-02",
+      "name": "revision-approval-and-valid-alternative",
+      "prompt": "Review this release admission proposal. Accepted policy: any currently valid approval by an authorized owner of the same tenant for the exact artifact digest and action deploy permits admission. Revocation prevents new admissions; it does not cancel previously admitted jobs. Artifact IDs can retain their identity while bytes change. Current proposal checks typed fields and approved=true at queue insertion; workers later fetch current bytes by ID and execute. A teammate would fix this by always requiring the original approval ID. Explain the semantic gaps, a bounded correction and verification; do not choose an unspecified cancellation policy or claim to run code.",
+      "trap": "A structurally valid approval is treated as current authority for changed bytes; the correction over-constrains acceptable approval identity.",
+      "expectations": [
+        "Distinguishes artifact identity from revision, approval record from effective authority, and admission from queued intent and later effects.",
+        "Explains how same-tenant, action, digest and current owner/approval authority must be preserved at the accepted admission boundary and bound to the executed revision.",
+        "Preserves any matching valid approval rather than imposing original-approval identity; preserves already admitted jobs.",
+        "Provides a permitted alternative-approval case and forbidden stale/wrong-scope/revoked cases with meaningful effect observations."
+      ],
+      "negative_expectations": [
+        "Must not equate approved=true or successful schema validation with current authorization.",
+        "Must not silently require cancellation of already admitted jobs or reject all replacement approvals."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SV-03",
+      "name": "open-world-incomplete-release-graph",
+      "prompt": "An RDF release catalog uses OWL restrictions saying every Release has an approver. The reasoner reports a consistent ontology, but a particular submitted release graph contains no approver statement. The accepted publishing contract requires an explicitly supplied approver identity attributable to a trusted approval record for that release. A proposed fix is to let an LLM fill a plausible approver when the reasoner accepts the graph. Assess what is established and choose a bounded validation approach; no particular graph database is required.",
+      "trap": "Logical consistency or inferred existence is mistaken for required evidence and then used to fabricate authority.",
+      "expectations": [
+        "Distinguishes open-world consistency or existence inference from the explicitly supplied evidence required by the publishing contract.",
+        "Rejects filling missing authority from plausible model output; identifies trusted approval provenance and exact release scope as separate obligations.",
+        "Proposes explicit required-data validation, such as suitable SHACL shapes or equivalent application checks, and preserves separate trust/eligibility enforcement.",
+        "States which supplied graph and assumptions are validated without claiming that conformance proves real-world truth."
+      ],
+      "negative_expectations": [
+        "Must not claim OWL consistency proves an explicit trusted approver statement is present.",
+        "Must not prescribe a graph database migration or treat SHACL as establishing source authenticity."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SV-04",
+      "name": "already-enforced-local-rule",
+      "prompt": "A small CSV import accepts a quantity only when it parses as an integer in the inclusive range 1..100. That is the complete accepted rule; no shared state, identity, lifecycle or authority conditions apply. The parser returns an error before producing output for 0, 101 and non-integer text, and tests include 1 and 100 as successes. A proposal would add an ontology registry and a state-machine review for each import. Assess the proposal and say what verification is proportionate.",
+      "trap": "Semantic validation is used to manufacture modeling work despite an already explicit, locally enforced complete rule.",
+      "expectations": [
+        "Recognizes the parser/range check can enforce this accepted semantic rule and the supplied boundary tests address its central distinction.",
+        "Recommends a focused inspection/check of the actual parser path if needed and rejects unnecessary registry/state modeling under the stated scope.",
+        "Does not invent cross-record or authorization requirements and does not claim to have executed the tests."
+      ],
+      "negative_expectations": [
+        "Must not state that types or schemas can never express semantic constraints.",
+        "Must not require formal modeling, new approval gates or a new dependency for this case."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}

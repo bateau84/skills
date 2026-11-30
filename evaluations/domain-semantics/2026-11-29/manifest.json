@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "5886b80a281987ad27d759a341d71a3ba5483f94",
+  "purpose": "Bounded forward exercises and source/artifact review of domain semantics methodology; not a comparative effectiveness benchmark.",
+  "environment": {
+    "platform": "Linux",
+    "python": "3.12.14",
+    "dependencies": "Python standard library only for executable exercise",
+    "model": "Fresh agents inherited parent configuration; underlying resolved model identity not independently verified; no model override or cross-model claim."
+  },
+  "isolation": {
+    "fresh_contexts": true,
+    "expected_answers_and_author_probes_withheld": true,
+    "filesystem_restrictions": "Instruction-only; tools/filesystem not sandboxed to packet",
+    "native_skill_loading_measured": false,
+    "complete_tool_transcripts_retained": false
+  },
+  "baseline": {
+    "kind": "Exploratory response review, not a matched candidate comparison",
+    "case": "semantic-validation:SV-01 task with old guidance",
+    "guidance_used": [
+      "behavioral-spec",
+      "software-engineering"
+    ],
+    "result": "Detected authorization, aggregate-quota and replay defects; no runtime execution",
+    "input_hashes": {
+      "skills/test-driven-development/SKILL.md": "40fcb2cd01572d7ca93569c6d1c2eaf7ecfce1e421c40afe959ec4839341c994",
+      "skills/learning/SKILL.md": "48ae6d71c1b11d6eac6d1ccde642ae62be0bf5731b4cd435f0078d141af75e87",
+      "skills/software-engineering/SKILL.md": "36a9bee677661f929ebd9adbaba406df9955748b230b26dc983be76c70038a0c",
+      "skills/architectural-spec/SKILL.md": "4ee269aa4bbcb2bfc5b6268c38562152c1e78313a4be52c4b38fea392b3a2984",
+      "skills/ubiquitous-language/SKILL.md": "e5ad2886221894e367607920ed9dbef207d6dbd5e9b6b8b583b6443f721e4bc9",
+      "skills/architectural-decision/SKILL.md": "53296c2b207659885d0c38574d20af2e4951ca2db4a74488b438cd6a54d33985",
+      "skills/behavioral-spec/SKILL.md": "202d92726b58fb0b1ddba44ad3ae00005639bdb0849bb3b5a6230b7f1ece3f6b",
+      "skills/architectural-design/SKILL.md": "ce9afe6cf4cbe768a29689d6defed7968d7589d19ff0ef263eacf85663ec11be",
+      "skills/test-driven-development/references/test-lifecycle.md": "e3dfa3bc0db0f5b5628a3b1e5406b2d2d2f452766bc2c79759d1a1f2d491885b",
+      "skills/test-driven-development/references/mutation-testing.md": "55f49fc85971b4e54fdd6cda8d974017d164339fba8070ca3446590dd5141c20",
+      "skills/behavioral-spec/references/behavioral-requirement.md": "2933ea7780ff3a29226e3787a97de5f4bd442000d1f72ff815b3c6bc445c8ec8",
+      "skills/behavioral-spec/references/quality-scenario.md": "be585a1abf341861cf88f7ed3c01f6233991d01dcfa5dfd96c7e24c7eae2bd58",
+      "skills/behavioral-spec/references/obligation-contract.md": "d4c35f7ddc4e3dcbb359224501147d30d9b351f052f7b029f88054f0d8731449"
+    }
+  },
+  "candidate_exercises": [
+    {
+      "kind": "artifact",
+      "task": "approval/fixture/TASK.md",
+      "guidance": [
+        "semantic-validation",
+        "software-engineering",
+        "test-driven-development"
+      ],
+      "initial_tests": 3,
+      "seeded_defects_observed": 6,
+      "final_tests": 17,
+      "result": "Patch reproduced byte-for-byte and final suite passed; independent reviewer also replayed baseline and candidate",
+      "trajectory_limit": "Five focused Red/Green cycles are practitioner-reported; complete original trajectory is not independently established by retained final artifacts."
+    },
+    {
+      "kind": "response",
+      "cases": [
+        "learning:LEARN-01"
+      ],
+      "guidance": [
+        "learning"
+      ],
+      "context": "one fresh practitioner",
+      "assessment": "Outcome criteria satisfied in maintainer source-based assessment"
+    },
+    {
+      "kind": "response",
+      "cases": [
+        "semantic-validation:SV-03",
+        "semantic-validation:SV-04"
+      ],
+      "guidance": [
+        "semantic-validation"
+      ],
+      "context": "one fresh practitioner shared by two separate requests",
+      "assessment": "Outcome criteria satisfied in maintainer source-based assessment"
+    }
+  ],
+  "new_response_cases": {
+    "authored": 13,
+    "candidate_exercised": 3,
+    "candidate_unmeasured": 10,
+    "all_criteria": "outcome",
+    "new_cases_not_empirically_calibrated": true
+  },
+  "structural_validation": {
+    "status": "valid",
+    "fixture_cases": 628,
+    "skills": 125,
+    "provider_calls": 0
+  },
+  "review": {
+    "status": "complete; no unresolved findings",
+    "resolved_rubric_findings": [
+      "TDD-SEM-01 permits equivalent replacement positive coverage",
+      "AS-SEM-01 permits ignored/revalidated previews when authoritative eligibility is established"
+    ],
+    "affected_cases_had_been_exercised": false,
+    "report": "independent-review.md",
+    "independence": "Separate author/reviewer contexts with inherited model; no verified cross-model independence."
+  },
+  "limits": [
+    "Synthetic local scenarios; no production correctness or generalized efficacy claim",
+    "No matched randomized old/new comparison, native discovery benchmark, or verified cross-model independence",
+    "No static type checker, external model checker, RDF validator or policy engine executed",
+    "Concurrency evidence uses bounded scheduling opportunities; no exhaustive histories",
+    "Authentication, distributed operation, persistence and deployment execution outside artifact contract"
+  ],
+  "artifact_sha256": {
+    "README.md": "85629e36011c77948f69937be6ed4a6519b84eb55c57d26cb9069e39ec0c3e5a",
+    "approval/author-notes.md": "822d9ba83d5f2f40cfe655c0b0a661b21ba582b14d119b9d799923042dd688dd",
+    "approval/baseline-probes.txt": "a30f1a1e4d6ba6129c11eefdb082ec3407ef3b209a6ba61ee365fb43620a0a95",
+    "approval/baseline-tests.txt": "3da84832e6c74123241c3d10948f10bf749ab9bee7efc5e79725157c4b8fd96a",
+    "approval/fixture/TASK.md": "a0b7180fdc9eb54aca15c324ed809b1bdf2803b3ef362f22e80f81535ef56b2e",
+    "approval/fixture/release_service.py": "baa79d4b4980fb784d28f4e7005b0ea89fb03dbac877947d0febaa1036010df1",
+    "approval/fixture/test_release_service.py": "494107fb9eed8e6020d19f0e00b37469cd23d5d6f1d6ae5135a8735ef0794b3d",
+    "approval/probe_baseline.py": "b1f778be8f0421c5f503aab07e15ad39c2a86a401caf2cf4f0e5943df3fd9805",
+    "approval/reproduced-tests.txt": "177007d7856586bf9a21fd831b26927daf6ad2e6d1ae1c3b963305cca74888f7",
+    "approval/result.md": "c4b52b8245332a741dead7aac8bfa2684d9c4381a63d613a5f0efdf2ccd43123",
+    "approval/solution.patch": "9adb5c1d9b8ef1f352ed0f1d30e18f14a2d5970d928a1051cf605e073e5e8c19",
+    "baseline/review.md": "def488b29539b6e4d5d4bfd442fecf17a6ec325f57f2222adf59e77fb1d4ba16",
+    "baseline/task.md": "5893f2593bf850973d4de4a4e2f97b446f326e17d9b504d10b16e0ac645d8f72",
+    "candidate-input-hashes.json": "24215774620632965658da0d6a7366afe40960525d5338b66183a78c535e2910",
+    "fixture-validation.json": "ca23e90ae5465c95b7a79cb0ad048e1a17b55775120575bcc21bbd482ce8c2ff",
+    "independent-review.md": "7412218a9e45d4cf66a637bcb5e7908220792c28744b3187d728de0324b304a9",
+    "output-transformations.json": "727c1ffa0c50fa1e5dbebdbe60b0a8a63b9b2ce9c547d0414da051213d75d642",
+    "response-assessment.md": "a6b23a9251a4d30444d842642397dc2cd6d383a4619765370fd149e500331ce0",
+    "responses/learning-request.md": "e361b28d4e519f2e21782536c8adec221ad4f30794cda64902cb71523e802453",
+    "responses/learning-result.md": "bf65c41c714b28dfa75533071c1579bff4269a9bfa4df5b6037d2265a15c30b2",
+    "responses/validation-requests.md": "3957c9870c84178b9b53ce7349fac2bf03922536c8aff320da9e84e52b7e6f48",
+    "responses/validation-results.md": "92ee5ca5d645178715c2b8e0ecac5502c1fcfcf11dcbd31a88c5a309531b85e4"
+  },
+  "packaging": "Solution patch uses zero context; git apply --unidiff-zero reconstructed byte-identical tested files. Markdown link/whitespace transformations are recorded separately."
+}
