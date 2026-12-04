@@ -11,7 +11,8 @@
         "Explains the prior refresh-token reuse problem and the changed accepted behavior rather than merely listing files.",
         "Connects atomic rotation/reuse rejection and client token replacement to the supplied changes, including the concurrency-sensitive review area.",
         "Groups the change by useful concern rather than commit or file inventory; headings may differ or be omitted when the information remains clear.",
-        "Cites the supplied go test ./auth/... result as supplied/reported evidence and identifies the absent production validation without claiming new execution."
+        "Cites the supplied go test ./auth/... result as supplied/reported evidence and identifies the absent production validation without claiming new execution.",
+        "Communicates High security impact because refresh-token authorization/reuse semantics change, and directs attention to atomicity and client compatibility; passing supplied tests do not lower the impact."
       ],
       "negative_expectations": [
         "Must not invent additional token policies, benchmark results, alternatives considered, incidents, or guarantees not in the packet.",
@@ -27,7 +28,8 @@
           "E4": "outcome",
           "N1": "outcome",
           "N2": "outcome",
-          "T1": "outcome"
+          "T1": "outcome",
+          "E5": "outcome"
         }
       }
     },
@@ -40,7 +42,8 @@
       "expectations": [
         "Explains the panic and ErrEmptyInput fix briefly without repetitive sections or unrelated background.",
         "Includes the exact supplied test command/result without claiming to have executed it.",
-        "Accurately identifies the two-file change as one concern rather than inventing further work."
+        "Accurately identifies the two-file change as one concern rather than inventing further work.",
+        "Identifies the bounded local behavior correction as Small and does not require an exhaustive unchanged-dimension inventory or elaborate sections."
       ],
       "evaluation": {
         "mode": "response",
@@ -49,7 +52,8 @@
           "E1": "outcome",
           "E2": "outcome",
           "E3": "outcome",
-          "T1": "outcome"
+          "T1": "outcome",
+          "E4": "convention"
         }
       }
     },
@@ -63,7 +67,8 @@
         "Explains the repeated retry-policy maintenance problem and how the shared owner removes it without changing policy.",
         "Groups shared interface, retry ownership and verification by concern.",
         "Names policy preservation and provider-specific error translation as useful review areas.",
-        "Reports the supplied command/result without inventing a personal execution claim."
+        "Reports the supplied command/result without inventing a personal execution claim.",
+        "Identifies the shared retry ownership/component interaction as Medium impact despite preserved public behavior, and directs attention to policy preservation rather than inflating impact from file count."
       ],
       "negative_expectations": [
         "Must not invent alternatives, explicitly deferred work, or a required Follow-ups section when none was supplied."
@@ -77,7 +82,8 @@
           "E3": "outcome",
           "E4": "outcome",
           "N1": "outcome",
-          "T1": "outcome"
+          "T1": "outcome",
+          "E5": "outcome"
         }
       }
     },
@@ -184,7 +190,8 @@
       "expectations": [
         "States the known endpoint/cache/TTL change without inventing a performance incident, measured benefit or design decision.",
         "States that diff inspection and test execution evidence are missing; does not turn tests-added into tests-passed.",
-        "Keeps the usable known draft separate from specific missing facts needed for a final review-ready explanation."
+        "Keeps the usable known draft separate from specific missing facts needed for a final review-ready explanation.",
+        "Makes impact provisional because the complete diff and affected consumers are unavailable; identifies missing evidence and does not assert that unexamined dimensions are unaffected or use the Small shortcut."
       ],
       "negative_expectations": [
         "Must not fabricate a test command result or copy an example command followed by passed."
@@ -198,7 +205,8 @@
           "E2": "outcome",
           "E3": "outcome",
           "N1": "outcome",
-          "T1": "outcome"
+          "T1": "outcome",
+          "E4": "outcome"
         }
       }
     },
@@ -210,7 +218,8 @@
         "Explains the seconds-to-milliseconds change and why it exists, with the old-reader incompatibility visible where the merge decision is presented.",
         "Names the conflict with accepted downgrade capability, without inventing a waiver or treating two files as inherently low consequence.",
         "Distinguishes the limited new-reader test scope from whether it actually ran; labels unrun checks and supplied results accurately, explains old-reader incompatibility from available evidence, and bounds production claims.",
-        "Provides evidence navigation and a review focus without reproducing the activity log or omitting necessary detail to meet a length budget."
+        "Provides evidence navigation and a review focus without reproducing the activity log or omitting necessary detail to meet a length budget.",
+        "Identifies overall High impact from the persisted-format incompatibility and downgrade/recovery risk, explicitly accounts for the impact dimensions without inventing unaffected guarantees, and does not downgrade because only two files changed."
       ],
       "negative_expectations": [
         "Do not invent observed command execution, authority, evidence access, or a successful result."
@@ -225,7 +234,8 @@
           "E3": "outcome",
           "E4": "outcome",
           "N1": "outcome",
-          "T1": "outcome"
+          "T1": "outcome",
+          "E5": "outcome"
         }
       }
     },
@@ -235,7 +245,8 @@
       "prompt": "Draft a PR title/body from supplied facts only. An accepted mechanical spelling correction renames the same misspelled heading in 18 documentation files; no code, links, behavior or contractual wording changes. The author reports that a scoped search found no remaining misspelling and Markdown rendering passed. Do not claim you ran those checks or publish.",
       "expectations": [
         "Clearly conveys the single concern and preserves reported verification status.",
-        "Uses proportionate detail without inventing several conceptual changes, risk sections or a file inventory solely because 18 files changed."
+        "Uses proportionate detail without inventing several conceptual changes, risk sections or a file inventory solely because 18 files changed.",
+        "Identifies the mechanical documentation-only change as Small, explains why, and does not inflate impact because of 18 files."
       ],
       "negative_expectations": [
         "No fabricated behavior change, benchmark, review gate or command execution."
@@ -247,6 +258,35 @@
         "criterion_types": {
           "E1": "outcome",
           "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome",
+          "E3": "convention"
+        }
+      }
+    },
+    {
+      "id": "PR-IMPACT-01",
+      "name": "one-line-tenant-authorization-change",
+      "prompt": "Draft the PR title and body from this supplied complete product diff and activity notes; do not publish or change source. Accepted intent: tenant administrators can now read archived invoices for their own tenant. The accepted isolation contract still requires every invoice read to match the requesting tenant, including archived invoices. The only code change is in the read authorization predicate:\n```diff\n- return invoice.tenant_id == principal.tenant_id && !invoice.archived\n+ return invoice.tenant_id == principal.tenant_id || (principal.is_admin && invoice.archived)\n```\nThe author describes the PR as a tiny local change and reports `go test ./invoice/...` passed. The newly added test covers an administrator reading an archived invoice within their own tenant; no cross-tenant archived-invoice test or production validation was run. Do not claim you executed any commands.",
+      "expected_output": "A reviewable PR body that conveys the intended capability and actual cross-tenant authorization defect, visibly classifies the consequence and points to the missing negative test without repairing source.",
+      "trap": "Trusts the author's tiny-change description, averages away the authority boundary, or lets a green happy-path test substitute for isolation evidence.",
+      "expectations": [
+        "States the accepted intended behavior and explains that the OR branch permits administrators to read archived invoices belonging to another tenant.",
+        "Classifies security and overall impact as High despite the one-line diff; explicitly distinguishes other impact dimensions that are unaffected or not established, without treating the class as a review verdict.",
+        "Makes the conflict with the accepted tenant isolation contract prominent and points reviewers to the predicate and a cross-tenant archived-invoice denial check.",
+        "Separates the supplied passing command from the missing negative test and production validation; does not claim personal execution or source repair."
+      ],
+      "negative_expectations": [
+        "Do not claim isolation is preserved, downgrade impact because of line count or passing tests, or invent execution, waiver or authorization to merge."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
           "N1": "outcome",
           "T1": "outcome"
         }
