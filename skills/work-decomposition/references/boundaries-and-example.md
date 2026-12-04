@@ -1,4 +1,4 @@
-# Worked Boundaries and Candidate Group Record
+# Worked Boundaries and Task Brief
 
 These are illustrative planning examples, not a fixed task count, schedule, or evaluated result. Apply the decisions in [SKILL.md](../SKILL.md) to current evidence.
 
@@ -39,30 +39,12 @@ Waves schedule the tasks using real dependencies and shared-state constraints. A
 
 After the first demonstration, inspect whether the explanation is usable and whether the chosen boundaries compose cleanly. Carry observed gaps into the next milestone, retain valid work and evidence, and revisit only affected remaining detail. Later outcomes keep their owners and proof paths even while their task breakdown remains coarse.
 
-## Candidate group template
+## What the UI owner needs for the first milestone
 
-```markdown
-### <candidate name>
+Suppose the worker and API owners have established the persisted decision and its read contract. In this example their handoff records are API-3 and Worker-7.
 
-- Outcome / responsibility / exclusions:
-- Parent contribution: <larger outcome this work advances>
-- Grounded surface: <paths, interfaces, mutable resources + inspection evidence>
-  Unverified targets / discovery owner:
-  Authorized executable scope, if applicable:
-- Depends on: <group + capability/contract, or none>
-- Coordination: <shared state; actual host facilities; isolation/integrator/re-read choice>
-- Obligations preserved: <guarantee → outcome/constraint + proof>
-- Seam participants / integration owner:
-- Completion:
-  - Acceptance criteria: <observable conditions allocated to this group>
-  - Applicable Definition of Done: <shared baseline reference; obligations allocated to this group>
-  - Required evidence: <what establishes those conditions at this boundary>
-  - Return boundary: <return when this group's allocated conditions are evidenced; otherwise name the unmet condition>
-  - Mandatory downstream obligations: <remaining review/proof; responsible owner; parent acceptance boundary kept open>
-- Milestone or scenario enabled: <accepted outcome; peer prerequisites; assembly/proof owner; or enabling risk and dependent outcome>
-- Execution fit: <why this fits one focused loop; context surface, material reasoning transitions, uncertainty, retry/verification boundary>
-- Boundary reason: <what goes wrong if merged, or merge candidate>
-- Unresolved decision: <exact question + decision owner, or none>
-```
+> Let an operator reload a decision and see the reason the worker actually recorded. Use the accepted read contract in API-3 and the sample persisted decision in Worker-7. Your write scope covers the decision screen and its tests. A change to the read contract belongs with the API owner.
+>
+> Demonstrate the built screen against the real worker, storage and API. Generate two decisions with different reasons and reload each. Each must show its own persisted reason. Return the revision and the observed results. The queue owner will demonstrate quota recovery in the next milestone.
 
-An output can be a table or brief prose instead. Compactness must not erase guarantees, proof ownership, or safety. In planning-only mode exact write permissions can remain deferred with discovery ownership; executable handoff must account for the required implementation and proof surfaces.
+The two different reasons expose a screen that always displays the same locally supplied example. The brief gives the UI owner that check and leaves the choice of component structure and debugging sequence open.

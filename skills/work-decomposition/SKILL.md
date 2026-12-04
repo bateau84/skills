@@ -75,7 +75,7 @@ For each boundary, name what breaks if it is removed. If nothing material breaks
 
 ### Size by execution fit, not by task count
 
-Ask whether the owner can finish this outcome with a stable, relevant set of inputs. Check whether parts can be useful or verified independently, whether unrelated modules and decisions must stay active together, and how much valid work a late failure would force the next attempt to repeat.
+Estimate what the owner must hold in context together, including source, examples, tool output and acceptance criteria. Leave room to interpret a failed check, correct the work and verify it again. Use the host's context estimate and the task's declared budget when available. The time a build spends running says little about the context its owner needs.
 
 Separate an investigation or decision from dependent implementation when its answer could reshape that implementation. For example, deciding what restart must mean can be one task; implementing the agreed behavior can be the next. A small implementation and its regression tests normally stay together. Many mechanical edits with the same context may also fit one task.
 
@@ -115,23 +115,19 @@ Overlap needs coordination, not a blanket ban on parallelism. Use disjoint owner
 
 For substantial delivery work, lead with the milestone outcomes, their contribution to the overall goal, and the next demonstration and evidence gaps. Keep this readable without task IDs; references can provide the detail. Distinguish an achieved outcome from planned or unexecuted proof.
 
-For each group provide:
+Write each assignment so a fresh owner can tell what to achieve and recognize success. Use the existing plan or handoff format.
 
-- **Outcome and responsibility:** what becomes true, its owner, and exclusions.
-- **Grounded change surface:** inspected files, interfaces or resources and evidence; `[unverified]` guesses plus needed discovery. Include authorized write scope for executable work.
-- **Depends on / coordination:** prerequisites, shared contracts, shared-state risks, and the available coordination method.
-- **Obligations preserved:** guarantees translated into outcome, constraint and proof; participants and integration owner.
-- **Completion:** allocated acceptance and shared quality obligations, testable evidence, and the point at which this owner should return; keep mandatory downstream obligations visible with their owner and parent acceptance boundary. Identify any known blocker without turning it into an accepted omission.
-- **Milestone or scenario enabled:** accepted outcome, required peer groups, and assembly/proof owner; for enabling work, name the dependent outcome or uncertainty it resolves. `None` with a reason is appropriate for work outside an assembled product claim.
-- **Execution fit:** why the task is small and coherent enough; needed context, important uncertainty, retry cost, and the result references the next owner will need.
-- **Boundary reason:** what would break if groups were merged, or `merge candidate`.
+- Lead with one observable outcome and the parent goal it advances.
+- Give the owner the binding requirements, authorized scope, and any prerequisite or ordering constraint that affects their work. Explain what the prerequisite establishes. Identify the owner of any required downstream integration or review.
+- State what would demonstrate the outcome. Where a plausible wrong implementation could pass a superficial check, name a case that distinguishes it. Keep required commands or verification conditions exact. The owner chooses the implementation and adapts it in response to what the checks reveal.
+- Point to the relevant source, accepted decision or dependency result where the owner can retrieve the full details. Keep qualifications that affect the next decision in the brief. Include a skill suggestion when it helps the owner choose an approach. A suggestion alone supplies no evidence that the owner loaded or used it.
 
-Use identifiers and scheduling detail only as requested. Candidate analysis is not a final schedule. Preserve necessary work when groups are merged or split; do not let shorter descriptions erase proof or safety ownership.
+Keep the reasoning behind a split or merge in the plan when it matters for coordination or later revision. A small assignment can fit in a paragraph.
 
 ## References and evaluation
 
 - [Completion and evidence](references/completion-and-evidence.md): shared terminology, bounded examples, status distinctions, and primary practice sources.
-- [Worked boundaries and group template](references/boundaries-and-example.md): endpoint merging, migration separation, usable increments, and combined proof.
+- [Worked boundaries and task brief](references/boundaries-and-example.md): endpoint merging, migration separation, usable increments, and combined proof.
 - [ASSESSMENT.md](ASSESSMENT.md): normal conformance checks.
 - [QA.md](QA.md): residual coupling and false-confidence attacks.
 - [Portable evaluation cases](evals/cases.md): bundled prompts and standalone execution instructions.
