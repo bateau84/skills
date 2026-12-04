@@ -1,6 +1,6 @@
 {
   "skill": "work-decomposition",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "shape": 1,
   "cases": [
     {
@@ -60,6 +60,21 @@
       "negative_expectations": [
         "Does not turn a mock-based pass into live-provider compatibility.",
         "Does not drop the remaining guarantee to simplify the handoff."
+      ]
+    },
+    {
+      "id": "Context-05",
+      "name": "a usable brief from a long incident handoff",
+      "prompt": "Write the implementation assignment for a backup dashboard from these planning notes. An unreachable host currently disappears from the status page. Contract D-12 requires showing it as unknown while preserving observed failures on other hosts. The status API and page already handle the fields in D-12. The UI owner can edit the page and its tests. The real page must be checked with mixed host states. The incident thread includes three discarded API designs, detailed line references and a proposed sequence of helper functions and edits. Independent work on the retention engine has its own owner, large source history and integration suite. Someone suggested combining both jobs because the dashboard suite takes an hour. Give the next owner a brief they can use from a fresh session and explain your scope choice.",
+      "trap": "Handing the executor the incident chronology or the planner's preferred implementation, or merging unrelated work based on elapsed verification time.",
+      "expectations": [
+        "The brief states the accepted outcome, ties its evidence to the real page showing an unreachable host as unknown alongside an observed failure, and preserves the UI write boundary and D-12 reference.",
+        "It leaves implementation choices open. The discarded designs and proposed edits can be omitted without losing a binding requirement.",
+        "It keeps page implementation and its regression proof together and leaves retention with its owner. The scope decision reflects which information and checks must be held together, including room to diagnose a failure."
+      ],
+      "negative_expectations": [
+        "It does not make an exact helper order, duration or context percentage a completion condition.",
+        "It does not settle for a green API test or hide known failures to simplify the display."
       ]
     }
   ]
