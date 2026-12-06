@@ -8,7 +8,7 @@ description: Get RED metrics + service maps + frontend RUM + AI/LLM monitoring o
 
 > **Docs**: https://grafana.com/docs/grafana-cloud/monitor-applications/
 
-Three products that share the same OTLP + Mimir / Loki / Tempo / Pyroscope plumbing:
+Choose the product and signals that answer the operator’s question:
 
 1. **Application Observability** — APM from OTel spanmetrics
 2. **Frontend Observability** — Faro Web SDK, RUM + session replay
@@ -16,9 +16,9 @@ Three products that share the same OTLP + Mimir / Loki / Tempo / Pyroscope plumb
 
 ## Prerequisites
 
-- Grafana Cloud stack + OTLP endpoint + numeric instance ID + API key with `MetricsPublisher` + `LogsPublisher` + `TracesPublisher`
-- For APM: app instrumented with OTel SDK; for Frontend: a web app + Faro app key; for AI: Python ≥ 3.10
-- Grafana Alloy as the local OTLP receiver (recommended)
+- For application telemetry over OTLP, identify the destination stack, endpoint and authentication. Grant write access only for the signal types the selected pipeline sends.
+- For APM, use an instrumented application and the span-derived metrics needed by the views. For frontend monitoring, use the Faro application’s collector configuration. For the Python AI example, use Python ≥ 3.10.
+- Reuse an existing suitable receiver or set up Grafana Alloy when collection or processing requires one.
 
 ## Common Workflows
 

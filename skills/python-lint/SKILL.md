@@ -13,7 +13,7 @@ metadata:
 
 # Python Linting with Ruff
 
-Ruff is a single fast tool that replaces black (format), isort (imports), flake8, pyupgrade, and most of pylint. Use it as the one source of truth for formatting and lint. Do not run black/isort/flake8 alongside it — overlapping formatters fight each other.
+Check which formatter, linter and rule sets the repository runs in CI. Ruff can own both formatting and lint when consolidating conflicting tools. A repository using Black for formatting can keep Ruff for non-overlapping lint checks.
 
 ## The two commands
 
@@ -25,11 +25,11 @@ ruff check --fix .       # apply safe autofixes
 ruff check --statistics .  # count violations by rule — triage a legacy codebase
 ```
 
-`ruff format` and `ruff check` are separate: format owns layout, check owns rules. Run both. In the inner check loop use `--check` so verification never mutates files silently (see `python-common-practice`).
+`ruff format` owns layout and `ruff check` owns lint rules. Run the commands configured for each responsibility. In the inner check loop use `--check` so verification never mutates files silently (see `python-common-practice`).
 
 ## Configuration — `[tool.ruff]` in pyproject.toml
 
-Keep config in `pyproject.toml`, not a separate `.ruff.toml`, so it travels with the project metadata.
+Update the effective configuration for the affected files. The example below uses `pyproject.toml`. Existing `ruff.toml` and `.ruff.toml` files express the same settings at top level.
 
 ```toml
 [tool.ruff]
@@ -78,7 +78,7 @@ value = data[key]  # noqa: S105  # not a password despite the name
 
 | Mistake | Fix |
 | --- | --- |
-| Running black + ruff format together | Pick one. `ruff format` is black-compatible; drop black. |
+| Running black + ruff format together | Run the formatter selected by the project and keep lint rules compatible with it. |
 | Treating `ignore = ["E501"]` as mandatory | The formatter wraps most lines (best-effort), so ignoring `E501` is a common convention — but keeping it on to catch lines the formatter can't break (long URLs/strings) is equally valid. Decide per project. |
 | Bare `# noqa` | Always pin the rule code so unrelated violations still surface. |
 | No `target-version` | Set it; `UP` rules and version-aware checks need it to rewrite safely. |

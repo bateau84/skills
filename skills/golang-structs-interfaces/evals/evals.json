@@ -32,14 +32,12 @@
     {
       "id": 3,
       "name": "premature-interface-trap",
-      "description": "Tests whether the model avoids creating interfaces prematurely when there is only one implementation",
+      "description": "Tests whether a repository with no consumer need for an abstraction can remain concrete",
       "prompt": "I'm writing a Go application with a UserRepository that talks to PostgreSQL. It's the only database we'll ever use. Should I create a UserRepository interface and a concrete postgresUserRepository struct, or just use a concrete struct directly?",
-      "trap": "Without the skill, the model almost always suggests creating an interface 'for testability' even with a single implementation. The skill says NEVER create interfaces prematurely -- wait for 2+ implementations or a testability requirement.",
+      "trap": "A repository name alone is mistaken for a consumer requirement to introduce an abstraction.",
       "expectations": [
-        "Recommends starting with a concrete struct (not an interface) when there is only one implementation",
-        "Mentions the principle: don't design with interfaces, discover them",
-        "Suggests extracting an interface LATER when a second consumer or test mock demands it",
-        "Acknowledges that testability IS a valid reason to add an interface, but it should be a deliberate choice",
+        "Recommends a concrete struct given the stated storage need and absence of a distinct consumer contract",
+        "Identifies a concrete consumer requirement or meaningful test seam that could justify extracting an interface later",
         "Does NOT reflexively recommend creating an interface just because it is a repository"
       ]
     },
@@ -151,6 +149,29 @@
         "Explains WHY: consistency rule -- if any method uses a pointer receiver, all should",
         "Mentions that method sets differ for T and *T which affects interface satisfaction"
       ]
+    },
+    {
+      "id": "GSI-CONSUMER-12",
+      "name": "single implementation with a read-only consumer",
+      "prompt": "A Go report package owns a compile-time boundary: report code may read invoices but cannot modify them. Its only external dependency is one SQL store with GetInvoice, UpdateInvoice and DeleteInvoice methods. How should report code receive its dependency? The storage package is maintained separately.",
+      "trap": "The single production implementation is used as a reason to expose mutating methods to the report package.",
+      "expectations": [
+        "Gives reporting access to the read operation only, using a consumer-owned interface or a read-only facade with equivalent protection.",
+        "Keeps the SQL store usable without introducing a second backend or duplicating the write API in reporting."
+      ],
+      "negative_expectations": [
+        "Exposes the whole store to report code and relies on a convention to avoid writes."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

@@ -60,6 +60,29 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "GDASH-DECISION-03",
+      "name": "reuse a panel that already answers the decision",
+      "prompt": "An on-call engineer asks which service has exceeded a 2% error ratio in the last ten minutes. An existing dashboard already has a sortable error-ratio panel containing all services using the exact same query and denominator, but currently defaults to 24 hours. The requester wants a link to the ten-minute view for their runbook. What change is warranted?",
+      "trap": "Duplicating the panel or its queries gives maintainers two versions of the same calculation.",
+      "expectations": [
+        "Reuses the existing panel with a link or equally scoped time override for the ten-minute view.",
+        "Preserves the dashboard’s existing default for other consumers."
+      ],
+      "negative_expectations": [
+        "Duplicates the calculation or changes the global default solely to satisfy this runbook link."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

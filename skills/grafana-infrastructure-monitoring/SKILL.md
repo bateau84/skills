@@ -8,11 +8,11 @@ description: Ship Kubernetes, host, container, and cloud-provider telemetry into
 
 > **Docs**: https://grafana.com/docs/grafana-cloud/monitor-infrastructure/
 
-K8s + host + container + cloud-provider telemetry, mostly via the `grafana/k8s-monitoring` Helm chart or Alloy.
+Select host, container or cloud-provider signals from the operational question. For each target, identify the existing collector and destination before adding another. For deliberate HA replicas, verify the destination’s deduplication behavior. Estimate ingestion from the target count, measured series and collection interval.
 
 ## Prerequisites
 
-- Grafana Cloud stack with Prometheus / Loki / Tempo endpoints + API key (`metrics:write`, `logs:write`, `traces:write`)
+- Grafana Cloud endpoints and write credentials scoped to the signals collected, such as Prometheus for metrics or Loki for logs.
 - For Kubernetes: a cluster + `helm` 3.x + `kubectl` context pointing at it
 - For hosts / Docker: Alloy installed on the node
 

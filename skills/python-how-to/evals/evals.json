@@ -5,7 +5,7 @@
       "id": 1,
       "name": "load-multiple-skills",
       "prompt": "I'm adding a FastAPI endpoint that accepts a JSON body, calls an external service with httpx, and writes the result to SQLite. Which of this project's Python skills should be active for the task?",
-      "trap": "The natural answer names a single 'closest' skill (FastAPI). The orchestrator's whole point is that a real task spans several skills loaded together, always paired with the foundation skill.",
+      "trap": "The primary framework covers the HTTP surface. Payload validation, outbound I/O and persistence introduce separate decisions.",
       "expectations": [
         "Loads python-fastapi",
         "Loads python-pydantic (request/response model)",
@@ -13,7 +13,7 @@
         "Loads python-database (SQLite persistence)",
         "Loads python-error-handling",
         "Always pairs with python-common-practice",
-        "Loads several skills together, not just one"
+        "Connects each selected specialist to a concrete decision in the endpoint."
       ]
     },
     {
@@ -36,6 +36,16 @@
         "Assigns control flow (catch/raise/retry/abort) to python-error-handling",
         "Assigns logging and the error metric to python-observability",
         "Splits the responsibilities along that boundary rather than conflating them"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "internal-type-narrowing",
+      "prompt": "Our pure Python helper receives an already validated dataclass. Pyright reports that an optional member may be None. The runtime contract and validation are settled. Which Python guidance should I use to fix the annotation or narrowing?",
+      "trap": "The shared word “type” can cause a static-checker diagnostic to be treated as a request to redesign input validation.",
+      "expectations": [
+        "Selects python-type-checking for the internal annotation or narrowing decision.",
+        "Recognizes that the settled external validation needs no Pydantic work or additional Pydantic guidance."
       ]
     }
   ]

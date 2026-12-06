@@ -126,7 +126,7 @@ is.EventuallyWithT(func(c *assert.CollectT) {
 
 ## testify/mock
 
-Mock interfaces to isolate the unit under test. Embed `mock.Mock`, implement methods with `m.Called()`, always verify with `AssertExpectations(t)`.
+Use a mock when the interaction itself matters, such as charging exactly once. Embed `mock.Mock`, implement methods with `m.Called()`, and verify declared expectations with `AssertExpectations(t)`. For a result or state change, assert that outcome directly when it establishes the behavior.
 
 Key matchers: `mock.Anything`, `mock.AnythingOfType("T")`, `mock.MatchedBy(func)`. Call modifiers: `.Once()`, `.Times(n)`, `.Maybe()`, `.Run(func)`.
 

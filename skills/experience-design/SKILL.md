@@ -73,13 +73,13 @@ A well-formed problem statement has four properties:
 
 The strong version opens the solution space: reversibility, undo, pre-deletion impact preview, or a confirmation dialog are all options. The weak version closes the solution space prematurely.
 
-### Step 4 — Construct 1–3 scenarios
+### Step 4 — Construct scenarios for the design decisions
 
 Scenarios are the design's primary evaluation tool. A scenario must be specific enough to make design decisions visible — "will this design work for *this person* in *this situation*?" — without presupposing the solution.
 
 **Scenario anatomy:** context / goal / task sequence / outcome
 
-Every useful scenario includes a **failure path or edge condition**. A scenario that only describes the happy path is not useful — it fails to reveal where the experience can go wrong, which is what experience design is for.
+Use a successful path when it distinguishes the alternatives. Add a failure, interruption or recovery path when it changes what the person must understand, decide or do.
 
 **CLI example — scenario with edge condition:**
 > **Context:** A developer running a deploy pipeline in CI automation; no interactive terminal, output piped to a log file. **Goal:** Verify that a deployment succeeded so the pipeline can gate the next stage. **Task sequence:** CI runner executes `deploy verify --env production`; captures stdout to the log; reads exit code. **Edge condition:** The command exits 0 but the deployment actually failed because the health check endpoint was temporarily unavailable. **Outcome:** Pipeline continues. The failure is discovered hours later by an alerting system.
@@ -234,7 +234,7 @@ Record the useful outputs below in the existing brief or design record. They nee
 The human need, not the interface solution. Named user in specific context, goal they are trying to accomplish, current obstacle to success, no interface vocabulary. One paragraph.
 
 ### 2. Scenarios
-1–3 concrete narratives, each covering a specific person, context, goal, task sequence, and outcome. Each scenario must include at least one failure path, error condition, or edge case — not just the happy path.
+For each unresolved experience decision, choose a concrete person, context, goal, task sequence and outcome that can distinguish the options. Reuse an accepted scenario where it already does that job.
 
 ### 3. Experience goals
 2–4 qualitative criteria for what the interaction must feel like to succeed. Format: "This experience should feel [quality] because [user context and concern]."

@@ -25,7 +25,7 @@ Creating a high-quality MCP server involves four main phases:
 #### 1.1 Understand Modern MCP Design
 
 **API Coverage vs. Workflow Tools:**
-Balance comprehensive API endpoint coverage with specialized workflow tools. Workflow tools can be more convenient for specific tasks, while comprehensive coverage gives agents flexibility to compose operations. Performance varies by client—some clients benefit from code execution that combines basic tools, while others work better with higher-level workflows. When uncertain, prioritize comprehensive API coverage.
+Trace a representative user task through the client. Expose the operations it needs within its permission boundary. Offer composable tools when clients need independent operations, or a workflow tool when one operation can reliably complete the task.
 
 **Tool Naming and Discoverability:**
 Clear, descriptive tool names help agents find the right tools quickly. Use consistent prefixes (e.g., `github_create_issue`, `github_list_repos`) and action-oriented naming.
@@ -152,21 +152,21 @@ See language-specific guides for detailed testing approaches and quality checkli
 
 ### Phase 4: Create Evaluations
 
-After implementing your MCP server, create comprehensive evaluations to test its effectiveness.
+Exercise the tasks the server promises. For tools that change state, verify the intended effect and failure behavior in an isolated fixture. The read-only question harness below covers retrieval and tool selection.
 
 **Load [✅ Evaluation Guide](./reference/evaluation.md) for complete evaluation guidelines.**
 
 #### 4.1 Understand Evaluation Purpose
 
-Use evaluations to test whether LLMs can effectively use your MCP server to answer realistic, complex questions.
+Use realistic questions to check whether clients can choose the right tools and interpret the results.
 
-#### 4.2 Create 10 Evaluation Questions
+#### 4.2 Choose evaluation questions
 
 To create effective evaluations, follow the process outlined in the evaluation guide:
 
 1. **Tool Inspection**: List available tools and understand their capabilities
 2. **Content Exploration**: Use READ-ONLY operations to explore available data
-3. **Question Generation**: Create 10 complex, realistic questions
+3. **Question Generation**: Cover distinct decisions the client must make, such as selecting a tool, following pagination or interpreting an incomplete result.
 4. **Answer Verification**: Solve each question yourself to verify answers
 
 #### 4.3 Evaluation Requirements
@@ -174,7 +174,7 @@ To create effective evaluations, follow the process outlined in the evaluation g
 Ensure each question is:
 - **Independent**: Not dependent on other questions
 - **Read-only**: Only non-destructive operations required
-- **Complex**: Requiring multiple tool calls and deep exploration
+- **Representative**: Include multi-step questions when the supported task requires exploration.
 - **Realistic**: Based on real use cases humans would care about
 - **Verifiable**: Single, clear answer that can be verified by string comparison
 - **Stable**: Answer won't change over time

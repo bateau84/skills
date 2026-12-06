@@ -6,7 +6,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 Reviewer treats Terraform Provider Actions as imperative side effects inside a declarative lifecycle, where **uncertain completion and repeatability** are central:
 
-- schema required/optional/computed/default/validator/model types match Framework semantics and experimental API version actually targeted;
+- check registration, required/optional configuration, validators and model types against the pinned action API. For an optional input, verify how the implementation handles an omitted or unknown value. Check the evidence for completion in diagnostics, progress events or the observable remote effect.
 - lifecycle hook placement (before/after create/update/destroy) cannot observe/modify an object in an invalid phase or violate Terraform ordering assumptions;
 - action side effects are idempotent or carry a safe duplicate/retry strategy; provider/API timeout after remote success has a defined outcome;
 - context timeout/cancellation reaches API calls/pollers and does not leave detached operations silently running;

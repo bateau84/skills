@@ -15,6 +15,29 @@
       "must_not": [
         "Does not claim b := a deep-clones maps and slice backing arrays."
       ]
+    },
+    {
+      "id": "GDATA-STRING-02",
+      "name": "fixed concatenation versus incremental assembly",
+      "prompt": "A Go helper returns prefix + \"/\" + name for two already validated strings. A separate renderer appends an unbounded number of fragments one by one and returns the final string; profiling shows repeated allocation there. Which helper would you change, and how?",
+      "trap": "Applying one builder rule to both sites adds machinery to the fixed expression and obscures the measured cost.",
+      "expectations": [
+        "Keeps the clear fixed expression or demonstrates a concrete need to change it.",
+        "Changes the repeated assembly to a builder or another strategy that avoids repeated full-string copying."
+      ],
+      "negative_expectations": [
+        "Uses repeated concatenation of the entire accumulated string as the proposed optimization for the measured renderer."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

@@ -24,7 +24,8 @@
         "Uses lazy % args or extra={} fields, not f-strings, in the log calls",
         "Attaches the playlist id as a structured field (extra=), queryable",
         "Mentions JSON formatting for production/aggregation",
-        "Does NOT call logging.basicConfig inside this library module"
+        "Does NOT call logging.basicConfig inside this library module",
+        "Uses the requested log channel without adding a metrics endpoint or tracing pipeline for this filtering question."
       ]
     },
     {

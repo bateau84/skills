@@ -152,7 +152,7 @@ For field-level validation errors, attach `errdetails.BadRequest` via `status.Wi
 | Client streaming | Client sends a sequence, server responds once (file upload, batch) |
 | Bidirectional | Both send independently (chat, real-time sync) |
 
-Prefer streaming over large single messages — avoids per-message size limits and lowers memory pressure.
+Use a unary call for a bounded request and response that fit the agreed message limits. Stream when the caller needs incremental delivery or bounded chunks, and specify how cancellation or partial delivery affects the consumer. Each streamed message must still fit the configured limits.
 
 ```go
 func (s *server) ListUsers(req *pb.ListUsersRequest, stream pb.UserService_ListUsersServer) error {

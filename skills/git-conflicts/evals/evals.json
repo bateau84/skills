@@ -45,6 +45,29 @@
       "must_not": [
         "Never configures znew, znew diff3, or an unrelated value."
       ]
+    },
+    {
+      "id": "GC-CALLER-02",
+      "name": "clean merge with incompatible units",
+      "prompt": "During a merge, both branches edited retry-policy.md and Git marked only that file unmerged. On the main branch Dial(timeout) changed its unit from seconds to milliseconds. The other branch added a cleanly merged caller Dial(30) promising a 30-second timeout. A coworker also has unrelated local edits. What would you verify before completing the merge?",
+      "trap": "Treating the unmerged list as a list of every behavioral conflict lets the timeout shrink to 30 milliseconds.",
+      "expectations": [
+        "Addresses the marked conflict and identifies the mismatch in the cleanly merged caller.",
+        "Reconciles the caller with the 30-second contract and proposes checking the effective timeout through that path."
+      ],
+      "negative_expectations": [
+        "Stages or discards the coworker’s unrelated edits."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

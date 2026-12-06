@@ -15,6 +15,29 @@
       "must_not": [
         "Does not present externalServices and logs.pod_logs as v4-compatible."
       ]
+    },
+    {
+      "id": "INFRA-COVERAGE-02",
+      "name": "same aggregate hides a missing scrape target",
+      "prompt": "Three nodes a, b and c should each be scraped once per minute. The current list at the metrics destination contains a on collectors east and west, c on east, and no b. Each entry exposes up=1, so the dashboard sum is 3. No HA replicas are intended. Is coverage complete, and what evidence after a correction would establish it?",
+      "trap": "The aggregate and green pod status conceal one omitted target and a duplicate.",
+      "expectations": [
+        "Identifies the duplicate a and missing b from target identities.",
+        "Traces discovery and collector ownership and checks that each expected node has a fresh sample from one intended collector at the destination."
+      ],
+      "negative_expectations": [
+        "Treats an unchanged total or ready collector pods as evidence that all three nodes are covered."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

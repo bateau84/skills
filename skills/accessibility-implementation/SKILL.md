@@ -20,7 +20,7 @@ metadata:
 
 1. **Use native `<dialog>` + `showModal()`.** You get focus trap, Escape, and inert background for free. Do not build a modal from `<div>` unless you have a reason that survives a 5-minute audit. (Native `<dialog>` has implicit modal semantics — do NOT add `aria-modal='true'`; the browser handles it.)
 
-2. **Focus management is non-negotiable.** On open, focus moves into the dialog (capture `document.activeElement`). On close, it returns to the trigger. A modal that drops focus on close is broken for keyboard users, even if it "looks fine."
+2. **Give focus a destination.** On open, move focus into the dialog. On close, return focus to the invoking control if it still exists, or to a logical next control when the action removed it.
 
 3. **Never `autoFocus` a destructive action.** Delete, Remove, Reset dialogs must deliberately focus the least destructive control (normally Cancel) or an appropriate focusable introductory element. Leaving focus unspecified is not safe: `showModal()` can focus the first focusable element, including Delete. autoFocusing Delete means a screen-reader user who hits Enter reflexively destroys their data. Destructive buttons must specify the object: "Delete account" not "Delete".
 
@@ -36,7 +36,7 @@ metadata:
 
 ## Triage
 
-Skip in this order: focus management > semantic HTML > keyboard equivalents > ARIA > color contrast > focus-visible styling > reduced-motion. A modal that drops focus is broken; one with no focus ring is imperfect.
+Start with the changed user journey. Trace its keyboard path, accessible names, focus and feedback, then check the applicable contrast, motion and presentation requirements. Prioritize a barrier that prevents completing the task and preserve the other applicable requirements.
 
 ## Rationalization table
 
@@ -49,22 +49,12 @@ Skip in this order: focus management > semantic HTML > keyboard equivalents > AR
 | "The user can see it" | 8% of men have red-green color blindness. Never rely on color alone |
 | "Outline ruins the design" | A focus ring IS the design for keyboard users. Replace it, never delete it |
 
-## The 60-second audit
+## Verify the changed interaction
 
-Before merging any UI change, verify:
-
-- Tab order is logical
-- Focus is visible on every interactive element
-- Dialog: focus moves in, returns to trigger on close
-- Destructive actions: Cancel focused, not Delete
-- All images have `alt` (or `alt=""` if decorative)
-- All form fields have labels
-- Color is not the only signal
-- CSS is in a stylesheet, not inline; class names follow a convention (BEM, utility-first, or project) so auditors can grep, not read JSX
-- Icon-only buttons have `aria-label` or visible text; an `×` alone is invisible to screen readers
-- A test asserts focus order, destructive-action focus, and Escape behavior
-- Tested with: Tab key, screen reader (NVDA or VoiceOver), 200% browser zoom, forced-colors mode — not just visually inspected
-- Screen reader announces dialog title when it opens
+- Follow the keyboard path through changed controls. Check tab order, visible focus and accessible names, including for icon-only actions.
+- For a dialog, verify its announced title, initial focus, keyboard dismissal and return destination. In a destructive dialog, verify that the least destructive action or introductory text receives initial focus.
+- For changed content and forms, check labels, image alternatives and meaning conveyed without color alone. Use the relevant screen reader, zoom, motion or forced-colors settings to check the affected behavior.
+- Preserve regression coverage for distinct keyboard and focus behavior, reusing existing tests where they exercise the changed path.
 
 ## Cross-references
 

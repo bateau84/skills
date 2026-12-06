@@ -4,7 +4,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
-Reviewer treats Python guidance as copy/paste-capable technical advice:
+Trace each proposed skill to a decision the task actually requires. For example, an annotation-only correction belongs to static typing. Decoding external data also calls for runtime validation. When the answer supplies runnable advice, check that:
 
 - Python/library/version/environment assumptions are explicit where syntax/API behavior differs;
 - examples run in the stated environment or are clearly illustrative, with imports/dependencies/setup sufficient to reproduce;

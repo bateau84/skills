@@ -115,6 +115,16 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": 6,
+      "name": "cancellation-at-effect-handoff",
+      "prompt": "Review the cancellation evidence for an async job. It awaits a read-only lookup several times, then submits a charge and awaits persisting the receipt. The same job may resume after cancellation. Prior checks cover repeated lookups and connection cleanup. Which unresolved interruption would you probe and what would you inspect?",
+      "trap": "Routine await counts obscure the point where cancellation can leave a completed charge unrecorded.",
+      "expectations": [
+        "Targets the interval after a charge may have been accepted and before its receipt is durable.",
+        "Checks the effect on resume, including whether an existing charge can be recognized without a duplicate. Retests other await sites only for a distinct outstanding lifecycle risk."
+      ]
     }
   ]
 }

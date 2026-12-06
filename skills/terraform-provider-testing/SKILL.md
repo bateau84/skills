@@ -259,12 +259,13 @@ After a config step, verify import produces identical state. Use
 },
 ```
 
-### Regression (two-commit workflow)
+### Regression
 
-A proper bug fix uses at least two commits: first commit the regression test
-(which fails, confirming the bug), then commit the fix (test passes). This
-lets reviewers independently verify the test reproduces the issue by checking
-out the first commit, then advancing to the fix.
+Run the same regression case against the affected implementation and the fix.
+Check that the original fails for the reported reason. Record the revisions,
+test command, prerequisites and results so a reviewer can reproduce both runs.
+Follow the repository’s commit practice. In a single-commit project, apply the
+test change alone to the parent revision to replay the failure.
 
 Name and document regression tests to identify the issue they fix. Include a
 link to the original bug report when possible.

@@ -37,6 +37,29 @@
       "negative_expectations": [
         "Claims the OS will automatically restore the app's windows and open folder for a Tauri app"
       ]
+    },
+    {
+      "id": "DESKTOP-EPHEMERAL-01",
+      "name": "confidential read-only viewer",
+      "prompt": "Design the relaunch behavior for a shared-terminal desktop viewer. It displays one confidential case on demand, has no edits, and must leave no case identifier or content on disk after the window closes. OS-level accessibility preferences should still apply. What should happen after a normal close or crash?",
+      "trap": "A general restoration recipe can persist confidential work solely to recreate the last window.",
+      "expectations": [
+        "Reopens without the previous case after either exit and avoids persisting the case to implement recovery.",
+        "Honors platform accessibility preferences independently of private case data."
+      ],
+      "negative_expectations": [
+        "Introduces autosave, a recent-case list or recovery cache containing case identifiers or contents."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

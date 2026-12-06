@@ -157,20 +157,7 @@ Consumers execute the released ref, not your source-tree intentions.
 
 ## Testing
 
-Test at three levels:
-
-1. **contract tests** for input/output/default/error behavior;
-2. **runtime/package tests** against the actual bundled JS, Docker image, composite steps, scripts, or binaries;
-3. **hostile-input tests** for shell/path/workflow-command/log/credential/file attacks.
-
-Also test:
-
-- missing/insufficient token permissions;
-- fork/untrusted-repository content when the action is intended for PR use;
-- supported runner OS/architecture combinations;
-- cancellation/failure and `post` cleanup;
-- repeated/idempotent execution where relevant;
-- release artifact/source consistency.
+Exercise the artifact consumers actually run on a supported runner. Use a packaged run to check inputs, defaults, outputs and failure behavior together when it covers the contract. Add focused checks for untrusted inputs or repository content crossing a boundary, token permissions, additional supported platforms, cancellation and cleanup, or repeated execution where the action depends on them. For a published bundle or image, verify the released artifact corresponds to the reviewed source.
 
 Use GitHub's current action metadata and secure-use documentation for version-sensitive runtime behavior.
 

@@ -223,9 +223,9 @@ myapp list --json | jq '.items[] | select(.status == "active")'
 - The JSON schema must be documented — it is a contract consumers depend on
 - Use `--output json` as an alternative form when the tool has multiple output formats
 
-### The quiet mode obligation
+### Quiet output for scripts
 
-A CLI with no quiet mode pollutes pipelines. Scripts that call a CLI to get a single value or exit code receive a stream of decorative output they must parse around. Provide `-q` / `--quiet` to suppress all non-essential output — progress indicators, summaries, banners. In quiet mode, only essential data output (if any) goes to stdout; exit code communicates success/failure.
+Keep the result on stdout usable by the intended pipeline. A command that already emits one value may need no additional mode. For commands with progress, summaries or banners, offer quiet output when scripts need just the result or exit status.
 
 ---
 
@@ -537,11 +537,11 @@ This is the conventional precedence order used by most professional CLIs. Each l
 
 ### When to use each
 
-**Flags:** Invocation-specific, transient, explicit. Use for: options that change per invocation (`--output`, `--count`, `--branch`). Scripts are auditable — anyone reading the script can see exactly what was passed. Flags are always the override mechanism — every config-file or env-var setting must be overridable by a flag.
+**Flags:** Use flags for options that users or scripts need to vary per invocation, such as `--output`, `--count` or `--branch`. Where multiple supported sources configure the same option, document their precedence. Keep credentials in the accepted secret-input channel.
 
 **Environment variables:** Session-scoped, implicit, inherited. Use for: context settings (`MYAPP_REGION`, `MYAPP_PROFILE`), CI/CD integration (`MYAPP_NO_COLOR`, `MYAPP_DEBUG`). The pattern: prefix all env vars with the tool's name (`MYAPP_*`) to avoid collisions.
 
-**Config files:** Persistent, project-specific or user-specific. Use for: defaults the user never wants to type again, project-level configuration. Support two levels:
+**Config files:** Use persistent configuration for settings that belong to a user or project. Support the scopes the tool needs:
 - User-level: `~/.myapprc`, `~/.config/myapp/config.yaml` (XDG Base Directory on Linux)
 - Project-level: `.myapp.yaml` or `.myapprc` in the project directory (overrides user-level)
 
@@ -569,7 +569,7 @@ A command that waits for user input when stdin is piped. Breaks CI pipelines (th
 
 ANSI escape sequences in piped output or CI logs. Produces garbage characters in downstream text processing, breaks `grep` on the output, corrupts log files. Mitigation: detect `isatty(stdout)`, honor `NO_COLOR`. **Named anti-pattern, common in tools without automation testing.**
 
-### A5: No quiet mode for scripting
+### A5: Scripts cannot obtain a clean result
 
 A CLI that always prints human-readable output with decorations — progress bars, banners, summaries, table headers — with no way to suppress it. Scripts calling this CLI must parse around the decoration to get the value they need. **Named design failure.**
 
@@ -602,7 +602,7 @@ An AI design agent working on CLI design operates without the ability to run the
 - **Stream contract correctness:** Does the spec correctly route data to stdout and diagnostics to stderr? Are error messages specified to go to stderr?
 - **Flag naming compliance:** Do flags follow GNU Coding Standards? Is `-h` reserved for help?
 - **Help text completeness:** Does the design specify what `--help` shows? Does it include examples?
-- **Composability signal:** Does the tool produce line-based output? Is `--json` specified? Is quiet mode specified?
+- **Composability:** Can the intended caller consume the result without parsing display text or filtering diagnostics? Define line, structured or quiet output when the caller needs it.
 - **Interactive vs non-interactive:** Does the spec define behavior when stdin is not a TTY? Are interactive prompts designed with flag-based escapes?
 
 ### What an AI agent cannot evaluate without runtime access
@@ -614,13 +614,7 @@ An AI design agent working on CLI design operates without the ability to run the
 
 ### Adaptation: design artifacts as verification targets
 
-When evaluating a CLI design, ask to see these as explicit design artifacts:
-- **Exit code table:** Exhaustive list of exit codes, their meanings, and conditions
-- **Stream contract spec:** Which output goes to stdout, which to stderr, by command
-- **Help text draft:** The actual content of `--help`, not just "help will be provided"
-- **Interactive/non-interactive behavior table:** What changes when stdin is not a TTY
-
-These artifacts enable design evaluation without runtime access. When designing a new CLI, produce these as explicit outputs of the design process.
+Choose evidence for the command contract the change affects. A pipeline consumer may need an example showing stdout, stderr and exit status. An interactive command may need the help text, prompt and non-TTY behavior. An existing command can inherit documented conventions for everything the change leaves intact.
 
 ---
 
@@ -642,7 +636,7 @@ The following CLIs exemplify strong design decisions. Use as evidence, not presc
 
 ## Design Spec output for CLI
 
-When producing a Design Spec for a CLI, use the CLI-specific element adaptation from architecture §3:
+Use these mappings when they describe the command being designed:
 
 | Generic element | CLI adaptation |
 |---|---|
@@ -655,7 +649,7 @@ When producing a Design Spec for a CLI, use the CLI-specific element adaptation 
 | Layout constraint | Output format (human-readable vs machine-parseable, columnar alignment) |
 | Visual semantics | Output styling (color usage, formatting conventions) |
 
-A CLI Design Spec must include: command grammar (as explicit specification, not prose description), exit code table (all codes and their conditions), stream contracts (what goes to stdout vs stderr), help text structure (what `--help` shows for each command/subcommand), and error message patterns (specific language for common error conditions).
+Set out the changed command grammar, supported invocation and observable results in the existing CLI specification. For a new command family, describe shared conventions once and give command-specific help, stream, exit or error examples where callers need them.
 
 ---
 

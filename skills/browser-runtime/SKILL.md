@@ -132,12 +132,8 @@ Tie cleanup to the owner that created the resource. Repeated mount or start call
 
 ## Completion check
 
-1. Are event propagation and default-action behavior used correctly?
-2. Are HTTP error statuses handled separately from network rejection?
-3. Can superseded requests commit stale results?
-4. Is cancellation propagated and cleaned up?
-5. Do URL and history operations match actual push, replace, and pop semantics?
-6. Are storage parse, version, and multi-tab semantics correct?
-7. Is important correctness independent of unreliable page-termination callbacks?
-8. Can the module load safely in every environment that actually imports it?
-9. Are listeners, observers, timers, channels, object URLs, and requests owned and released?
+Check the browser contract the change actually uses, in an environment that implements it:
+
+- For events or resources, verify default action, propagation and cleanup across the relevant mount, disposal or remount.
+- For requests, distinguish HTTP errors, network failures and cancellation. If requests can overlap, check whether a superseded result can still commit.
+- For navigation and storage, check the changed traversal, stored format or cross-tab update. For work that must survive page termination, verify it can complete without a final callback. Where a module is also imported on the server, verify that import in its actual environment.

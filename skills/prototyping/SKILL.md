@@ -654,7 +654,7 @@ Judging visual character from prose, or treating a polished screen as proof of u
 Handing over an exploratory artifact while leaving consequential choices or simulated capabilities implicit. Fix: record accepted behavior, visual intent, and evidence limits in the Design Spec. A prototype can accompany that contract or be the requested exploration deliverable; it does not silently resolve its own gaps.
 
 **3. Happy-path-only scenarios**
-Walking through only the success case (valid input, all systems up, no prior state). Fix: for every success-path walkthrough, add at least one error-path walkthrough (invalid input, system unavailable, prior failed state). Error paths reveal more design gaps than success paths.
+Choose the state that can change the design decision. Comparing two type treatments may take two static specimens. To judge a retry flow, walk through a failed submission and recovery so you can see what happens to the user’s input.
 
 **4. Investment beyond the question**
 Refining unrelated details or completing every state before comparing an uncertain approach. Fix: the question drives fidelity and coverage. If two-panel versus single-panel navigation is unresolved, make comparable slices sufficient to judge that difference rather than fully building only one.

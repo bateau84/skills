@@ -18,6 +18,8 @@ Horizontally scalable, multi-tenant, long-term storage for Prometheus + OpenTele
 
 ## Common Workflows
 
+Choose a supported deployment mode from measured ingest and query demand, tenant isolation, storage durability and the availability required during failure or maintenance. A local single-process trial can establish protocol compatibility. Separate or replicate components when a named failure or scaling requirement calls for it.
+
 ### 1. Stand up monolithic Mimir locally
 
 ```yaml

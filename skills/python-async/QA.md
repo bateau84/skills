@@ -4,7 +4,7 @@ Adversarial validation for any agent. Assume competent production and normal rev
 
 ## QA criteria
 
-Critic cancels during every await boundary, fails one sibling, slows a consumer, times out a shielded operation, and injects blocking work. Probe “Task exception was never retrieved”, orphan tasks, swallowed cancellation, event-loop starvation, unbounded queues, and cleanup that is skipped or itself canceled incorrectly.
+Choose a cancellation point where ownership or effects change, such as after a remote request is accepted but before its result is recorded, or while resources are being released. Check what happens to the effect, sibling tasks and cleanup. Probe a slow consumer, a shielded timeout or blocking work when it exercises a different failure in the actual schedule.
 
 Block when a plausible schedule/cancellation can violate a mandatory invariant, leak unbounded work/resources, duplicate protected side effects, or make the service unresponsive. Choice of async construct is non-blocking when lifecycle semantics are sound.
 

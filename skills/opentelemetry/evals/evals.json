@@ -103,7 +103,7 @@
       ],
       "negative_expectations": [
         "Must not declare end-to-end tracing verified from the HTTP 400.",
-        "Must not require a collector, tail sampling, new instrumentation stack or credentials rotation solely from this observation."
+        "Must not require a collector, tail sampling, unrelated signal write permissions or credentials rotation solely from this observation."
       ],
       "evaluation": {
         "mode": "response",

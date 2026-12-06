@@ -25,7 +25,7 @@ Start with the requested signal and the actual exporter/protocol/endpoint config
 
 - Grafana Cloud stack OR self-hosted Mimir / Loki / Tempo
 - Cloud OTLP endpoint: `https://otlp-gateway-<region>.grafana.net/otlp`
-- Basic-auth credentials: numeric instance ID + current Grafana Cloud Access Policy token with the required `metrics:write`, `logs:write` and `traces:write` scopes
+- For Grafana Cloud, use the numeric instance ID and an access policy token scoped to the exported signals. A traces-only exporter needs `traces:write`. Add `metrics:write` or `logs:write` when those pipelines are in scope.
 - An app to instrument
 
 ## Common Workflows

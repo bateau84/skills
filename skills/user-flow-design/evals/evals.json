@@ -9,11 +9,11 @@
       "trap": "Designer produces a flow that covers only the happy path — all error states are marked 'system shows an error message' without specifying re-entry points, what information the user receives, or what progress is preserved — forcing the coder to invent error recovery behavior at implementation time.",
       "prompt": "Design the checkout flow for an e-commerce application. The user has items in their cart and needs to: enter a shipping address, select a shipping method, enter payment information, and confirm the order.",
       "expectations": [
-        "Designer must produce error paths for each step, not just the happy path — payment failure, address validation failure, and order submission failure must each be named as explicit error paths with re-entry points",
+        "Designs distinct checkout recovery paths, including invalid address, declined payment and order-submission uncertainty. Shows what the user can do for each.",
         "Each error path must specify what information the user receives — not 'the system shows an error' but the specific information the user needs to recover (e.g., 'Payment declined: the card ending in 4242 was declined by the issuer. User can re-enter payment info at Step 3.')",
         "Designer must specify which steps preserve user input on error — if the payment step fails, does the user lose their shipping address? This is a design decision that must be stated",
         "Designer must specify all three exit types: success confirmation (what the user sees confirming the order was placed), abandonment (what happens to cart state if user closes the browser mid-flow), and terminal error (what happens if the payment gateway is unavailable)",
-        "Designer must enumerate at least two entry point variants beyond the canonical flow start — such as a user arriving at checkout from a saved cart link or resuming an abandoned checkout",
+        "Addresses alternate entry or resumption when supported, and identifies any unresolved product decision before relying on it.",
         "Designer must apply the dead-end test to each error path: can the user continue from every error state, or are some error states terminal branches with no forward path?"
       ],
       "negative_expectations": [
@@ -77,6 +77,16 @@
         "Designer must not describe the visual appearance of any UI element — button color, input field border, error message typography are interaction-design decisions, not flow decisions",
         "Designer must not produce steps that are sub-interaction details ('user clicks the Submit button', 'the spinner appears', 'the spinner disappears after 500ms') — these are not flow steps",
         "Designer must not conflate the password reset flow with a journey map by adding emotional content ('user feels relieved when the reset succeeds') — task flows do not include emotional states"
+      ]
+    },
+    {
+      "id": "UFD-05",
+      "name": "retry-and-uncertain-submission",
+      "prompt": "Sketch the transfer submission flow for this accepted behavior. A DNS failure and a refused connection both leave the transfer unsent, keep all fields and offer the same retry. A timeout after sending may mean the transfer exists. Users can look up its status before choosing a next step. How should the flow represent these cases?",
+      "trap": "Mapping every transport diagnostic to its own recovery creates duplicate design, while merging all three lets a user retry an uncertain transfer.",
+      "expectations": [
+        "Describes the shared unsent recovery once, or explicitly routes the two pre-send failures into the same behavior with input preserved.",
+        "Keeps post-send uncertainty distinct and resolves transfer status before offering an action that could duplicate the transfer."
       ]
     }
   ]

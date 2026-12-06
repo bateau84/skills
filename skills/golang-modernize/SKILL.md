@@ -16,18 +16,16 @@ metadata:
 
 **Modes:**
 
-- **Inline mode** (developer is actively coding): suggest only modernizations relevant to the current file or feature; mention other opportunities you noticed but do not touch unrelated files.
+- **Inline mode** (developer is actively coding): suggest a change when it helps the current task and fits the project’s supported Go versions.
 - **Full-scan mode** (explicit modernization audit or CI): scan all five modernization areas — (1) deprecated packages and API replacements, (2) language feature opportunities (range-over-int, min/max, any, iterators), (3) standard library upgrades (slices, maps, cmp, slog), (4) testing patterns (t.Context, b.Loop, synctest), (5) tooling and infra (golangci-lint v2, govulncheck, PGO, CI pipeline) — then consolidate and prioritize by the migration priority guide.
 
 # Go Code Modernization Guide
 
 This skill helps you continuously modernize Go codebases by replacing outdated patterns with their modern equivalents.
 
-**Scope**: This skill covers the last 3 years of Go modernization (initially Go 1.21 through Go 1.26, with newer releases checked against current official notes). While this skill can be used for projects targeting Go 1.20 or older, modernization suggestions may be limited for those versions. For best results, consider upgrading the Go version first. Some older modernizations (e.g., `any` instead of `interface{}`, `errors.Is`/`errors.As`, `strings.Cut`) are included because they are still commonly missed, but many pre-1.21 improvements are intentionally omitted because they should have been adopted long ago and are considered baseline Go practices by now.
+**Scope**: The examples focus on Go 1.21 through 1.26, with a few earlier patterns such as `errors.Is`, `errors.As` and `strings.Cut`. Select improvements available at the project’s supported Go baseline and consult current official notes for newer features.
 
-You MUST NEVER conduct large refactoring if the developer is working on a different task. But TRY TO CONVINCE your human it would improve the code quality.
-
-**Consent check (contextual triggers only):** When this skill triggers while the developer is working on something else (not an explicit `/golang-modernize` invocation), ask once: "I noticed some modernization opportunities — want me to suggest them, or skip for now?" If the user says skip (or any equivalent), stop immediately and do not apply or mention any modernization for the rest of the session. Do not ask again in the current session.
+Keep inline work within the accepted change. A repository-wide migration belongs in an explicitly requested audit or upgrade. Raise an unrelated issue when it materially affects the current outcome or an established support obligation.
 
 ## Workflow
 
@@ -35,15 +33,15 @@ When invoked:
 
 1. **Check the project's `go.mod` or `go.work`** to determine the current Go version (`go` directive)
 2. **Check supported/current Go versions** from [go.dev/dl](https://go.dev/dl/) and [release history](https://go.dev/doc/devel/release), not from this illustrative table. Suggest upgrades only after testing project/toolchain/dependency compatibility.
-3. **Read `.modernize`** in the project root — this file contains previously ignored suggestions; do NOT re-suggest anything listed there
-4. **Scan the codebase** for modernization opportunities based on the target Go version
+3. **Check existing project decisions.** If the project keeps a `.modernize` file, honor the suggestions it records as declined.
+4. **Inspect the requested scope** for improvements compatible with the supported Go baseline.
 5. **Run `golangci-lint`** with the `modernize` linter if available
 6. **Suggest improvements contextually**:
-   - If the developer is actively coding, **only suggest improvements related to the code they are currently working on**. Do not refactor unrelated files. Instead, mention opportunities you noticed and explain why the change would be beneficial — but let the developer decide.
+   - For an inline change, explain how the applicable modernization improves the current work.
    - If invoked explicitly via `/golang-modernize` or in CI, scan and suggest across the entire codebase.
 7. **For large codebases**, cover every applicable modernization category (deprecated packages, language features, standard library upgrades, testing patterns, tooling and infra) within the requested scope.
 8. **Before suggesting a dependency update**, run `go mod tidy` and the test suite to verify compatibility. Ask the developer to review the dependency's changelog and release notes for breaking changes before proceeding.
-9. **If the developer explicitly ignores a suggestion**, write a short memo to `.modernize` in the project root so it is not suggested again. Format: one line per ignored suggestion, with a short description.
+9. **If the project maintains a modernization decision log**, record an accepted deferral there when that record is part of the assignment.
 
 ### `.modernize` file format
 
@@ -69,7 +67,7 @@ Reference the relevant changelog when suggesting a modernization:
 
 Go 1.27 was released in August 2026; consult the official release history for up-to-date stable/security releases. Never assume a table in this skill is current.
 
-When the project's `go.mod` targets an older version, suggest upgrading and explain the benefits they'd unlock.
+Recommend a baseline upgrade when it addresses a concrete support obligation or enables a needed change, taking supported consumers into account.
 
 ## Using the modernize linter
 

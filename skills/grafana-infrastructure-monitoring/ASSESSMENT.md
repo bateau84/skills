@@ -14,4 +14,4 @@ Reviewer evaluates infrastructure as a stateful, failure-prone control system:
 - config/state/locks/credentials are protected and recoverable; concurrent operators/automation cannot silently race the same ownership domain;
 - cost/resource limits and leak cleanup are considered for autoscaling/ephemeral/test resources;
 - plan/diff evidence is tied to the actual target/workspace/account/region and reviewed before execution when consequential;
-- monitoring/diagnosis/rollback signals exist for the changed infrastructure path.
+- monitoring, diagnosis and rollback signals cover the changed infrastructure path. Verify a known target at its destination over the configured interval. Compare observed series labels, scrape coverage and sample volume with the intended target population and replica arrangement.
