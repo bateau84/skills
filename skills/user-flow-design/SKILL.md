@@ -81,7 +81,7 @@ Exit (success): [explicit confirmation that the goal was accomplished]
 
 Each step is a state transition. "User fills out a form" is not a step — it is a collection of interaction-design decisions within a single state. "User submits the form" is a step — it produces a state transition.
 
-### Step 3 — Enumerate every decision point
+### Step 3 — Identify decisions that change the user’s path
 
 At each step, ask: **Can the user reach this step from somewhere other than the previous step?** And: **Can the user's path branch here?**
 
@@ -99,7 +99,7 @@ Decision at Step N: [condition]
   Default: [which branch runs when the user does not actively choose]
 ```
 
-### Step 4 — Design every error path as a first-class flow branch
+### Step 4 — Design the recovery paths
 
 **The most common flow design failure: designing only the happy path and leaving error states as "the system shows an error."**
 
@@ -109,10 +109,10 @@ An error path is any divergence from the happy path caused by:
 - Violated constraint ("file exceeds 100MB limit")
 - User mistake ("ran command from wrong directory")
 
-Each error path must be designed with:
+Group conditions that leave the same information, work and recovery options in the user’s hands. A timeout and a refused connection can share a retry path when neither submitted the work. If the timeout leaves submission uncertain, design its resolution separately so retrying cannot submit twice. For each distinct path, describe:
 1. **The error condition** — precisely when this path is triggered
 2. **What the user sees** — not "error message shown" but the specific information the user needs to recover
-3. **The re-entry point** — exactly which step in the happy path the user returns to after the error
+3. **The next step** — where the user can resume or how they recognize a terminal outcome
 4. **What is preserved** — does the user's progress survive? Are form fields cleared? Does a partially-executed pipeline require cleanup?
 
 ```
@@ -141,7 +141,7 @@ All three must be specified. A flow where abandonment state is undefined produce
 Check each flow against this list before finalizing:
 
 - [ ] Every decision point has all branches designed (including the non-default branch)
-- [ ] Every error path has an explicit re-entry point back to the happy path
+- [ ] Each distinct recovery leads to a valid next step or an explicit terminal outcome
 - [ ] Every exit point makes the system's state clear to the user (they know if they succeeded)
 - [ ] Every entry point variant is covered (not just the canonical entry)
 - [ ] Abandonment behavior is defined (what happens when the user does not complete the flow)
@@ -418,11 +418,11 @@ Terminal states: [success state, abort state, error state]
 
 When producing a flow design as an AI agent:
 
-1. **Produce error paths explicitly.** Do not write "the system handles errors appropriately" — this defers error path design to the implementer and produces dead ends. Name each error condition and its re-entry point.
+1. **Produce error paths explicitly.** Do not write "the system handles errors appropriately" — this defers error path design to the implementer and produces dead ends. Name the conditions that share a recovery path and where that path leads.
 
 2. **Name the exit states.** Do not write "the flow ends" — write "the user sees confirmation that the order was placed, including the order number and estimated delivery date." Success confirmation is a design decision, not an implementation detail.
 
-3. **Specify the re-entry point for every error.** "User sees an error message" is not a complete error path. "User returns to Step 2 with their form input preserved; the error message appears inline above the relevant field" is a complete error path.
+3. **Specify where each recovery leads.** "User sees an error message" is not a complete error path. "User returns to Step 2 with their form input preserved; the error message appears inline above the relevant field" is a complete error path.
 
 4. **Check for dead ends.** Read every state in your flow and ask: is there a forward path from here? A state with only a "go back" option that does not preserve context is a potential dead end if the user cannot tell why they are going back.
 
@@ -479,7 +479,7 @@ The most prevalent flow design failure. The happy path is fully specified; error
 - Error messages that do not help the user recover (no specific information)
 - States from which there is no forward path (dead ends)
 
-The fix: treat error path design as mandatory, not optional. Every decision point has all branches. Every error has an explicit re-entry point.
+The fix: show the user’s options for each distinct outcome, including a clear exit for a terminal failure.
 
 ### Dead ends
 

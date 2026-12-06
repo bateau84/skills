@@ -14,12 +14,12 @@ metadata:
 
 **Modes:**
 
-- **Setup** — adding CI to a project for the first time: start with the Quick Reference table, then generate workflows in this order: test → lint → security → release. Resolve a suitable supported release, review it, and pin its full commit SHA; use `github-workflow` for trust and credential boundaries.
+- **Setup** — identify the project’s supported Go versions, deliverable and required checks. Select applicable test, lint and security jobs from the Quick Reference. Add publication only when the project ships through CI. Pin external actions to reviewed commit SHAs and use `github-workflow` for trust and credential boundaries.
 - **Improve** — auditing or extending an existing pipeline: read current workflow files first, identify gaps against the Quick Reference table, then propose targeted additions without duplicating existing steps.
 
 **Dependencies:**
 
-- goreleaser: `go install github.com/goreleaser/goreleaser/v2@latest`
+- goreleaser, when the release process uses it: `go install github.com/goreleaser/goreleaser/v2@latest`
 - gh: `brew install gh`
 
 # Go Continuous Integration

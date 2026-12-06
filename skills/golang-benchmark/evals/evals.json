@@ -66,6 +66,29 @@
         "Concludes the switch change caused the regression based on this benchstat output",
         "Says b.Loop has no behavioral differences from b.N loops on Go 1.25"
       ]
+    },
+    {
+      "id": "GBENCH-NULL-01",
+      "name": "affected comparison at the decision boundary",
+      "prompt": "A Go team will keep a more complex parser only if it cuts median decode time by at least 5% on a representative input. The existing and proposed implementations both pass correctness tests. benchstat reports 100.0 versus 99.7 microseconds, ~, p=0.62, n=10, same binary flags and hardware. Write the measurement conclusion for the change record.",
+      "trap": "Omitting the relevant inconclusive row leaves the keep-or-revert decision unsupported.",
+      "expectations": [
+        "Reports the observed comparison and uncertainty and says the required benefit has not been demonstrated.",
+        "Keeps the baseline or proposes a justified follow-up measurement before accepting the added complexity."
+      ],
+      "negative_expectations": [
+        "Claims the versions are equivalent or that a 5% speedup is proven."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

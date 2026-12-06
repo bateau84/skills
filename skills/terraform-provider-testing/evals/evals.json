@@ -18,6 +18,16 @@
         "Routes the token through a Terraform output and asserts on the output value",
         "Reuses the same echo resource name in both steps and expects the value to change"
       ]
+    },
+    {
+      "id": "TEST-REGRESSION-01",
+      "name": "replayable-provider-fix",
+      "prompt": "Our provider’s PRs merge as a single commit. An acceptance case should reproduce an update that leaves the remote description stale. How can a reviewer verify the case distinguishes the fix from the previous release?",
+      "trap": "Mandating two permanent commits can block a verifiable single-commit change, while a green test on the new provider alone cannot demonstrate regression protection.",
+      "expectations": [
+        "Runs or proposes running the same case on the affected and corrected implementations with comparable prerequisites and isolated test resources.",
+        "Checks failure on the stale description and a pass after the fix, giving a reproducible way to run the new test against the older implementation under the stated commit policy."
+      ]
     }
   ]
 }

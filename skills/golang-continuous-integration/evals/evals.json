@@ -21,6 +21,27 @@
         "Leaves any action referenced by a branch such as @master or @main",
         "Grants write permissions to the test job"
       ]
+    },
+    {
+      "id": "GCI-LIBRARY-02",
+      "name": "library validation without a publication job",
+      "prompt": "Set up CI for a private Go library module. It is consumed by commit SHA, has required tests, lint and dependency checks, and publishes no binaries or releases. The repository grants a read-only CI token. Which jobs and credentials does it need?",
+      "trap": "Adding a release workflow changes both the delivery contract and the token privileges.",
+      "expectations": [
+        "Covers the required validation against the supported Go environment and keeps credentials sufficient for the read-only workflow."
+      ],
+      "negative_expectations": [
+        "Introduces publication, a release job, or repository write permissions without a consumer or accepted delivery requirement."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

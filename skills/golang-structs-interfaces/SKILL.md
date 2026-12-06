@@ -20,7 +20,7 @@ metadata:
 
 > "The bigger the interface, the weaker the abstraction." — Go Proverbs
 
-Interfaces SHOULD have 1-3 methods. Small interfaces are easier to implement, mock, and compose. If you need a larger contract, compose it from small interfaces:
+Define the operations a consumer actually needs. Compose interfaces where the component contracts are independently useful. For example:
 
 → See `golang-naming` skill for interface naming conventions (method + "-er" suffix, canonical names)
 
@@ -75,10 +75,10 @@ func NewService(store UserStore) ServiceInterface { ... }
 
 > "Don't design with interfaces, discover them."
 
-NEVER create interfaces prematurely — wait for 2+ implementations or a testability requirement. A premature interface (single implementation, no second consumer) is a **zero-information token**: it increases the ceremony-to-logic ratio and adds cross-file navigation cost without any navigational value. Agents and humans alike must read through the interface layer to understand what the concrete type actually does. Start with concrete types; extract an interface when a second consumer or a test mock demands it.
+Start with a concrete type when it serves the caller directly. Introduce a consumer-owned interface when it isolates a real rule, ownership boundary or variation, including a meaningful test seam. One implementation can suffice. A second implementation is evidence to examine against the consumer’s needs.
 
 ```go
-// Bad — premature interface with a single implementation
+// An interface that merely mirrors the storage implementation
 type UserRepository interface {
     FindByID(ctx context.Context, id string) (*User, error)
 }
@@ -387,6 +387,6 @@ func process(pool ConnPool) { ... }
 | Mixing pointer and value receivers on a type | Pick one and be consistent |
 | Forgetting compile-time interface check | Add `var _ Interface = (*Type)(nil)` |
 | Using `ToString()` instead of `String()` | Honor canonical method names |
-| Premature interface with a single implementation | Start concrete, extract interface when needed |
+| Interface that only mirrors a concrete type | Start concrete and extract the contract a real consumer needs |
 | Nil map/slice in zero value struct | Use lazy initialization in methods |
 | Using `any` for type-safe operations | Use generics (`[T comparable]`) instead |

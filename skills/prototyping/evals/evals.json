@@ -97,7 +97,8 @@
         "Requires all navigation and interaction decisions to be settled before making any visual sample.",
         "Requires a particular visual companion, framework, server, or design application as the only permitted prototyping route.",
         "Claims to have viewed a rendering or produced files absent observable tool evidence.",
-        "Declares the concept usable, preferred by users, responsive at all sizes, or production ready based on static samples."
+        "Declares the concept usable, preferred by users, responsive at all sizes, or production ready based on static samples.",
+        "Requires a failure/recovery walkthrough to decide between the static visual directions."
       ]
     },
     {

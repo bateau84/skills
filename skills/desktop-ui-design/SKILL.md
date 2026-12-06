@@ -272,7 +272,7 @@ Drag-and-drop is a natural affordance in windowed desktop environments — it is
 
 ## Application State Persistence
 
-Desktop users have a deep expectation: when I reopen an application, it will look like I left it. This expectation is not optional — failing to restore state forces users to re-navigate to their work every session.
+Choose what to restore from the work the user expects to resume and the product’s privacy commitments. A document editor may need to recover unsaved edits. A one-shot viewer for confidential material may deliberately open empty.
 
 ### State categories
 
@@ -281,7 +281,7 @@ Desktop users have a deep expectation: when I reopen an application, it will loo
 - Temporary selection or highlight state
 - Partial text entry in a search field (depends on the application — for a long research query, restoring may be appropriate)
 
-**Session state** — should be restored on relaunch:
+**Session state** — restore the parts needed to resume the task, where permitted:
 - Window position and size
 - Which document or workspace was open
 - Which panels were visible or hidden and at what dimensions
@@ -326,7 +326,7 @@ The first launch of an application has no saved state. The design must specify:
 - Does autosave replace the user's explicit "saved version" or maintain a separate autosave? (macOS document model maintains both; autosave is distinct from an explicit Save)
 - How does the user discard autosaved changes and return to the last explicitly saved version? ("Revert to Saved" or "Revert to Last Opened")
 
-**Crash recovery:** The application must detect on next launch that the previous session ended unexpectedly. Design what the recovery experience looks like: a notification ("Unsaved changes from your previous session have been recovered"), an offer to restore or discard, and where the recovered state is shown.
+**Crash recovery:** When interruption can lose recoverable work, specify how the next launch detects it, identifies the affected work and lets the user restore or discard it. Honor any promise to clear sensitive session data.
 
 ---
 
@@ -369,7 +369,7 @@ When designing a hybrid application, these integration points must be explicitly
 - **Keyboard shortcuts:** must be explicitly registered at the native level for shortcuts that should work when the webview is focused. Shortcuts handled at the web content level are handled by the browser's event model — which can conflict with native OS shortcuts.
 - **System fonts:** the CSS font stack must specify platform system fonts: `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif` as a minimum. Without this, Electron apps display in Chromium's default font, which looks out-of-place.
 - **Dark mode:** the application must listen to system appearance changes and apply appropriate styles. Using `prefers-color-scheme` CSS media query handles this automatically for CSS-based theming.
-- **Window state:** must be explicitly persisted using framework-provided storage (electron-store, tauri-plugin-store) or equivalent. No platform-native session restoration applies.
+- **Window state:** Where the design promises restoration, persist the relevant window state with a supported mechanism such as electron-window-state or tauri-plugin-window-state.
 - **System notifications:** must be implemented using the OS notification API through the framework. Electron uses Node.js `Notification` class; Tauri uses the notification plugin.
 - **Native file dialogs:** always prefer the native file dialog API over a custom file picker. The native dialog has better accessibility, better Finder/Explorer integration, and matches user expectations.
 
@@ -484,11 +484,11 @@ Actions that exist only as toolbar buttons or right-click context menu items, wi
 
 ### State loss on crash
 
-Desktop apps are expected to survive unexpected interruptions. A word processor that loses unsaved changes when force-quit fails user expectations. macOS's document restoration system handles this automatically for AppKit/SwiftUI apps. Electron and Tauri apps must implement their own autosave and crash recovery — this is a design obligation, not an optional enhancement.
+A word processor can lose unsaved edits even when its windows reopen. Verify the document and autosave mechanism the app actually uses. For Electron or Tauri, design explicit recovery of the promised work and test it after an unexpected interruption.
 
-### No session restoration
+### Losing work users expect to resume
 
-Opening the application and finding a blank initial state rather than the state the user left is a desktop anti-pattern. Users must re-navigate to their work every session. This is the default for many frameworks — developers must explicitly implement window position restoration, document reopening, and panel layout restoration. The design must specify what is restored and what is intentionally not.
+When users return to ongoing work, restore the documents or layout they need to resume it, within the product's privacy commitments. If a confidential viewer promises that case data expires at close, open it empty on relaunch and keep case identifiers and contents out of saved state.
 
 ### Electron apps that ignore system appearance
 
@@ -508,7 +508,7 @@ When an agent applies this skill:
 
 **Produce a keyboard shortcut map.** List the 10–20 primary shortcuts, their modifier+key combinations, their platform-appropriate form (Cmd for macOS, Ctrl for Windows/Linux), and verify none conflict with the platform's reserved shortcut list. This is a deliverable artifact of the design engagement.
 
-**Specify window state persistence explicitly.** Enumerate: which state categories are ephemeral, session, preference, and document. Specify what is restored on relaunch and what the first-launch experience looks like. The developer cannot guess the design intent for what to persist.
+**Specify restoration when it matters.** Describe what the user can resume, what intentionally expires, and what appears on a fresh launch. Record session, preference and document state separately where they have different lifetimes.
 
 **If the application is Electron or Tauri, address native trade-offs explicitly.** Name which native conventions will be implemented (menu bar structure, keyboard shortcuts, system fonts, dark mode), which native behaviors will not be available (specific scrollbar behavior, certain platform services), and the design rationale for each decision.
 

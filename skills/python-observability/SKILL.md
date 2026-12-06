@@ -13,7 +13,7 @@ metadata:
 
 # Observability
 
-Three always-on signals: **logs** (what happened), **metrics** (how much/how often), **traces** (where time went). Instrument at boundaries — request in, external call out, job start/end — not on every line.
+Start with the question an operator needs to answer and check existing signals. Use a log for an individual event, a metric for a trend or alert, or a trace to follow time across boundaries. Add instrumentation where the current signals leave the question unanswered.
 
 ## Structured logging with the stdlib
 

@@ -96,7 +96,7 @@ go test -bench=BenchmarkEncode -benchmem -count=10 ./pkg/... | tee bench.txt
 
 ## Documenting Results in Commits
 
-Paste benchstat output in the commit body when the change has a measurable performance impact. This documents _why_ an optimization was made, prevents future readers from reverting it, and lets reviewers verify the claim without re-running benchmarks.
+Include relevant benchstat comparisons when the performance decision depends on the measurements, including a comparison that left a proposed improvement uncertain.
 
 Commit format:
 
@@ -122,7 +122,7 @@ Parse-32   12.00 ± 0%   6.000 ± 0%  -50.00% (p=0.000 n=10)
 **Rules:**
 
 - Only include benchmarks directly affected by the change — strip unrelated rows
-- Never paste results with `~` (no statistical significance) — the improvement cannot be claimed
+- Retain a relevant `~` row when its uncertainty affects the decision. Report the observed values and sample context, and distinguish an inconclusive comparison from evidence of improvement or equivalence.
 - Include the hardware context line (`goos/goarch/cpu`) so results are reproducible
 - Use `perf(scope):` commit type for performance-only changes
 

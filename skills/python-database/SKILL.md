@@ -73,7 +73,7 @@ With `autocommit=True`, `with con:` does not create a multi-statement transactio
 
 ## Repository pattern
 
-Expose intent-named methods, not SQL, so callers (and the FastAPI layer) never touch a cursor. Type the repository against a `Protocol` so tests can substitute a fake (→ See `python-type-checking`).
+A small operation can use a parameterized query in the function that owns its transaction. Introduce an intent-named repository method when callers share a persistence rule or need to change independently of SQL. Define a consumer-side `Protocol` when a real substitution is useful. Exercise transaction and constraint behavior against the database.
 
 ```python
 class Repository:

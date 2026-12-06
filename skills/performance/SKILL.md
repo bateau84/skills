@@ -28,17 +28,11 @@ p50 fine + p99 bad is a tail problem, not a slow endpoint. Bimodal distributions
 What does the code path look like (branches, conditional logic)? Is the slowness clustered by time, user cohort, or deploy? What does the existing instrumentation show? A 5-minute question round shifts hypothesis ranking more than an hour of analysis. If the answer is "I don't have that data," that's the first instrumentation to add — not a reason to guess.
 
 ### 4. Instrument before optimizing.
-Use sufficient existing measurements before adding more instrumentation. When evidence is missing, add per-step timing (HTTP middleware, handler-level breakdown, DB query timing) and choose an observation window that can capture the problem. Look at the relevant slow cohort. For an identified SQL bottleneck, continue with `sql-performance`; no fixed monitoring delay is required before a bounded experiment.
+Use sufficient existing measurements before adding more instrumentation. When evidence is missing, time the segment that distinguishes the plausible causes. Compare the slow cohort with a comparable healthy one over a window likely to capture the issue. For an identified SQL bottleneck, continue with `sql-performance`; no fixed monitoring delay is required before a bounded experiment.
 
 ## Instrumentation recipe
 
-What to capture on every request:
-- Per-step timing in the handler, each step labeled (auth_duration_ms, db_users_duration_ms, …)
-- Slow-request flag: any request > p95 or > 1s
-- For every slow request, log: user_id, request_id, deploy_version, all step durations, row counts, response size
-- Connection pool depth at slow-request time
-- DB: enable pg_stat_statements (mean_time, max_time, calls)
-- Cluster tags: hour-of-day, day-of-week, deploy_id, host
+Choose measurements that distinguish competing explanations. For example, if an existing trace groups connection checkout and query execution together, time those two steps in a bounded sample of slow and healthy requests. Pool depth can explain a checkout delay. Query statistics or row counts can explain a slow execution. Include only the correlation fields needed to compare the samples and retire temporary instrumentation once the question is answered.
 
 ### 5. Specify a stop condition.
 "After 4 hours of per-step timing in production, if we don't see the slow path, instrument differently." A measurement plan without a feedback loop is just a hypothesis. Define success in advance (e.g., ">500ms step in >70% of slow requests"). Without it, the stop is a timer with no exit.

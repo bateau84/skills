@@ -11,9 +11,9 @@ This document provides guidance on creating comprehensive evaluations for MCP se
 ## Quick Reference
 
 ### Evaluation Requirements
-- Create 10 human-readable questions
+- Choose enough questions to cover the retrieval decisions under evaluation
 - Questions must be READ-ONLY, INDEPENDENT, NON-DESTRUCTIVE
-- Each question requires multiple tool calls (potentially dozens)
+- Use multi-call cases for tasks that require combining or paging through results
 - Answers must be single, verifiable values
 - Answers must be STABLE (won't change over time)
 
@@ -35,11 +35,11 @@ The measure of quality of an MCP server is NOT how well or comprehensively the s
 
 ## Evaluation Overview
 
-Create 10 human-readable questions requiring ONLY READ-ONLY, INDEPENDENT, NON-DESTRUCTIVE, and IDEMPOTENT operations to answer. Each question should be:
+Create human-readable questions requiring only independent, read-only operations to answer. Each question should be:
 - Realistic
 - Clear and concise
 - Unambiguous
-- Complex, requiring potentially dozens of tool calls or steps
+- As complex as the real retrieval task
 - Answerable with a single, verifiable value that you identify in advance
 
 ## Question Guidelines
@@ -53,14 +53,16 @@ Create 10 human-readable questions requiring ONLY READ-ONLY, INDEPENDENT, NON-DE
 2. **Questions MUST require ONLY NON-DESTRUCTIVE AND IDEMPOTENT tool use**
    - Should not instruct or require modifying state to arrive at the correct answer
 
-3. **Questions must be REALISTIC, CLEAR, CONCISE, and COMPLEX**
-   - Must require another LLM to use multiple (potentially dozens of) tools or steps to answer
+3. **Match the real lookup**
+   - A direct lookup can exercise tool selection. Chained lookups can exercise result interpretation and navigation.
 
-### Complexity and Depth
+### Designing questions for deep exploration
+
+Use these techniques for discovery or synthesis tasks. A direct lookup can be evaluated with a direct question.
 
 4. **Questions must require deep exploration**
    - Consider multi-hop questions requiring multiple sub-questions and sequential tool calls
-   - Each step should benefit from information found in previous questions
+   - Each step should use evidence available within this question
 
 5. **Questions may require extensive paging**
    - May need paging through multiple pages of results
@@ -109,11 +111,8 @@ Create 10 human-readable questions requiring ONLY READ-ONLY, INDEPENDENT, NON-DE
       - Number of replies to a thread
       - Number of members in a channel
 
-13. **DO NOT let the MCP server RESTRICT the kinds of questions you create**
-    - Create challenging and complex questions
-    - Some may not be solvable with the available MCP server tools
-    - Questions may require specific output formats (datetime vs. epoch time, JSON vs. MARKDOWN)
-    - Questions may require dozens of tool calls to complete
+13. **Check that the task is answerable**
+    - Verify the expected answer through the available tools before using it to score a client. Record an unsupported user task separately as a capability gap.
 
 ## Answer Guidelines
 
@@ -180,8 +179,7 @@ Create 10 human-readable questions requiring ONLY READ-ONLY, INDEPENDENT, NON-DE
 Read the documentation of the target API to understand:
 - Available endpoints and functionality
 - If ambiguity exists, fetch additional information from the web
-- Parallelize this step AS MUCH AS POSSIBLE
-- Ensure each subagent is ONLY examining documentation from the file system or on the web
+- Inspect the documentation needed for the selected tasks
 
 ### Step 2: Tool Inspection
 
@@ -192,12 +190,7 @@ List the tools available in the MCP server:
 
 ### Step 3: Developing Understanding
 
-Repeat steps 1 & 2 until you have a good understanding:
-- Iterate multiple times
-- Think about the kinds of tasks you want to create
-- Refine your understanding
-- At NO stage should you READ the code of the MCP server implementation itself
-- Use your intuition and understanding to create reasonable, realistic, but VERY challenging tasks
+For each task, identify the result a client should be able to obtain from the public tool interface. Revisit documentation or schemas if an input, result or navigation step is unclear. Use the same information available to the client.
 
 ### Step 4: Read-Only Content Inspection
 
@@ -206,8 +199,6 @@ After understanding the API and tools, USE the MCP server tools:
 - Goal: identify specific content (e.g., users, channels, messages, projects, tasks) for creating realistic questions
 - Should NOT call any tools that modify state
 - Will NOT read the code of the MCP server implementation itself
-- Parallelize this step with individual sub-agents pursuing independent explorations
-- Ensure each subagent is only performing READ-ONLY, NON-DESTRUCTIVE, and IDEMPOTENT operations
 - BE CAREFUL: SOME TOOLS may return LOTS OF DATA which would cause you to run out of CONTEXT
 - Make INCREMENTAL, SMALL, AND TARGETED tool calls for exploration
 - In all tool call requests, use the `limit` parameter to limit results (<10)
@@ -215,7 +206,7 @@ After understanding the API and tools, USE the MCP server tools:
 
 ### Step 5: Task Generation
 
-After inspecting the content, create 10 human-readable questions:
+After inspecting the content, write questions for the selected tasks:
 - An LLM should be able to answer these with the MCP server
 - Follow all question and answer guidelines above
 

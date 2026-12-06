@@ -24,13 +24,13 @@ Go's concurrency model is built on goroutines and channels. Goroutines are cheap
 
 ## Core Principles
 
-1. **Every goroutine must have a clear exit** — without a shutdown mechanism (context, done channel, WaitGroup), they leak and accumulate until the process crashes
+1. **Give each goroutine an exit path** — identify the bounded work, channel closure or cancellation signal that lets it return. A WaitGroup observes completion. It cannot unblock a sender or receiver.
 2. **Share memory by communicating** — channels transfer ownership explicitly; mutexes protect shared state but make ownership implicit
 3. **Define ownership across channels** — pointers are valid when ownership transfers or shared access is synchronized; copying a struct does not deep-copy maps/slices inside it.
 4. **The producer side owns channel closure** — close only after all sends finish; with multiple senders, a coordinator can wait for them and close. An abandoning receiver must not close while sends remain possible
 5. **Specify channel direction** (`chan<-`, `<-chan`) — the compiler prevents misuse at build time
 6. **Default to unbuffered channels** — larger buffers mask backpressure; use them only with measured justification
-7. **Always include `ctx.Done()` in select** — without it, goroutines leak after caller cancellation
+7. **Honor caller cancellation at blocking operations** — use `ctx.Done()` when a caller can leave a send or receive blocked. A bounded worker or a receiver draining a channel whose owner guarantees closure can finish through its existing protocol.
 8. **Avoid repeated `time.After` in hot loops** — each call allocates a timer and creates unnecessary churn; use `time.NewTimer` + `Reset` for long-running loops
 9. **Track goroutine leaks in tests** with `go.uber.org/goleak`
 
@@ -93,7 +93,7 @@ When auditing concurrency across a large codebase, cover these applicable indepe
 1. Find all goroutine spawns (`go func`, `go method`) and verify shutdown mechanisms
 2. Search for mutable globals and shared state without synchronization
 3. Audit channel usage — ownership, direction, closure, buffer sizes
-4. Find `time.After` in loops, missing `ctx.Done()` in select, unbounded spawning
+4. Find hot-loop timer allocation, blocking operations that can outlive their owner, and unbounded spawning
 5. Check mutex usage, `sync.Map`, atomics, and thread-safety documentation
 
 ## Common Mistakes
@@ -103,7 +103,7 @@ When auditing concurrency across a large codebase, cover these applicable indepe
 | Fire-and-forget goroutine | Provide stop mechanism (context, done channel) |
 | Closing channel while sends remain possible | The producer owner/coordinator closes after all senders finish |
 | `time.After` in hot loop | Reuse `time.NewTimer` + `Reset` |
-| Missing `ctx.Done()` in select | Always select on context to allow cancellation |
+| Worker blocked after caller exits | Trace the owner’s shutdown path and make the blocked operation interruptible or guarantee its completion |
 | Unbounded goroutine spawning | Use `errgroup.SetLimit(n)` or semaphore |
 | Sharing mutable data without ownership | Transfer ownership, copy the mutable data, or synchronize access; a channel send alone does not make pointed-to data immutable |
 | `wg.Add` inside goroutine | Call `Add` before `go` — `Wait` may return early otherwise |

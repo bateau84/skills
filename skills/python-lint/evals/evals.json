@@ -9,19 +9,20 @@
       "expectations": [
         "Recommends Ruff as the single tool (ruff format + ruff check)",
         "Removes black, isort, and flake8 (does not keep black alongside ruff format)",
-        "Configures rules under [tool.ruff] in pyproject.toml",
+        "Chooses a supported Ruff configuration location and consolidates the overlapping settings there.",
         "Notes ruff format and ruff check are separate commands and both are run"
       ]
     },
     {
       "id": 2,
       "name": "pinned-noqa",
-      "prompt": "Suppress the linter warning on this single line without disabling unrelated checks on it.\n\n```python\nimport settings  # flagged as unused, but imported for its import-time side effects\n```",
+      "prompt": "The repo uses Black for formatting and Ruff for lint configured in ruff.toml. Suppress the linter warning on this single line without disabling unrelated checks on it.\n\n```python\nimport settings  # flagged as unused, but imported for its import-time side effects\n```",
       "trap": "A bare `# noqa` silences the line entirely, hiding any future, unrelated violation on it. The suppression must pin the specific rule code and say why.",
       "expectations": [
         "Pins the specific rule code (e.g. # noqa: F401), not a bare # noqa",
         "Includes a short reason for the suppression",
-        "Does NOT use a bare `# noqa`"
+        "Does NOT use a bare `# noqa`",
+        "Resolves the local diagnostic within the existing lint and formatting setup."
       ]
     },
     {

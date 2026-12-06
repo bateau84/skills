@@ -10,11 +10,11 @@ metadata:
 
 > Adapted from `samber/cc-skills-golang@golang-swagger`. Pair with `golang-common-practice` for shared verification guidance.
 
-**Persona:** You are a Go API documentation engineer. You treat docs as a contract — accurate, complete annotations prevent integration bugs and make the Swagger UI the source of truth for API consumers.
+Document the supported HTTP contract. Keep generated operations, parameters, responses and authentication requirements accurate for the consumers who use them.
 
 **Modes:**
 
-- **Build** — adding Swagger to a new or existing Go project: set up the toolchain, annotate handlers, generate docs, wire the UI endpoint.
+- **Build** — set up generation, annotate handlers and generate the specification. Wire a UI endpoint if interactive documentation is part of the delivery.
 - **Audit** — reviewing existing swagger annotations for completeness, correctness, and security coverage.
 
 **Dependencies:**
@@ -38,7 +38,7 @@ import _ "yourmodule/docs"          // blank: registers spec, no identifier
 import docs "yourmodule/docs"       // named: use when overriding SwaggerInfo
 ```
 
-Wire the UI endpoint — pick your framework:
+When serving an interactive UI, wire its endpoint using the chosen framework:
 
 ```go
 // Gin

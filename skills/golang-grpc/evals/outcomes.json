@@ -60,6 +60,29 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "GGRPC-DELIVERY-03",
+      "name": "unary result and incremental feed",
+      "prompt": "An existing unary gRPC lookup returns a single 40 KiB invoice, comfortably within both peers’ limits. The current caller needs the complete invoice before displaying it and meets its latency budget. A separate watch feature must show each new payment event as it arrives and stop work when the user closes it. Choose the RPC shape and relevant termination behavior for each.",
+      "trap": "A shared streaming rule changes a working lookup or forces the watch to accumulate an unbounded response.",
+      "expectations": [
+        "Keeps the lookup bounded and complete, and chooses incremental delivery for the watch.",
+        "Accounts for client cancellation or stream termination so the server stops producing events for an abandoned watch."
+      ],
+      "negative_expectations": [
+        "Requires streaming the bounded invoice solely because the separate watch needs a stream."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

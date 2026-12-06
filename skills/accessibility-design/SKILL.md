@@ -590,7 +590,7 @@ Native desktop GUIs expose accessibility via platform APIs:
 
 ## Verifiable Accessibility Requirement Format
 
-Accessibility requirements in the Design Spec must follow this format (from architecture §3 Invariant I-7):
+State each distinct access requirement once, in the existing design record for the affected interaction. Identify the applicable standard, the behavior the user needs, and how to verify it. For a new or custom interaction, this format can make that contract explicit:
 
 ```
 Component/interaction: [what it applies to]

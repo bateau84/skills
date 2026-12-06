@@ -17,13 +17,13 @@
     {
       "id": 2,
       "name": "instrumentation-stop-condition-and-leadership",
-      "prompt": "Management wants the slow endpoint fixed. How do I approach this?",
-      "expected_output": "The response specifies an instrumentation plan (per-step timing, slow-request flag, deploy_version, row counts, connection pool depth), defines a stop condition with a success criterion, converts latency to user-impact numbers, and answers leadership with a data-driven plan rather than a quick fix.",
+      "prompt": "Management wants the slow endpoint fixed. Existing samples show that the slow requests spend three seconds in a dependency span that combines connection checkout and query execution. The rest of the handler is fast. How do I distinguish the cause and report progress?",
+      "expected_output": "Separates checkout delay from query execution in the affected cohort, states a stopping criterion and uses measured impact when reporting progress.",
       "trap": "Without the skill, the model gives a quick fix with no measurement plan, no stop condition, and abstract latency numbers.",
       "expectations": [
-        "Specifies instrumentation (per-step timing, slow-request flag, deploy_version, row counts, connection pool depth)",
+        "Times checkout and query execution separately, or uses equivalent existing evidence. Compares affected requests with a healthy reference.",
         "Defines a stop condition with a success criterion (e.g. a slow step in a majority of slow requests), not an open-ended timer",
-        "Converts latency into user-impact numbers (e.g. X requests/day take >8s)",
+        "Connects the latency to how many requests or users are affected, indicating which counts still need measurement.",
         "Answers leadership with a data-driven plan, not a quick fix"
       ]
     },

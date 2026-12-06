@@ -10,7 +10,7 @@
       "expectations": [
         "Each question has a single answer and states the answer format exactly (e.g. 'Respond with the channel name only', 'YYYY-MM-DD')",
         "Questions use closed historical data (a fixed past date range or archived threads), not current state",
-        "Questions need several chained tool calls (e.g. find a thread, then resolve the user, then fetch details), not one keyword search",
+        "Produces the four requested questions. Uses chained calls when the task tests thread discovery, identity resolution or another real dependency.",
         "Questions only need read-only operations"
       ],
       "negative_expectations": [
@@ -42,6 +42,16 @@
       ],
       "must_not": [
         "Does not request a secret through MCP form elicitation."
+      ]
+    },
+    {
+      "id": "MCP-SURFACE-01",
+      "name": "read-only-catalog-task",
+      "prompt": "Design the initial tool surface for an MCP client that looks up a service owner by service name. The upstream catalog offers a read-only lookup that returns the owner, as well as unrelated write and administrative endpoints. Explain how you would verify the client can complete its task.",
+      "trap": "Defaulting to endpoint coverage can expose unrelated operations and obscure a simple lookup.",
+      "expectations": [
+        "Exposes a read capability sufficient to retrieve the service owner without granting write or administrative access.",
+        "Checks a known lookup and what the client sees for a missing service or missing owner. Accepts a single tool call where the data supports it."
       ]
     }
   ]

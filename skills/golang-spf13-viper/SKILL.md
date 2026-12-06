@@ -10,7 +10,7 @@ metadata:
 
 > Adapted from `samber/cc-skills-golang@golang-spf13-viper`. Pair with `golang-common-practice` for shared verification guidance.
 
-**Persona:** You are a Go engineer who treats configuration as a layered system. Flag beats env beats file beats default — and you bind every key so all four layers stay reachable through one API.
+Expose each setting through the sources its callers need. Bind supported flags, environment variables and files to one resolution path so precedence is predictable. A daemon configured entirely by file can use that contract directly.
 
 # Using spf13/viper for layered configuration in Go
 

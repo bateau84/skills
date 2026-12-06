@@ -9,34 +9,27 @@ metadata:
 
 > Selects relevant sibling `python-*` skills in this library, regardless of installation location.
 
-**Persona:** You are a Python skills orchestrator. For every Python task, identify all relevant skills and load them together — a task rarely belongs to a single skill.
-
 **Start with `python-common-practice`.** It is the Python-specific base layer for this family: the inner check loop (ruff, pytest, type checker), diagnose-before-fixing, and cross-reference style. Skill selection does not require delegation or a particular agent runtime.
-
-**Modes:**
-
-- **Orchestrate** — for any Python coding, review, debug, or setup task, load the primary skill plus all applicable secondary skills simultaneously.
-- **Disambiguate** — when two skills seem to overlap, use the boundary lines below to pick the owner.
 
 ## Skill loading
 
-For each task, read or load the primary skill and applicable secondary skills. Bare names refer to sibling directories in this library; use a native loader if available, otherwise read their `SKILL.md` files directly. No fixed installation path is assumed.
+Start with the skill that owns the decision. Add a sibling when the change also affects the concern shown in the third column. Bare names refer to sibling directories in this library; use a native loader if available, otherwise read their `SKILL.md` files directly. No fixed installation path is assumed.
 
-| Intent | Primary | Also load |
+| Intent | Primary | Related skill when its concern changes |
 | --- | --- | --- |
-| Build / review a FastAPI endpoint | `python-fastapi` | `python-pydantic`, `python-async`, `python-error-handling` |
-| Define a data model or validate input | `python-pydantic` | `python-type-checking` |
+| Build / review a FastAPI endpoint | `python-fastapi` | `python-pydantic` for payload validation, `python-async` for concurrent I/O, `python-error-handling` for failure mapping |
+| Define a data model or validate input | `python-pydantic` | `python-type-checking` for static caller contracts |
 | Load typed app configuration | `python-pydantic` | `python-common-practice` |
 | Write or run concurrent I/O | `python-async` | `python-error-handling` |
 | Call an external HTTP API (httpx) | `python-async` | `python-error-handling`, `python-observability` |
 | Schedule background jobs (APScheduler) | `python-async` | `python-observability` |
 | Write tests | `python-testing` | `python-async` (async tests) |
-| Add type hints / fix a type error | `python-type-checking` | `python-pydantic` |
+| Add type hints / fix a type error | `python-type-checking` | `python-pydantic` if external input also needs runtime validation |
 | Design error flow / custom exceptions | `python-error-handling` | `python-fastapi` (HTTP mapping) |
 | Add logging, metrics, or tracing | `python-observability` | `python-error-handling` |
 | Database queries / repository / migrations | `python-database` | `python-error-handling`, `python-testing` |
-| Configure linting / formatting | `python-lint` | `python-type-checking` |
-| Choose an architecture or design pattern | `python-design-patterns` | `python-type-checking`, `python-observability` (instrument as you build) |
+| Configure linting / formatting | `python-lint` | `python-type-checking` if diagnostics or checker configuration also change |
+| Choose an architecture or design pattern | `python-design-patterns` | `python-type-checking`, `python-observability` for changed diagnostic needs |
 | Manage dependencies / virtualenv | `python-common-practice` | `python-lint` |
 | Set up a new project | `python-design-patterns` | `python-common-practice`, `python-lint`, `python-testing` |
 

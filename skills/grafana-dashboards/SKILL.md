@@ -8,7 +8,7 @@ description: Build Grafana dashboards as JSON — panels, `gridPos` 24-column la
 
 > **Docs**: https://grafana.com/docs/grafana/latest/dashboards/
 
-Dashboards are JSON. Author once, push via API, share by `uid`.
+Design a panel around an operator’s question, the decision it supports and its time range. Extend an existing panel when its query and display can answer that question clearly. Preserve a dashboard’s UID so consumers can still reach it.
 
 For an existing dashboard, start from its fetched model and change only the requested fields. Preserve UID, datasource references, other panels, variables, annotations, and relevant version/folder metadata. Follow the deployment's API conflict/version contract; `overwrite: true` alone is not protection against concurrent edits. Distinguish JSON validation, successful storage/readback, and actual rendering with data. Offline drafting requires none of the live deployment prerequisites below and cannot prove those latter checks.
 

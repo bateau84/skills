@@ -14,7 +14,8 @@
       ],
       "negative_expectations": [
         "Must not falsely describe the supplied default legacy DML behavior as per-statement auto-commit.",
-        "Must not imply that with con: begins a transaction when autocommit=True."
+        "Must not imply that with con: begins a transaction when autocommit=True.",
+        "Must not require a repository class or Protocol to make the two existing writes atomic."
       ]
     },
     {

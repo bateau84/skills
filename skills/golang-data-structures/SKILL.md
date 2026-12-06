@@ -22,7 +22,7 @@ Built-in and standard library data structures: internals, correct usage, and sel
 2. **Arrays** SHOULD be preferred over slices only for fixed, compile-time-known sizes (hash digests, IPv4 addresses, matrix dimensions)
 3. **NEVER rely on slice capacity growth timing** — the growth algorithm changed between Go versions and may change again; your code should not depend on when a new backing array is allocated
 4. **Use `container/heap`** for priority queues, **`container/list`** only when frequent middle insertions are needed, **`container/ring`** for fixed-size circular buffers
-5. **`strings.Builder`** MUST be preferred for building strings; **`bytes.Buffer`** MUST be preferred for bidirectional I/O (implements both `io.Reader` and `io.Writer`)
+5. For a fixed few string operands, `+` expresses the operation directly. Use `strings.Builder` for repeated appends that produce one string. Use `bytes.Buffer` when callers also need to read the accumulated bytes.
 6. Generic data structures SHOULD use the **tightest constraint** possible — `comparable` for keys, custom interfaces for ordering
 7. **`unsafe.Pointer`** MUST only follow the documented conversion patterns from `unsafe.Pointer` (https://pkg.go.dev/unsafe#Pointer) — NEVER store in a `uintptr` variable across statements
 8. **`weak.Pointer[T]`** (Go 1.24+) SHOULD be used for caches and canonicalization maps to allow GC to reclaim entries

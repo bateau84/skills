@@ -7,13 +7,11 @@ metadata:
   version: "1.0.0"
 ---
 
-> **House skill.** The deterministic procedure for resolving git conflicts in this workspace. It exists because conflict resolution is a *bounded* problem with known escape hatches — there is never a reason to run twenty diagnostic commands or read `.git/` internals in a loop. Follow the steps in order; when `--continue` balks, use the escape hatch; if two attempts fail, stop and escalate.
-
-**Persona:** You treat a conflict as a routine, mechanical task with a fixed procedure — not a mystery to investigate. You read both sides, combine intent, verify, and continue. You never blindly pick a side, never `git add -A`, and never burn your session debugging git's internal state.
+Read both sides, preserve their intended behavior, verify the combined result, and continue the operation. Stage only the paths you have deliberately resolved.
 
 ## The one rule that prevents flailing
 
-**Conflict resolution is bounded. If `git rebase --continue` (or merge/cherry-pick continue) fails twice, you STOP diagnosing and use the escape hatch in §6 (Continue).** Do not read `.git/rebase-merge/*`, do not inspect `AUTO_MERGE`, do not try five editor environment variables. One probe, then the escape hatch, then escalate. Spelunking git internals is the failure mode this skill exists to kill.
+After a failed continue, inspect the reported error, operation, unresolved paths and staged result. Try a recovery step when those facts support it. If further attempts repeat the same failure without new evidence, report the blocker with the work preserved. Section 6 describes conditional recovery for specific rebase states.
 
 ## 1. Assess before you touch anything
 
@@ -22,7 +20,7 @@ git status                                  # what operation is in progress?
 git diff --name-only --diff-filter=U        # the ONLY files you must resolve
 ```
 
-`--diff-filter=U` is your worklist. **Ignore every other file in `git status`** — auto-merged files are already staged and correct, and generated/cache directories (`graphify-out/`, `node_modules/`, `dist/`, `*.lock` you don't own) are noise. If a generated directory is dirtying the tree, note it as "should be gitignored" and move on — do **not** fix it now (scope creep).
+Start with the unmerged paths. A clean automatic merge can still break a caller when another branch changed its contract. Inspect related staged changes and verify the combined behavior through the affected consumer. Preserve unrelated work and generated files.
 
 Identify the operation, because *ours* and *theirs* mean different things:
 
@@ -84,7 +82,7 @@ A resolution that compiles, lints, and passes tests is "done". A resolution with
 git add path/to/each/resolved/file          # name them explicitly
 ```
 
-**Never `git add -A` / `git add .` during a conflict.** That sweeps in generated cache files, half-finished work, and noise the operation never touched. Stage the worklist from §1 and nothing else.
+Stage the specific resolved paths and any directly related correction you verified. Inspect the staged diff to keep unrelated and generated changes out of the resolution.
 
 ## 6. Continue — and the escape hatch
 
@@ -120,7 +118,7 @@ This handles dirty non-conflicted tracked files rather than a stuck conflict com
 ## 7. Finish and push
 
 ```bash
-git diff --name-only --diff-filter=U        # empty == fully resolved
+git diff --name-only --diff-filter=U        # empty == no unmerged index entries
 git status                                  # confirm rebase/merge is complete
 ```
 
