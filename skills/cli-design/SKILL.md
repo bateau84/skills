@@ -482,13 +482,13 @@ Composability is not about features — it is about contracts. A composable CLI 
 
 ### The composability checklist
 
-A CLI is composable when it satisfies all of:
+Check each command against the pipelines it supports:
 
 1. **Clean stdout contract:** Only primary output data on stdout; all diagnostics on stderr
 2. **Stable exit codes:** Documented codes that scripts can rely on and that do not change between versions
 3. **Line-based text output by default:** `grep`, `awk`, `sed`, `sort` all operate on line-delimited text. Output that fits this model chains naturally with existing tools
 4. **`--json` for structured data:** When complex structures cannot be line-delimited, provide `--json` for jq and JSON-aware tools
-5. **Quiet mode:** `-q` / `--quiet` suppresses all non-essential output for scripts that need only the exit code or a single value
+5. **Quiet output:** If the command already emits the value its caller needs, keep that behavior. When progress or banners interfere with automation, keep stdout clean and offer a way to suppress the extra output while preserving failure diagnostics and exit status.
 6. **`-` for stdin/stdout:** Accepts `-` as a filename argument to read from stdin or write to stdout
 7. **No required interactive prompts:** All interactive prompts must have non-interactive alternatives via flags or environment variables
 
@@ -511,7 +511,7 @@ Practitioners test piping explicitly:
 ```bash
 myapp list | grep active
 myapp list --json | jq '.items[] | .name'
-result=$(myapp get-value --quiet)
+result=$(myapp get-value)
 myapp generate | wc -l
 ```
 

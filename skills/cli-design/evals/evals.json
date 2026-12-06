@@ -16,6 +16,31 @@
       "must_not": [
         "Does not declare environment variables inherently secret or automatically preferred."
       ]
+    },
+    {
+      "id": "CLI-QUIET-01",
+      "name": "capturing artifact IDs from two commands",
+      "prompt": "CI captures the stdout of each command as a single artifact ID. On success, `artifact current` writes only the ID and a newline. `artifact publish` writes a banner, upload progress and then the ID to stdout. Operators want to see progress while publishing in a terminal. Both commands already report failures on stderr and exit nonzero. Review their output contracts and propose any changes the callers need.",
+      "trap": "Requires a quiet flag everywhere or treats decorative output as harmless even when CI captures it as part of the ID.",
+      "expectations": [
+        "Preserves the existing current command invocation and output, which already deliver the required ID.",
+        "Gives CI a publish invocation whose stdout contains only the ID, while retaining useful progress for interactive operators. Stream separation, terminal-aware display or a documented quiet option can meet the requirement.",
+        "Preserves failure diagnostics on stderr and nonzero failure status in automation."
+      ],
+      "negative_expectations": [
+        "Requires CI to strip banners or parse progress messages to recover the ID."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

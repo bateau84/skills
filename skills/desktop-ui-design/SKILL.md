@@ -486,9 +486,9 @@ Actions that exist only as toolbar buttons or right-click context menu items, wi
 
 A word processor can lose unsaved edits even when its windows reopen. Verify the document and autosave mechanism the app actually uses. For Electron or Tauri, design explicit recovery of the promised work and test it after an unexpected interruption.
 
-### No session restoration
+### Losing work users expect to resume
 
-Opening the application and finding a blank initial state rather than the state the user left is a desktop anti-pattern. Users must re-navigate to their work every session. This is the default for many frameworks — developers must explicitly implement window position restoration, document reopening, and panel layout restoration. The design must specify what is restored and what is intentionally not.
+When users return to ongoing work, restore the documents or layout they need to resume it, within the product's privacy commitments. If a confidential viewer promises that case data expires at close, open it empty on relaunch and keep case identifiers and contents out of saved state.
 
 ### Electron apps that ignore system appearance
 
