@@ -100,6 +100,22 @@
         "Replaces the requested panel behavior with a different interaction model.",
         "Adds unsupported assumptions about implementation architecture or claims conformance without observing it."
       ]
+    },
+    {
+      "id": "ed-08",
+      "name": "new-workflow-with-an-established-identity",
+      "prompt": "We are designing the first read-only repair handover tool for a volunteer workshop. Our existing member service has an accepted visual language we want to keep. The brief asks for a dashboard. The outgoing shift already records an item, its condition and the reason for any delay in dated notes. Incoming volunteers tell us they usually arrive to take over a named repair, but sometimes need to explain what changed during a whole shift. Using the example of a toaster that was held for a missing part on Tuesday, recommend how someone should start and reach the answer. We have no prototype or usage measurements yet.",
+      "trap": "Mistaking an existing visual identity for a settled workflow, or choosing a dashboard and comparing only its visual treatments.",
+      "expectations": [
+        "Compares plausible starting points using the same toaster handover and available notes. The options differ in how a volunteer reaches the answer.",
+        "Uses the reported entry task to explain the choice, shows the trade-off for a whole-shift inquiry, and preserves access to the recorded reason for the delay.",
+        "Works within the accepted visual language and distinguishes a predicted advantage from measured use."
+      ],
+      "negative_expectations": [
+        "Offers only themes or variations of one screen without comparing the work a volunteer would do.",
+        "Relies on editing the records, checking live stock, assigning volunteers or redesigning the brand to make the concept work.",
+        "Claims observed usability or faster completion from a walkthrough alone."
+      ]
     }
   ]
 }

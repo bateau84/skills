@@ -60,6 +60,8 @@ Use specific action labels and self-contained link text. Errors should state wha
 
 Exercise the real interaction path, keyboard navigation, focus transitions, error/recovery states, and relevant responsive conditions. Use available browser, terminal, or desktop tools; record actual observations and unverified limits. Compare the result with the design, not just a screenshot. Use `design-validation` for a fuller experience check.
 
+When the handoff includes a chosen composition, compare the built view or transcript with its representative example using the same content. Check what someone sees first, what stays grouped, and where supporting evidence is available. Matching the tokens can still turn a chronological report into a wall of equally prominent cards. Preserve the specified relationships while adapting the details to the surface and available space.
+
 ## Boundary and verification
 
 Not for deciding a new interaction design or independently defining accessibility conformance. Implement the accepted design; use `accessibility-implementation` for concrete keyboard, focus, announcement, reflow and target-size checks under the selected WCAG level. Verify the actual rendered states rather than declaring a checklist completed from source alone.
