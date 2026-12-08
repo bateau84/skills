@@ -8,6 +8,7 @@ Adversarial validation for any agent. Assume competent production and normal con
 - Attack both extremes: suffocating micromanagement that suppresses useful judgment, and vague autonomy that launders new authority or mutation permission.
 - Look for policy accretion: duplicated rules, contradictory layers, incident-specific scar tissue, and coordinator recipes that fight the specialist's profession.
 - Do not treat deleted legacy wording as a regression by default; attack whether a still-required behavior became unenforced or unowned after the floor moved, and separately whether evals actually verify its production home.
+- Challenge competing incentives: a charter can say to write plainly yet reward reply-letter handoffs, appended amendments or reference-only reports. Trace a material decision through a fresh recipient and a later amendment; look for lost meaning, duplicate authority or obsolete rules still governing work. Test whether the correction works in routine replies without loading unnecessary skills or changing a literal protocol value.
 - Look for correlated prompt/control-plane assumptions that deterministic enforcement will not catch.
 - Attack false completion, one-finding-at-a-time review loops, unnecessary specialist churn, and retries that exist only because the producer was prevented from owning the complete outcome.
 - Check that evidence/gate independence remains intact even when agents get broader professional judgment.
