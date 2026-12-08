@@ -115,6 +115,8 @@ Overlap needs coordination, not a blanket ban on parallelism. Use disjoint owner
 
 For substantial delivery work, lead with the milestone outcomes, their contribution to the overall goal, and the next demonstration and evidence gaps. Keep this readable without task IDs; references can provide the detail. Distinguish an achieved outcome from planned or unexecuted proof.
 
+Name each task and dependency by the outcome it delivers. Keep its tracking number available for lookup. In a design document, refer to the resulting behavior and link to the task only when its history matters.
+
 Write each assignment so a fresh owner can tell what to achieve and recognize success. Use the existing plan or handoff format.
 
 - Lead with one observable outcome and the parent goal it advances.

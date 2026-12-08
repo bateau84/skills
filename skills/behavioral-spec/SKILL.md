@@ -27,6 +27,8 @@ Make the completion boundary explicit: which product change or increment do thes
 
 When an existing requirement bundle relevant to the task is too opaque for a reader to verify the intended behavior, revise the unclear explanation **and the affected requirement wording** where needed, rather than adding a second summary that disagrees with the clauses. Preserve accepted meaning, identifiers, source links, priority, conditions, exceptions, verification criteria, and relationships. Replace unnecessary jargon with observable examples; keep exact terms where they distinguish real guarantees.
 
+When a review amends a requirement, fold the accepted change into the relevant clause. Put the earlier wording and review trail in the existing history. Apply `technical-communication` when readers need to follow the new rule across documents.
+
 If rewriting reveals a genuine uncertainty about what was promised, do not decide it by editing prose. Identify the smallest consequential decision and its authority, and continue independent work. Do not reopen a settled requirement or sweep through unrelated historical bundles for readability alone.
 
 ## Common method

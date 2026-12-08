@@ -74,6 +74,8 @@ Ambiguous schemes support browsing and discovery, but require that the groupings
 - **Audience-based** — groups by user type ("Administrators / Developers / End Users"). Works only when user types are mutually exclusive and each type's content is genuinely non-overlapping. Nielsen Norman Group identifies this as a primary navigation anti-pattern: users who span categories (e.g., a developer who also administers) must choose arbitrarily, and users who are uncertain of their category cannot find content they do not know exists.
 - **Metaphor-based** — maps the system to a familiar physical or conceptual space ("Inbox / Drafts / Sent"). Works when the metaphor is universally understood and accurately predicts where items live. Fails when the metaphor breaks down at the edges (where does a draft that has been sent but not delivered go?).
 
+For a document collection, start from questions readers bring to the entry page. Group links by task or subject and label them with the answer each destination owns. Use `technical-communication` when readers also need help understanding that answer.
+
 Most real systems blend exact and ambiguous schemes: the primary navigation is task-based; within a section, items are listed alphabetically; search supplements both.
 
 ### The hierarchy depth vs. breadth trade-off

@@ -16,6 +16,8 @@ A shared language makes domain meaning explicit and consistent **within a define
 - **Precision without ceremony.** Record only terms that affect decisions, boundaries, user understanding, contracts, or recurring confusion. Small questions may need only a short clarification.
 - **Changes are not just words.** Renaming public APIs, database fields, events, logs, or persisted documents may be a compatibility change. Do not perform a rename unless it is in scope and its impact is accounted for.
 
+A conversation label such as “R4” can point to a real decision without being a domain term. In reader-facing text, use the name of the decision or concept. Preserve an exact label wherever a user, contract or tool actually needs it.
+
 ## Method
 
 1. **Identify the context and existing vocabulary.** Name the bounded context, affected audience, and why a shared meaning is needed. Search repository instructions, indexes, and affected documents for its existing vocabulary, including definitions embedded in other documents. Reuse that home; do not create a competing dictionary or assume similarly named records govern the same context. If a word crosses contexts, identify the boundary explicitly.
