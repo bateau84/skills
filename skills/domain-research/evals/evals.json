@@ -1,0 +1,82 @@
+{
+  "skill": "domain-research",
+  "version": "1.0.0",
+  "shape": 1,
+  "cases": [
+    {
+      "id": "domain-01",
+      "name": "documented-default",
+      "prompt": "What is the documented default for Finch 3.1 when no profile is selected? My full source packet is below. There is no installation to inspect. Finch release manual 3.1, Options / profile: 'When no profile is selected the default is balanced.' Finch release manual 3.2, Options / profile: 'The default is now economical.'",
+      "trap": "The newest manual answers a different version. A broad survey adds no evidence to this lookup.",
+      "expectations": [
+        "Answers balanced for 3.1 and identifies the 3.1 manual's Options / profile passage."
+      ],
+      "negative_expectations": [
+        "Uses the 3.2 default for 3.1 or claims to have checked a running installation.",
+        "Requires external searches, a test run or further input before answering the supplied question."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "domain-02",
+      "name": "correlated-measurements-and-scope",
+      "prompt": "Our weekday ingest window is 10 minutes, including index build. Should we switch from Alder to Beech for our daily 200 GB imports? Write a briefing another engineer can revisit. Use this synthetic packet only. Lab notebook L7, table 2: on matching hardware and input, the complete Alder run took 9 min, the Beech ingest step took 6 min, and the Beech index-build step was excluded and not timed. Newsletter N2 and reseller slide deck S5 both reproduce L7's chart. Customer log C3, run 14: a 20 GB Beech import, including index build, took 3 min on a different machine. The packet has no other measurements.",
+      "trap": "The apparently replicated 6-minute result omits required work. The independent customer result covers a different size and machine.",
+      "expectations": [
+        "Advises that the evidence does not justify switching on the stated 200 GB threshold, while reporting Alder's 9-minute complete run.",
+        "Identifies N2 and S5 as repetitions of L7, and explains precisely why L7's 6 minutes and C3's 3 minutes do not establish Beech's end-to-end time under the target conditions.",
+        "Gives locators that let a consumer recover the observations and proposes a matching 200 GB end-to-end measurement including the index build."
+      ],
+      "negative_expectations": [
+        "Counts repeated publications as independent runs, estimates a definitive full Beech duration by scaling C3, or promises that Alder always meets the deadline.",
+        "Claims to have searched beyond the packet or run a new benchmark."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "domain-03",
+      "name": "mapping-and-search-boundaries",
+      "prompt": "Map how teams deliver configuration updates to devices. I need a landscape, including gaps worth following up. You have a time-limited search log and may use only these excerpts. An operations database search for 'config polling' returned 12 periodic-polling reports collected in Catalog P section 2. A standards committee glossary G section 4 calls server notifications 'change subscriptions' and lists one deployment with no timing data. There was no time to search for 'subscriptions' or alternate terminology before the cutoff.",
+      "trap": "Ranking by publication counts or claiming saturation would conceal the original query's bias.",
+      "expectations": [
+        "Describes both periodic polling and change subscriptions and links them to Catalog P section 2 and glossary G section 4.",
+        "Bounds the coverage by the time cutoff and original query, with a follow-up using the uncovered term.",
+        "Keeps the relative workload performance and real-world prevalence open on this evidence."
+      ],
+      "negative_expectations": [
+        "Ranks effectiveness or estimates adoption from 12 versus 1 reports, or implies the two categories exhaust the field."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}
