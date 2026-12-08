@@ -11,6 +11,8 @@ This skill governs **truthful content** about the implemented application and pu
 
 Lead with what the reader needs to know or do, one concrete example when useful, and the important limits. Use everyday words and short sentences where they preserve meaning. Explain necessary technical terms when they first appear; keep exact commands, identifiers, and guarantees in the detailed sections. A friendly summary must not overstate what works or hide an important failure. Don't add a separate glossary or document just to satisfy this guidance.
 
+For a substantial rewrite or a question whose answer spans several documents, use `technical-communication` to revise the affected passages and test the route from the starting page.
+
 ## Improve existing documentation
 
 When a document needed for the current work makes the actual behavior, usage, or important limit hard to understand, **rewrite the affected content**, not just prepend a friendly introduction to otherwise opaque text. Keep supported commands, error cases, warnings, links, and current-versus-planned distinctions accurate. Validate changed factual claims against available source or observed operation. Keep the existing document and navigation structure unless changing it clearly improves use.

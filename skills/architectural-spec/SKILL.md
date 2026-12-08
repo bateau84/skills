@@ -19,6 +19,8 @@ Before detailed fields, interfaces or state tables, briefly explain in ordinary 
 
 If an existing specification needed for the current change is hard to interpret, rewrite its relevant explanation and organization so a reader can understand what the interface guarantees. Keep exact names, types, ordering, version/compatibility rules, failure outcomes, and testable conditions. Do not trade precision for readability or silently modify an accepted contract. If two meanings remain possible, identify the decision owner and block only the dependent part; don't rebuild unrelated specifications just for style.
 
+When readers must follow the contract across files, use `technical-communication` to give links descriptive names. Retain exact wire values and field names beside the explanation.
+
 ## Method
 
 1. **Trace authority.** Identify the accepted behavior and parent architecture this contract realizes, plus any authoritative external protocol or current compatibility surface.

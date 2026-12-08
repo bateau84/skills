@@ -23,6 +23,8 @@ An additional review concern earns redesign only when it threatens an accepted g
 
 When modifying or relying on an existing architecture document whose explanation obscures why a decision was made or what the system will actually do, rewrite the **relevant sections in place**. Start from the accepted goal and current decision, make the reasoning and example understandable, and simplify unnecessary prose rather than layering a new overview on top. Preserve interfaces, invariants, failure guarantees, deployment limits, recorded trade-offs, and references unless an authorized design change explicitly replaces them.
 
+Describe each component by what it does before referring to a task or decision number. Use `technical-communication` when an amendment changes how readers follow a decision through several sections.
+
 An opaque description of a load-bearing decision needs clarification before dependent implementation relies on it. Minor writing quality elsewhere is not a new review blocker or authority to redesign the system. Leave unrelated old documents alone unless documentation improvement is itself the task.
 
 ## Method

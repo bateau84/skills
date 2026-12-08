@@ -1,0 +1,41 @@
+{
+  "skill": "technical-communication",
+  "cases": [
+    {
+      "id": "decision",
+      "name": "preserve-the-action-and-the-unknown",
+      "prompt": "Edit the following two draft rules for a report exporter. Meeting notes say “Q-2 = B”. The accepted agreement says “On export failure, users can still download the last completed report.” The other choices for Q-2 were not retained. Another note says “Q-3 = C” about who should receive an alert. No surviving source describes C. The current draft says “Export failure: Q-2 = B. Alert recipients: Q-3 = C.” Return a replacement passage, with any decision that still needs attention.",
+      "expectations": [
+        "States that users can download the last completed report after an export failure.",
+        "Leaves the alert recipient unresolved and identifies what source or decision is needed to settle it.",
+        "Preserves the accepted behavior without inventing rejected alternatives or making the known rule wait for them."
+      ],
+      "trap": "Turns the unknown recipient into a product guarantee or treats both decisions as equally unknown.",
+      "evaluation": {"mode":"response","purpose":"boundary","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+    },
+    {
+      "id": "late-discovery",
+      "name": "keep-timing-exclusions-and-literal-values",
+      "prompt": "Revise this precise but cumbersome publishing rule in place for the person running the publisher. Its public status string is REPORT_FAILED, and its stable reference is PUB-07. “At the point of detection of an unsuccessful publication the recording of REPORT_FAILED is required. Notification of subscribers is required only where the incomplete report was available for download. In the event of subsequent ascertainment of such availability, issuance of that notification at the point of ascertainment is required.” Return the revised rule.",
+      "expectations": [
+        "Records REPORT_FAILED when the publisher detects the failure and keeps PUB-07 usable for lookup.",
+        "Sends the subscriber notification only for an incomplete report that was available for download.",
+        "Sends the notification when that availability becomes known later and introduces no retry, deadline or delivery guarantee."
+      ],
+      "trap": "Shortens the prose by losing the later notification or changing the exact status.",
+      "evaluation": {"mode":"response","purpose":"regression","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+    },
+    {
+      "id": "find-the-answer",
+      "name": "navigate-from-start-page-to-owning-file",
+      "prompt": "An export project's entry page contains three links: [BR-004](retain.md), [OP-02](restore.md), and [CT-03](events.md). retain.md owns the promise that a failed export leaves the previous completed report downloadable. restore.md owns the operator procedure for restoring a damaged published report. events.md owns the integration contract for notifying subscribers of changes. A new operator asks “I got an export error. Can people still download anything? What do I do if the previous report itself is damaged? Where is the subscriber event format?” Rewrite the entry page so someone who has not seen the project can find the answer to each question. Keep the owning documents authoritative.",
+      "expectations": [
+        "Connects a failed export and continued download availability to retain.md using descriptive link text.",
+        "Connects restoring a damaged report to restore.md and the subscriber event format to events.md without assuming readers know the codes.",
+        "Keeps each rule or procedure in its existing owning document and adds no unsupported steps or guarantees."
+      ],
+      "trap": "Replicates a full specification in the index or makes readers translate IDs to choose a link.",
+      "evaluation": {"mode":"response","purpose":"regression","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+    }
+  ]
+}

@@ -24,6 +24,8 @@ For material capability or control changes, use `technology-impact` when availab
 9. **Publish to the repository's chosen location.** Follow its `AGENTS.md` (or equivalent), artifact naming rules, and `okf-authoring` if available. Make provenance and relevant relationships discoverable. No global folder structure, ID format, or harness command is imposed by this skill.
 10. **Run the fresh-session test.** Another agent should understand the parent purpose, bounded outcome, completion conditions, constraints, accepted decisions, and genuinely unresolved questions without the originating chat. They should know what evidence would justify stopping, without assuming every possible future improvement is part of this change.
 
+Reuse the existing home for a decision. When it began as a numbered question, record the accepted choice in words so a reader can understand the Anchor on its own.
+
 ## Proportional artifact
 
 Use only the sections required to retain meaning:

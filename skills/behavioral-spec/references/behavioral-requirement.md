@@ -16,7 +16,7 @@ Use when one observable or reviewable system behavior must be normative and fals
 ## Durable artifact
 
 ```markdown
-# BR-NNN — <descriptive title>
+# <observable outcome> (BR-NNN)
 
 **Statement:**
 <one implementation-independent normative behavior>
@@ -29,7 +29,7 @@ Use when one observable or reviewable system behavior must be normative and fals
 <what must be observed to prove or disprove the behavior>
 
 ## Derived from
-- <closest accepted semantic authority>
+- <descriptive link to the closest accepted source>
 ```
 
 Represent necessary provenance and cross-document dependencies using the repository's authoritative relationship convention (such as OKF-compatible headings and links). Do not duplicate unnecessary ancestor links or treat an index as semantic authority.
