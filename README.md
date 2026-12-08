@@ -36,6 +36,8 @@ Browse [`skills/`](skills/) for the catalogue; see [LICENSING.md](LICENSING.md) 
 
 A single assignment can change methods. A documented retry policy can explain what a client promises. Tracing the installed client shows which policy it selected. Diagnosing a duplicate job requires evidence about the particular delivery that produced it. Follow the question as it changes. The [research behind these methods](docs/investigation-methods.md) explains their evidence requirements and report designs.
 
+Security assessment evaluates identified safeguards and security claims. It complements a broader authorized defensive security investigation, which must also account for previously unidentified weaknesses and unexamined surfaces. Passing the selected control assessments is not evidence of complete security coverage.
+
 If the uncertainty is *which problem is worth solving*, start with [product discovery](skills/product-discovery/SKILL.md). For a measured latency or throughput question, use [performance](skills/performance/SKILL.md).
 
 ## Optional runnable evaluations

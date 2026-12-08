@@ -1,11 +1,13 @@
 ---
 name: security-assessment
-description: Assess whether evidence supports a security property. Use when reviewing safeguards in source or configuration, an assurance claim, control effectiveness, or the coverage and limits of a security assessment.
+description: "Assess whether evidence supports a security property. Use when reviewing safeguards in source or configuration, an assurance claim, control effectiveness, or the coverage and limits of a security assessment. Complements broader authorized defensive security investigation; not a complete method for open-ended vulnerability discovery."
 ---
 
 # Security assessment
 
 Start with the claim someone expects to rely on. “We can restore the signed release archive” identifies an asset, an outcome and a reason to care. “Assess backups” leaves all three open. For a broader review, identify the protected assets and relevant trust boundaries, then prioritize the claims whose failure would most affect the decision.
+
+This method evaluates identifiable security claims. For an open-ended defensive security investigation, establish its broader authorized scope and coverage separately, including assets, trust boundaries and unexamined areas. Use this method to substantiate individual findings and safeguards within that work. A set of passing control assessments does not establish that other weaknesses are absent or that the broader investigation is complete.
 
 ## Match evidence to the claim
 
