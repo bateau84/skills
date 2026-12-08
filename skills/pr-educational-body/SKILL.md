@@ -93,6 +93,41 @@ After:
 
 If you cannot state the conceptual delta clearly, you do not yet understand the PR well enough to describe it.
 
+### Assess impact independently of diff size
+
+Classify the consequences of merging the complete PR across these independent
+dimensions. Use the actual diff, affected consumers, accepted contracts and
+available verification, not the author's intent, commit count or file count.
+
+| Dimension | Small | Medium | High |
+| --- | --- | --- | --- |
+| Behaviour | Local, bounded correction | Scoped capability or changed workflow | Fundamental behaviour or system-wide guarantee |
+| Architecture | Local implementation | Shared component or component interaction | System boundary, ownership or architectural invariant |
+| Compatibility | Internal change; contracts preserved | Additive or bounded compatible interface change | Breaking consumer, protocol or persisted-format contract |
+| Security | No material security effect | Security-relevant change within existing trust boundaries | Trust, authorization, isolation or sensitive-data exposure boundary |
+| Operations | Negligible operational effect | Bounded deployment/configuration implications | Material availability, rollout or recovery risk |
+| Data | No material data effect | Bounded storage or lifecycle change | Integrity, loss, irreversible migration or recovery risk |
+
+These are qualitative anchors, not scores. Consider each dimension separately;
+mark unaffected dimensions as such and distinguish them from unknown impact.
+The overall level is the highest consequential dimension, never an average.
+One changed authorization predicate can be High; a large mechanical rename
+can be Small if its effects are demonstrably bounded. A breaking contract
+remains High even when its implementation is simple.
+
+Classify impact, not implementation effort, change desirability or the severity
+of an already-discovered defect. Verification may bound uncertainty, but passing
+tests alone do not make a changed authority boundary low impact. If material
+impact cannot be established from available evidence, mark the assessment
+provisional, identify the missing evidence and retain the highest credible
+level pending clarification. Do not use the Small shortcut when consequential
+impact remains unresolved. Do not invent unaffected guarantees or hypothetical
+risks merely to fill the dimensions.
+
+Use the classification to adapt the narrative and direct reviewer attention;
+it is not a merge decision or a substitute for independent review. Reassess
+when the diff or relevant evidence changes.
+
 ### Step 3 — Build the cold-reader mental model
 
 Identify only the concepts the reader must understand to make sense of the diff.
@@ -139,7 +174,7 @@ File paths may be included when they help reviewers navigate, but file inventory
 
 ### Step 5 — Give the reviewer a map
 
-When useful, include **Review notes** identifying the consequential or uncertain areas of the diff. Explain what judgment is needed and point to the relevant evidence. A small diff can still require substantial risk explanation.
+When useful, include **Review notes** identifying the consequential or uncertain areas of the diff. Explain what judgment is needed and point to the relevant evidence (specific files, symbols, contracts, tests or design decisions). Order attention by consequence and uncertainty, not by diff order. A small diff can still require substantial risk explanation. For High impact, make the principal review questions and evidence gaps explicit; link deeper material instead of reproducing it.
 
 Examples:
 
@@ -173,7 +208,7 @@ If verification was not possible, state what remains unverified.
 
 ## 3. PR body structure
 
-A PR body must communicate these six pieces of information:
+A PR body must communicate these seven pieces of information:
 
 1. Why the change exists.
 2. What the system does differently after merge.
@@ -181,14 +216,37 @@ A PR body must communicate these six pieces of information:
 4. What major implementation concerns changed.
 5. What deserves reviewer attention.
 6. How the result was verified.
+7. Overall impact, the consequential dimensions and the reason for the classification.
 
 These are **information requirements, not mandatory headings**.
 
 Use the smallest structure that teaches them clearly.
 
-### Default non-trivial format
+### Adapt the information budget to impact
+
+| Overall impact | Body emphasis |
+| --- | --- |
+| Small | One concise impact statement, why/what changed and actual verification. Include a review pointer when it helps; avoid redundant sections. |
+| Medium | State the level and relevant dimension ratings with reasons, explain the conceptual change and implementation concerns, and identify focused review targets, relevant trade-offs and verification. |
+| High | State the level and explicitly account for all impact dimensions (unaffected or unknown where appropriate), prioritize the principal risks and review targets, explain consequential decisions, trade-offs and verification gaps; include migration, rollout, recovery or compatibility implications when applicable. |
+
+Keep the impact summary near the beginning (for example, **Impact: High —
+authorization boundary changed**). A compact sentence, bullets or table may
+express it; no mandatory heading, fixed length, numerical scoring or exhaustive
+unchanged-dimension inventory is needed for Small or Medium. High assessments
+can group unaffected dimensions to keep the summary readable. Explain the
+ratings with concrete consequences, not just labels. Make material risks and
+unresolved evidence visible even if they make the body longer.
+
+The level changes how much context is needed, not the requirement for truthful
+verification or the authority to set review gates. The author communicates
+the assessment; reviewers independently validate it against the actual change.
+
+### Default Medium/High format
 
 ```markdown
+**Impact: <Medium or High>** — <reason and consequential dimensions>
+
 ## Why
 
 <Describe the prior problem and desired outcome.
@@ -253,7 +311,8 @@ Before publishing, ask:
 > 2. what fundamentally changes;
 > 3. which concepts/files matter most;
 > 4. where review attention should go;
-> 5. whether the change was actually verified?
+> 5. whether the change was actually verified;
+> 6. why its impact level is justified and which risks deserve attention?
 
 If not, improve the narrative.
 
@@ -263,17 +322,19 @@ More detail is not automatically better.
 
 ## 4. Small, straightforward changes
 
-For a single clear concern, use a short paragraph and the relevant verification
-when separate sections would repeat the same fact. Judge by consequence and
-reader needs, not file count: a one-line authorization change may need more
-explanation than a mechanical rename across many files. No heading or line count
-is required when the necessary information remains clear.
+For a demonstrably Small-impact, single clear concern, use a short paragraph,
+a concise impact statement and relevant verification when separate sections
+would repeat the same fact. Judge by consequence and reader needs, not file
+count. A one-line authorization change may need the High format; a mechanical
+rename across many files may need only this compact format. No heading or
+line count is required when the necessary information remains clear.
 
 **Example:**
 
 ```markdown
 Correct the README installation import path to match go.mod; the documented
 `go install` command previously named the wrong package.
+Impact: Small — documentation-only correction; no runtime or contract change.
 Verification: Read the rendered Markdown and checked the path against go.mod.
 ```
 
@@ -292,5 +353,5 @@ A reviewer reads the PR body first for the story, then dives into individual com
 
 - **`gh pr create` fails:** Report the error to the user with the command output. Do not silently skip PR creation, do not fall back to printing the body as text, and do not retry without understanding why it failed (auth issue? branch already has a PR? title conflict?).
 - **Mixed-concern commits:** If the branch has commits mixing unrelated concerns, either clean up the branch first (interactive rebase or squash) or describe what was tried and abandoned in the Follow-ups section. Do not ignore mixed concerns — they make the body harder to write and the PR harder to review.
-- **Shared-state drift:** Body synthesis and PR creation should happen in quick succession. If you synthesize the body, then make more changes before creating the PR, re-synthesize — the body no longer matches the diff.
+- **Shared-state drift:** Body synthesis and PR creation should happen in quick succession. If you synthesize the body, then make more changes before creating the PR, reassess impact and re-synthesize — the body no longer matches the diff.
 - **No diff to synthesize from:** If `git diff main..HEAD` is empty but commits exist, the branch may need rebasing. Do not create a PR with an empty diff.
