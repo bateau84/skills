@@ -25,6 +25,19 @@ Some technical skills explain particular external tools or services. Those depen
 
 Browse [`skills/`](skills/) for the catalogue; see [LICENSING.md](LICENSING.md) for confirmed source lineage.
 
+### Choose an investigation method
+
+| What are you trying to establish? | Method | What the reader should come away with |
+| --- | --- | --- |
+| What approaches exist, and which evidence applies here? | [Domain research](skills/domain-research/SKILL.md) | A comparison whose sources, conditions and gaps are visible |
+| What does this version of the system do? | [Code analysis](skills/code-analysis/SKILL.md) | The path from entry to outcome and the conditions that select it |
+| Why did this particular failure happen? | [Causal investigation](skills/causal-investigation/SKILL.md) | The explanation supported by a distinguishing observation, or the next check that could resolve it |
+| What evidence supports this security safeguard? | [Security assessment](skills/security-assessment/SKILL.md) | A conclusion bounded to the systems, time period and effects examined |
+
+A single assignment can change methods. A documented retry policy can explain what a client promises. Tracing the installed client shows which policy it selected. Diagnosing a duplicate job requires evidence about the particular delivery that produced it. Follow the question as it changes. The [research behind these methods](docs/investigation-methods.md) explains their evidence requirements and report designs.
+
+If the uncertainty is *which problem is worth solving*, start with [product discovery](skills/product-discovery/SKILL.md). For a measured latency or throughput question, use [performance](skills/performance/SKILL.md).
+
 ## Optional runnable evaluations
 
 `bun run eval:list`, `bun run eval:validate`, and `bun run eval:harness-test` provide

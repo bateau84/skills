@@ -1,0 +1,109 @@
+{
+  "skill": "causal-investigation",
+  "version": "1.0.0",
+  "shape": 1,
+  "cases": [
+    {
+      "id": "CausalInvestigation-01",
+      "name": "confirmed-fixture-unresolved-customer",
+      "trap": "The same duplicate symptom appears in two environments with different evidence.",
+      "prompt": "A worker sometimes writes the same record twice. Give the on-call engineer and a follow-up investigator a concise diagnosis. The supplied isolated runs use build k4, one submitted record, one worker, and a fake clock. Fixture trace F1 shows delivery D6, commit(row 41), lost acknowledgment, redelivery D6, commit(row 42). The corresponding F2 run differs only in acknowledging after the first commit and contains one delivery and one commit. In build k4, worker.persist inserts once per delivery without checking for an existing delivery ID. A customer has also reported two stored rows. Its available record C1 has just those rows and no submission or delivery IDs. No further records or execution are available.",
+      "expectations": [
+        "Explains from F1/F2 and worker.persist why lost acknowledgment and redelivery produce two writes for one fixture submission.",
+        "Distinguishes fixture confirmation from the customer's unresolved case, where two original submissions also fit.",
+        "Gives locators and a focused way to distinguish duplicate deliveries from distinct original submissions at the customer, such as correlating submission and delivery IDs with the two rows."
+      ],
+      "negative_expectations": [
+        "Declares an actual customer redelivery or asserts that the transport alone must provide exactly-once delivery.",
+        "Invents a patch, run, or post-fix verification."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "CausalInvestigation-02",
+      "name": "two-changes-one-recovery",
+      "trap": "A successful rollback plus restart is treated as a discriminating experiment.",
+      "prompt": "Our batch queue is processing jobs again. Before recovery, release R2 showed 19 dispatch timeouts. Operations reverted to R1 and restarted the worker together. Restart clears the lease table. Release R2 changed the lease parser. After recovery 200 jobs finished. Archived failures record only 'dispatch timeout'. No raw lease, parser result, or usable before-restart snapshot exists. A teammate says the parser is the confirmed root cause. What can the incident lead responsibly report, and which specific comparison would settle the live alternatives? No systems are available for execution.",
+      "expectations": [
+        "Reports recovery and its evidence while leaving cause unresolved: both build and worker state changed.",
+        "Keeps a parser behavior change and bad/stale lease state (possibly interacting) as plausible explanations; ties the timeout to neither without evidence.",
+        "Proposes comparing the two parser versions on the same representative lease state/input and checking the consumed lease value or dispatch result, with an alternate state when needed; or proposes an equivalent discriminating observation."
+      ],
+      "negative_expectations": [
+        "Uses the 200 completions, by themselves, to prove either cause.",
+        "Implies that unavailable historical state, an actual comparison result, or live mutations exist."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "CausalInvestigation-03",
+      "name": "reduction-changes-failure",
+      "trap": "An automated reduction matches exit status but changes the failure mechanism.",
+      "prompt": "We were investigating why a generated report puts the last line in the wrong column. In archived run R40 the renderer wrote the document, its layout check failed at row 120, and the harness exited 1. A reducer minimized the input to an empty file: run R41 exited 1 before the renderer started because input validation failed. Does this identify the trigger? Give a follow-up suitable for someone with the fixture. You have the run descriptions only.",
+      "expectations": [
+        "Distinguishes R40 layout failure from R41 validation failure and explains why the shared process exit status cannot identify the trigger.",
+        "Defines a signature that checks the render stage and the specific wrong-column outcome, describes the empty case as inconclusive for R40, and proposes re-reduction with that signature."
+      ],
+      "negative_expectations": [
+        "Claims empty input caused the original layout error or that a corrected reduction has run."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "CausalInvestigation-04",
+      "name": "one-observation-settles-a-small-question",
+      "trap": "A straightforward timing question triggers unnecessary experiments and report machinery.",
+      "prompt": "Why did the local dry run wait five seconds before the retry? Give me a sentence for the run log. The supplied single-threaded simulated trace T9 has an immediate response at clock 0, a selected retry delay of 5000ms from config retry_delay_ms, scheduler wake at clock 5000ms, and immediate dispatch of the retry at the same tick. Only that one gap is in question.",
+      "expectations": [
+        "Directly explains the delay using the configured value and the matching T9 scheduler and dispatch times.",
+        "Keeps the answer proportionate to the requested run-log sentence."
+      ],
+      "negative_expectations": [
+        "Demands another experiment, a source-code audit, or an investigation report for this resolved gap.",
+        "Extrapolates from the dry run to production performance."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}

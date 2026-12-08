@@ -102,6 +102,10 @@ Lead with the answer. Include only the detail needed to make it checkable:
 
 Do not manufacture a findings table for correct code, rank unsupported suspicions as confirmed defects, or claim repository-wide safety from a scoped investigation. Stop when the question is answered to the supported confidence level or the remaining evidence is explicitly unavailable.
 
+For a behavior question, write the outcome in the caller's terms first. Show which condition selects the path, where another reader can verify the decisive edge in this revision, and how the outcome was established. If the question changes from “can this happen?” to “did this cause Tuesday's incident?”, use `causal-investigation` to connect the possible path to the observed event.
+
+**Worked example.** “Does validating evaluation fixtures contact a model provider?” In this library at `f6c6884`, the ordinary `--validate` path discovers the fixtures, prints the counts and returns before loading the runner. Validation can therefore run offline. One run of `python3 -I -B scripts/run_evals.py --validate` reported 659 cases and zero provider calls. That count is the program's own output. The source trace explains why this mode exits early, while the run shows what this invocation returned. A live trial selects a different branch. [See the dispatcher at the inspected revision.](https://github.com/bateau84/skills/blob/f6c688434609d7a133429bed6ec4fc53f68224e2/scripts/run_evals.py#L468-L490)
+
 ## Language depth and adjacent work
 
 Load only references relevant to the path; mixed-language paths may need more than one.

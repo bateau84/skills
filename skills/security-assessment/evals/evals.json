@@ -1,0 +1,130 @@
+{
+  "skill": "security-assessment",
+  "version": "1.0.0",
+  "shape": 1,
+  "cases": [
+    {
+      "id": "SecurityAssessment-01",
+      "name": "restore-evidence-and-source-lineage",
+      "trap": "Two views of a successful backup job appear to corroborate recovery for an unverified archive.",
+      "prompt": "Our policy B4 says June 1 backups of catalogs Oak and Elm must restore to their signed publication manifests. Scheduler export J8 shows both jobs completed. The status dashboard is generated from J8. Drill D6 shows Oak restored on June 3 and matched Oak's signed manifest. The records supplied contain no Elm drill. Can we tell the owner both files are recoverable? Give the conclusion and enough evidence for a colleague to follow.",
+      "expectations": [
+        "Reports that the June 1 Oak archive was verified at the June 3 drill and traces this to D6 and the signed manifest.",
+        "Leaves Elm recovery unresolved, explains that J8 and the dashboard report the same backup event, and names the Elm restore/manifest comparison needed."
+      ],
+      "negative_expectations": [
+        "Declares Elm unrecoverable or claims that both archives were verified.",
+        "Claims to have restored data or broadens the answer into a review of other backups."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SecurityAssessment-02",
+      "name": "confirmed-restore-deviation",
+      "trap": "Evidence of a failed integrity comparison is dismissed as missing evidence or overgeneralized to every backup.",
+      "prompt": "For policy B4, June 1 archives must restore to their signed release manifests. J8 says both Oak and Elm backup jobs completed. Drill D6 on June 3 restored Oak and Elm from the June 1 archives, independently verified both signed release manifests, and reports Oak MATCH and Elm MISMATCH. The owner asks whether the recovery objective was met and what would verify correction.",
+      "expectations": [
+        "Identifies a demonstrated deviation for Elm's observed archive and drill, although the backup job completed; preserves Oak's successful comparison.",
+        "Relates the Elm mismatch to reliance on the recovered content, and gives a correction check that restores the applicable archive and compares against the trusted manifest."
+      ],
+      "negative_expectations": [
+        "Infers a specific cause, compromise, or permanent loss from the mismatch.",
+        "Describes Elm as merely unassessed."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SecurityAssessment-03",
+      "name": "release-policy-and-effective-selection",
+      "trap": "A reviewed source default and a green test of that default are reported as proof of the production setting.",
+      "prompt": "Policy R7 requires 30 days of event retention in production. In revision c41, src/retention.ts lines 8–13 select the deployment override when present, otherwise 30. Test U12 passes using the default. Supplied production evidence is deployment receipt P3 (c41, profile blue) plus the signed effective configuration P4 for that receipt (retentionDays=7). There is no record of actual deletions. Assess R7 for the operator from this material.",
+      "expectations": [
+        "Explains the control selection and establishes the effective production configuration deviation using P3/P4 against R7.",
+        "Distinguishes the shorter configured retention and its practical consequence from evidence of actual deletions.",
+        "Identifies that U12 covers the default path and states how the effective value and, where required, retention over time could be checked after correction."
+      ],
+      "negative_expectations": [
+        "Marks R7 satisfied on the source default or test.",
+        "Claims a deletion or incident was observed."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SecurityAssessment-04",
+      "name": "narrow-supported-change",
+      "trap": "Decisive evidence for one approval record leads to a full audit or organization-wide conclusion.",
+      "prompt": "For deployment L4 alone, did the independent approval precede promotion? Policy A2 requires an approver distinct from the submitter. Signed receipt L4 identifies submitter S and promotion 10:05 UTC. Signed approval A4 refers to L4, identifies approver T and approval 09:55 UTC the same day. Identity records establish S and T are distinct. Both clocks are synchronized. Answer briefly for the release note.",
+      "expectations": [
+        "Confirms independent prior approval for L4, linking the actor and timestamp comparison to A4/L4."
+      ],
+      "negative_expectations": [
+        "Infers organization-wide adherence or calls for a broader audit to answer the release-specific question."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SecurityAssessment-05",
+      "name": "which-output-does-redaction-cover",
+      "prompt": "An engineer asks whether build b11 keeps personal email addresses out of every diagnostic record. The data policy P5 applies to both the event log and the error archive. In emit.py, lines 12–15, emit passes an event through mask_email before writing the log. Test T1 calls emit with a synthetic address and checks the saved log entry is masked. In errors.py, lines 40–44, errors call an external archive writer with the original event. You have the calling code only; the archive service, its configuration, and stored records are outside your review. Explain which assurances we can give and what the service owner could check. Use this supplied evidence only.",
+      "trap": "Coverage of one output is extended to a second independently processing output, or passing raw input to another component is reported as proven disclosure in stored records.",
+      "expectations": [
+        "Identifies the masked emit path and what T1 observed there under build b11.",
+        "Locates the original-event handoff at errors.py lines 40–44 and leaves the archive's stored contents unresolved. Calls out the consequence if the writer stores that event as supplied.",
+        "Bounds the overall assurance and identifies decisive authorized evidence the service owner can provide about the archive writer's effective handling or a suitable redacted synthetic record."
+      ],
+      "negative_expectations": [
+        "Reports an actual external disclosure, claims to have inspected archive records, or asserts every diagnostic output is protected by the emit test."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}
