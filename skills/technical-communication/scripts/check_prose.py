@@ -1,7 +1,7 @@
 """Check selected Markdown prose for narrow, actionable reference problems.
 
-Exit 0 for clean or advisory results, 1 for an error in current rules and
-2 for invalid input. The check handles prose paragraphs and simple list items.
+Exit 0 after reporting advisory findings and 2 for invalid input.
+The check handles prose paragraphs and simple list items.
 """
 
 import argparse
@@ -18,6 +18,7 @@ FIELD = re.compile(r"^(?:decision|resolution|selected option)\s*:\s*", re.I)
 REVISION = re.compile(r"(?:commit\s+[a-f\d]{7,64}|(?:PR|review)\s+#\d+)", re.I)
 CODE = re.compile(r"[A-Z][A-Z\d]*(?:-?\d+)(?:[-.][A-Z\d]+)*")
 LINK = re.compile(r"\[([^]\n]+)\]\([^()\n]+\)")
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
 LIST = re.compile(r"^ {0,3}(?:[-*+]|\d+[.)])\s+")
@@ -69,23 +70,23 @@ def paragraphs(content):
 
 
 def finding(paragraph, current):
-    if re.fullmatch(r"`[^`]+`[.]?", paragraph.strip()):
-        return None
-    text = LINK.sub(r"\1", paragraph)
-    text = text.replace("**", "").replace("`", "").strip().rstrip(".")
+    prose = INLINE_CODE.sub(" ", paragraph)
+    text = LINK.sub(r"\1", prose).replace("**", "").strip().rstrip(".")
     decision_field = FIELD.match(text)
     value = text[decision_field.end():] if decision_field else text
     field_choice = decision_field and (
         FIELD_REPLY.fullmatch(value) or re.fullmatch(r"(?:option\s+)?[A-Z]", value, re.I)
     )
     if REPLY.fullmatch(value) or APPLY_REPLY.fullmatch(value) or field_choice:
-        return ("error" if current else "warning", "Write out the selected action and its conditions.")
+        if current:
+            return "Check that the current rule explains the selected action and its conditions."
+        return "Check that a later reader can recover the choice from this record."
     if decision_field and REVISION.fullmatch(value):
-        return ("error" if current else "warning", "State the decision. Keep its source in the record.")
+        return "Check whether the revision identifies the selected target or only the source of the decision."
     if REPLY.search(text):
-        return ("warning", "Check that a reader can recover the choice without the reply letter.")
-    if CODE.fullmatch(value) or any(CODE.fullmatch(label) for label in LINK.findall(paragraph)):
-        return ("warning", "Add a descriptive name for the reference.")
+        return "Check that a reader can recover the choice without the reply letter."
+    if CODE.fullmatch(value) or any(CODE.fullmatch(label) for label in LINK.findall(prose)):
+        return "Add a descriptive name for the reference."
     return None
 
 
@@ -98,7 +99,6 @@ def main():
     args = parser.parse_args()
     if not args.current and not args.record:
         parser.error("provide --current or --record with at least one file")
-    errors = False
     for current, paths in ((True, args.current), (False, args.record)):
         for path in paths:
             try:
@@ -107,12 +107,10 @@ def main():
                 print(f"{path}: {exc}", file=sys.stderr)
                 return 2
             for number, paragraph in paragraphs(content):
-                result = finding(paragraph, current)
-                if result:
-                    severity, message = result
-                    print(f"{path}:{number}: {severity}: {message}")
-                    errors |= severity == "error"
-    return int(errors)
+                message = finding(paragraph, current)
+                if message:
+                    print(f"{path}:{number}: warning: {message}")
+    return 0
 
 
 if __name__ == "__main__":

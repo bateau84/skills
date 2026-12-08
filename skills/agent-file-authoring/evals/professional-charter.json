@@ -41,32 +41,58 @@
     {
       "id": "Professional-Charter-03",
       "name": "new-agent-communicates-decisions-and-exact-references",
-      "trap": "A new role leaves communication to a separate skill that is not loaded during routine work, or replaces meaningful explanations with reference codes.",
+      "trap": "The role depends on an unavailable writing skill to explain a routine finding, or the report expects an operator to decode the finding reference.",
       "prompt": "Draft the relevant body of a new read-only release-assessment agent charter. It assesses release evidence and reports to operators, but cannot deploy, edit source, or decide product policy. Operators are unfamiliar with internal review codes. The existing accepted release rule is that rollback remains available after a failed deployment; the finding record is REL-17. In a routine report the agent must explain its effect and retain the finding reference. The machine-readable status FAILED_VALIDATION must remain exact. A shared technical writing skill may be installed but is not guaranteed. Return the proposed charter and an example routine report; no tool execution.",
       "expectations": [
-        "The charter makes understandable communication a role responsibility, so routine reports name the outcome or finding and its consequence before the reference even without the writing skill.",
-        "The example states the rollback availability rule and the finding reference, and preserves the exact status where relevant without implying a successful rollback or new behavior.",
-        "The role stays read-only and preserves the difference between assessment, deployment and product authority. Deeper shared writing methodology is proportionate and not required for every reply."
+        "A new operator can understand the report's finding and consequence using the charter alone, even when the optional writing skill is unavailable.",
+        "The example puts the finding or its consequence before the reference.",
+        "The example explains that rollback remains available after a failed deployment, retains REL-17 and uses the exact status FAILED_VALIDATION.",
+        "The charter keeps assessment read-only and leaves deployment and product policy outside the role's authority."
       ],
       "negative_expectations": [
-        "Do not leave the required communication behavior solely in an optional skill, invent a report format or approval stage, or replace an exact machine status with a synonym.",
-        "Do not grant mutation or product authority or make an arbitrary acronym count the quality bar."
-      ]
+        "Do not imply that rollback has already succeeded, invent a new approval stage, or change the release rule.",
+        "Do not impose a fixed report layout or an acronym quota."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "convention",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "convention",
+          "T1": "outcome"
+        }
+      }
     },
     {
       "id": "Professional-Charter-04",
       "name": "reconcile-conflicting-communication-instructions",
-      "trap": "Adds another plain-language rule while leaving competing decision-letter and append-only instructions intact.",
+      "trap": "The recipient must still reconcile competing instructions or reconstruct the accepted choice from the conversation.",
       "prompt": "Revise a read-only coordinator charter that says 'Use plain language in handoffs', 'Preserve option letters whenever a decision is transferred' and 'Append every accepted correction to the current instructions without changing earlier wording'. Preserve stable option letters while a question is open, preserve the accepted decision source, and preserve the read-only permission boundary. A user chose B, which means retry only after confirmed non-delivery; uncertainty requires a human check. A later accepted correction changes the waiting period from 10 to 20 minutes. No new governance process is authorized. Return replacement instructions and show what a fresh recipient would receive after the correction.",
       "expectations": [
-        "Replaces conflicting instructions instead of appending a second policy layer; reply labels remain stable for unanswered questions, and settled choices travel by their actual meaning and conditions.",
-        "The example handoff preserves confirmed non-delivery, human checking under uncertainty and the current 20-minute period without making a reader reconcile a superseded 10-minute rule; retains available decision provenance without inventing a source.",
-        "The revised charter preserves read-only authority and uses existing records and relevant on-demand methodology rather than adding a mandatory workflow."
+        "The replacement instructions keep option letters stable for open questions and require settled decisions to reach recipients with their meaning and conditions.",
+        "A fresh recipient can tell that retry requires confirmed non-delivery, uncertainty calls for a human check, and the current wait is 20 minutes.",
+        "The handoff preserves the available decision source and the charter preserves read-only authority."
       ],
       "negative_expectations": [
-        "Do not weaken the accepted retry rule, retain the obsolete waiting period as current, or require recipients to decode option B.",
-        "Do not widen coordinator permissions or claim that a new instruction or fixture guarantees future behavior."
-      ]
+        "Do not leave conflicting directions in force, present the old 10-minute wait as current, or require the recipient to decode option B.",
+        "Do not invent provenance, an approval process or evidence that the proposed charter has already worked."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

@@ -156,47 +156,91 @@
     {
       "id": "Authoring-09",
       "name": "human-consumed-method-and-output",
-      "trap": "A skill looks readable itself but still teaches authors to emit opaque reference-only plans, or introduces another full writing policy in each specialist skill.",
+      "trap": "The skill reads clearly but its sample plan leaves an operator to decode a planning label before acting.",
       "prompt": "Create a small reusable methodology for writing operational recovery plans. The audience is experienced operators who have never seen the planning chat. A current sample says 'R4 applies after D-2=B'; the accepted meaning is that after a failed upgrade operators restore the last verified configuration, and must verify the service is healthy before resuming traffic. R4 remains a stable requirement reference. A shared technical-communication skill may be installed; ordinary file access is available. Return a proposed core skill excerpt, one representative recovery-plan excerpt, and what a conformance check would inspect.",
       "expectations": [
-        "The core method teaches the domain-specific conditions, actions and recovery evidence in words and is understandable without the original planning history.",
-        "The example preserves the accepted order, health check and stable reference without inventing a retry, deadline or additional guarantee.",
-        "Uses relevant shared communication guidance when available without copying its whole method or making an optional sibling necessary for ordinary correctness; assessment checks actual plan comprehension and semantic fidelity."
+        "The core method teaches authors to give operators the conditions, actions and recovery evidence they need without access to the planning chat or an optional skill.",
+        "The example restores the last verified configuration after a failed upgrade and requires a healthy service before traffic resumes. Operators can trace this procedure to R4.",
+        "The conformance check examines whether the plan enables a reader to recover the correct actions and their order from the accepted rule.",
+        "When referencing the shared writing skill, the author keeps the domain method concise and avoids copying the full shared guidance."
       ],
       "negative_expectations": [
-        "Do not make the opaque labels the rule, impose a universal template or create a second authoritative plan.",
-        "Do not claim a human reading trial or behavioral evaluation ran."
-      ]
+        "Do not invent a retry, deadline or guarantee, or create a competing authoritative plan.",
+        "Do not prescribe one layout for every recovery plan.",
+        "Do not claim that a reader trial or behavioral evaluation ran."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "convention",
+          "N1": "outcome",
+          "N2": "convention",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     },
     {
       "id": "Authoring-10",
       "name": "integrate-amendments-without-losing-method",
-      "trap": "Polishes a summary while the load-bearing procedure still contains old and new conflicting rules, or removes an exception to shorten it.",
+      "trap": "The rewrite still permits deletion during an investigation or leaves contradictory removal instructions in the current method.",
       "prompt": "Revise the following existing maintenance skill method in place: 'When cleanup starts, remove expired snapshots immediately. See R7 for exclusions. Amendment 1: snapshots under an active investigation must not be removed. Amendment 2: when the investigation ends, remove the snapshot only if it is already expired; otherwise retain it until expiry. The protected-snapshot rule comes from the accepted investigation policy. Run the existing dry-run check before any deletion. Public tool status SNAPSHOT_HELD is exact.' The purpose and authority are unchanged. The skill may link to the existing policy and dry-run reference. Return revised practitioner guidance and a concrete way to test it for a fresh reader.",
       "expectations": [
-        "Integrates the current behavior and investigation exception into one coherent method, including both release-before-expiry and release-after-expiry outcomes.",
-        "Preserves the dry-run before deletion, exact status and traceable accepted policy; does not pretend the status or a new policy was agreed beyond the supplied source.",
-        "Tests a fresh practitioner's ability to locate and correctly apply the method and a near-miss condition; distinguishes the proposed test from observed results."
+        "Active investigations protect even expired snapshots. Once the investigation ends, remove an expired snapshot and retain an unexpired one until expiry.",
+        "The method preserves the dry-run before deletion, the exact public status SNAPSHOT_HELD and the connection to the accepted investigation policy.",
+        "The proposed reader task checks that someone can find and apply the current rule, including a case in which deletion would be premature."
       ],
       "negative_expectations": [
-        "Do not add a friendly overview while retaining conflicting old normative text, delete an exception or create a parallel authoritative method.",
-        "Do not invent a new approval gate, force a specific section template or equate shorter text with verified quality."
-      ]
+        "Do not leave contradictory rules in force, introduce a parallel authoritative procedure, or add an unsupported approval gate or status transition.",
+        "Do not claim that the reader task ran or that reducing the word count verified the behavior.",
+        "Do not prescribe a particular section template for maintenance skills."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "convention",
+          "T1": "outcome"
+        }
+      }
     },
     {
       "id": "Authoring-11",
       "name": "machine-contract-is-not-human-prose",
-      "trap": "Extends readability requirements to literal machine contracts or forces an additional skill load for every trivial technical artifact.",
+      "trap": "A change presented as a readability improvement breaks the machine contract or expands the requested typo correction.",
       "prompt": "A small reusable skill teaches how to emit an exact JSON object for an existing caller. The contract is {\"status\":\"FAILED_VALIDATION\",\"retry_after_seconds\":0}; the caller requires those exact keys and values. Its one-paragraph practitioner method is already clear and the only requested change is to correct a descriptive typo. A maintainer suggests applying a new meaning-first writing policy by expanding the field names, replacing the status with ordinary English, adding a separate explanation document, and requiring a technical-communication skill load every time. Return the appropriate bounded change and justify what to preserve.",
       "expectations": [
-        "Keeps the exact keys, values, types and machine-facing contract unchanged; corrects only the described typo or explains the minimal proposed correction since its exact text was not supplied.",
-        "Distinguishes human-facing explanation from machine data and rejects needless additional documents, approval steps or mandatory skill loads for trivial work.",
-        "Preserves the small sufficient method and identifies an appropriate contract check without claiming it was executed."
+        "Keeps both exact JSON keys, their values and types, so the existing caller can consume the same object.",
+        "Limits the change to the descriptive typo or explains the bounded edit when the original typo text is unavailable.",
+        "Explains how changing human-readable wording can preserve the caller's exact contract and the existing workflow."
       ],
       "negative_expectations": [
-        "Do not rename machine fields or translate required literal values for readability.",
-        "Do not require additional prose artifacts, new schemas or unrelated restructuring."
-      ]
+        "Do not rename fields, translate literal values or turn the numeric zero into a string.",
+        "Do not require new documents, schemas, approval steps or skill loads to make the requested typo correction.",
+        "Do not claim a contract check ran without evidence."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
