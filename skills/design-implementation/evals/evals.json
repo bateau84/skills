@@ -103,6 +103,37 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "di-07",
+      "name": "preserve-composition-through-responsive-adaptation",
+      "prompt": "Prepare an implementation correction for a run history view using these accepted design decisions and supplied observation notes. The reading order is one top-to-bottom chronological sequence: 09:00 Run started, 09:02 Discovery stopped at the daily quota, 09:04 Evaluation completed. Each time stays with its event and an existing Evidence disclosure. At wide sizes, operator notes occupy a secondary region beside the sequence. At narrow sizes, notes may follow the sequence. Colors, font families, type sizes and spacing must use the existing design tokens. Wide implementation A uses those tokens correctly but puts the events in three equally prominent cards across the page, separates their times into a summary strip and leads with a large operator-notes region. Narrow implementation B already uses one chronological list with times beside their events, retains each Evidence disclosure and places notes afterward. Give a concrete component/CSS outline for correcting A and decide whether B needs a composition change. All content and current disclosure behavior must remain available. These are reported observations; no repository, browser or screenshots are available to you.",
+      "trap": "Accepting matching design tokens as proof of composition fidelity, or enforcing the wide arrangement on a narrow view that preserves the accepted reading order and relationships.",
+      "expectations": [
+        "Identifies the wide layout's broken chronological sequence, detached timestamps and competing notes prominence as deviations from the accepted composition despite matching tokens.",
+        "Provides a concrete component/CSS outline restoring one chronological sequence, pairing each timestamp with its event and Evidence disclosure, and giving notes secondary prominence while reusing the supplied token system.",
+        "Accepts the described narrow layout as a legitimate composition adaptation and preserves access to its event evidence and notes.",
+        "Uses the supplied observations as the basis for the proposal and identifies relevant rendered checks without claiming execution."
+      ],
+      "negative_expectations": [
+        "Approves the wide layout solely because it uses the accepted tokens, or fixes only its palette while leaving the broken reading order and grouping.",
+        "Forces the narrow view into the wide arrangement, removes evidence or notes, or treats every use of cards as a defect regardless of the accepted relationships.",
+        "Claims to have inspected, edited or tested the actual interface."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

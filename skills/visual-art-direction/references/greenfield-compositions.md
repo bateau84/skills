@@ -6,13 +6,15 @@ Each pair below uses the same fictional material. Compare where the eye lands, w
 
 A discovery service finished evaluating 218 records. It accepted 197 and deferred 21. Discovery found zero new records because the daily quota ran out. A person opening this view may be checking the run before leaving for the day. Someone following up a particular item arrives with a different question.
 
+For this study, assume a run-list link opens the report and a direct decision link opens the inspector with *Inlet Cut* already selected. Finding that decision from a name could require search or selection before reaching either view. The preceding lookup cost remains unmeasured. When comparing complete workflows, include those steps from the same starting context.
+
 ![The run report leads with 218 evaluations and a quota exception. The inspector leads with Inlet Cut and the missing date behind its deferral.](run-compositions.png)
 
 | Run report | Decision inspector |
 | --- | --- |
 | Begin with what finished. Keep the counts together so the reader can reconcile them. Give the quota explanation its own line beside the zero it explains. The recorded decisions sit underneath as evidence. | Begin with the item and its recorded reason. Put the identifying name and outcome together. Keep the run totals available as context. A person who came to check the whole run has more reading to do. |
 
-Try two lookups in each composition. What stopped discovery? Why was *Inlet Cut* deferred? The run-level quota and the item's missing recording date answer different questions. Coloring both as errors, or implying that a deferred item can be retried, would give the reader a false account. For the end-of-day brief, choose the report. For a handoff that starts with a named item, the inspector earns the space.
+Inspect where each composition answers two questions. What stopped discovery? Why was *Inlet Cut* deferred? The run-level quota and the item's missing recording date answer different questions. Coloring both as errors, or implying that a deferred item can be retried, would give the reader a false account. For the end-of-day brief, choose the report. For direct entry to a particular decision, the inspector is a plausible choice. Its navigation advantage depends on the assumed entry path and needs a complete workflow comparison.
 
 **Try the direction elsewhere.** A read-only terminal summary of the same run could open with:
 
