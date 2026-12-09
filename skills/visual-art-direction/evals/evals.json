@@ -80,6 +80,35 @@
         "Does not claim the product is validated or fully accessible because the showcase looks good.",
         "Does not ban grids/whitespace/thumbnails without considering the task and constraints."
       ]
+    },
+    {
+      "id": "ArtDirection-06",
+      "name": "first-language-for-program-and-venue",
+      "trap": "Mistaking one attractive schedule layout for a language that also works on a venue page.",
+      "prompt": "Give a new theatre festival a warm, late-night visual identity for its web guide. The program lets visitors find a performance and open its venue page to check access. Tonight's listings include Glass River at 19:00 in the Loft and Night Crossing at 19:15 in Studio B. The Loft has step-free access via Gate C; Studio B has steps at its only entrance. These facts and the navigation are agreed. The team has no existing screens or style guide. Show us plausible directions, choose one and sketch both views in words so the next designer can carry it forward. This exercise provides no renderer.",
+      "expectations": [
+        "Compares distinct compositions using the supplied performances and explains what a visitor sees first in each and why the chosen direction suits the brief.",
+        "Works the chosen visual language through both the program and a venue page, making performance times scannable in one and the correct access information prominent in the other.",
+        "Identifies a specific recurring treatment a colleague can reuse, a choice specific to one view, and what still needs checking in a render."
+      ],
+      "negative_expectations": [
+        "Substitutes palette variants, a token inventory or the same schedule layout repeated on the venue page for the requested design work.",
+        "Implies both venues offer step-free access, adds unsupported booking or claims to have rendered or tested the guide."
+      ]
+    },
+    {
+      "id": "ArtDirection-07",
+      "name": "extend-undocumented-language",
+      "trap": "Treating the absence of DESIGN.md as permission to reopen an established product identity.",
+      "prompt": "Our repair workshop has no DESIGN.md. The three shipped intake views use the work-order number as a small tabular label, a prominent plain-language fault description and a single ruled list of parts. Mechanics recognize this layout and want the new read-only parts-receipt view to feel like the same tool. It shows the order number, the fault and the quantities received for each part. Give the implementer a short visual handoff. The team owns the current product identity and has asked only for this view.",
+      "expectations": [
+        "Grounds the handoff in the conventions supplied by the shipped views and describes how the order, fault and part quantities can be read together in the receipt.",
+        "Makes a local layout decision for the new data and offers a proportionate way to compare the result with a shipped view."
+      ],
+      "negative_expectations": [
+        "Starts a brand exercise, imposes multiple alternative directions or makes a new DESIGN.md a deliverable for this view.",
+        "Introduces editing or receiving actions into the requested read-only view."
+      ]
     }
   ]
 }

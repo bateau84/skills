@@ -1,6 +1,6 @@
 ---
 name: web-ui-design
-description: "Web-specific interface design: browser behavior, URLs as UX, document vs app models, forms, responsive interactions, and accessibility patterns. Use for SPAs, multi-page apps, forms, dashboards, and admin interfaces. Add visual-interface-design for visual reasoning. Not for CLI design, TUI design, native desktop GUI, or pure content sites with no interaction beyond navigation."
+description: "Web-specific interface design: browser behavior, URLs as UX, document vs app models, forms, responsive interactions, and accessibility patterns. Use for SPAs, multi-page apps, forms, dashboards, and admin interfaces. Use visual-art-direction for an open visual direction and visual-interface-design for visual semantics. Not for CLI design, TUI design, native desktop GUI, or pure content sites with no interaction beyond navigation."
 metadata:
   version: "1.0.0"
 ---
@@ -21,7 +21,7 @@ Web UI design is the structural and behavioral design of interfaces delivered th
 - Reviewing an existing web design for browser-model violations (back button broken, URL not reflecting state, zoom prevented)
 
 **Do NOT load this skill when:**
-- The work is visual aesthetics — use `visual-interface-design` for visual reasoning and the project's design system for concrete palettes, typography, components, and tokens.
+- The work is visual aesthetics — use `visual-art-direction` to establish a product's first visual language and `visual-interface-design` for visual semantics within that language.
 - The interface is a CLI (→ `cli-design`)
 - The interface is a TUI running in a terminal (→ `tui-design`)
 - The interface is a desktop GUI (→ `desktop-ui-design`)

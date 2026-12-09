@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Greenfield composition studies</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { font-size: 100%; }
+    body { margin: 0; background: #f2f0ea; color: #262e2d; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 96rem; margin: auto; padding: clamp(1rem, 4vw, 4rem); }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.12; }
+    h1 { font-size: clamp(2.5rem, 5vw, 4.5rem); letter-spacing: -.04em; }
+    h2 { font-size: clamp(1.8rem, 3vw, 2.65rem); }
+    h3 { margin-bottom: .75rem; font-size: 1rem; }
+    header > p, .brief { max-width: 70ch; margin-top: .6rem; }
+    main > section { margin-top: 3rem; }
+    .pair { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+    article { min-width: 0; }
+    .operator, .publication { padding: clamp(1rem, 2.3vw, 2rem); height: calc(100% - 2.25rem); }
+    .operator { color: #ecf3f7; background: #1b2935; border-top: .25rem solid #8ed8d3; }
+    .operator h4 { margin: .5rem 0; font-size: clamp(1.65rem, 3vw, 2.8rem); line-height: 1.1; letter-spacing: -.025em; }
+    .overline { font: 500 .83rem/1.4 ui-monospace, monospace; }
+    .operator .overline, .operator small { color: #b9cdd7; }
+    .totals { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; margin: 1.75rem 0; }
+    .totals div { display: flex; flex-direction: column-reverse; }
+    .totals dt { color: #c1d0d9; font-size: .875rem; }
+    .totals dd { margin: 0; font-size: clamp(1.65rem, 3vw, 2.8rem); font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .exception { margin: 1rem 0; padding-inline-start: .75rem; border-inline-start: .2rem solid #edbe68; }
+    .exception strong { display: block; color: #ffdc95; }
+    .operator details { border-top: 1px solid #506471; }
+    .operator details:last-child { border-bottom: 1px solid #506471; }
+    summary { padding: .65rem 0; cursor: pointer; }
+    summary::marker { color: #8ed8d3; }
+    summary:focus-visible { outline: 2px solid #ffdc95; outline-offset: 3px; }
+    .record-state { margin-left: .6em; color: #c1d0d9; font-size: .85rem; }
+    .operator details p { padding: 0 0 .8rem 1rem; }
+    .inspector details[open] { padding-inline: .7rem; background: #263a48; }
+    .decision { margin: .5rem 0 1.25rem; padding: .5rem 1rem; border-inline-start: .2rem solid #8ed8d3; background: #263a48; }
+    .decision p { color: #d5e5e9; }
+    .run-context { margin-top: 1.5rem; color: #c1d0d9; font-size: .9rem; }
+    .publication { background: #fff9e9; color: #163b36; border-top: .25rem solid #b5502d; }
+    .imprint { font: italic 1.15rem Georgia, serif; }
+    .masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem 1rem; padding-bottom: .65rem; border-bottom: 1px solid #83958a; }
+    .feature { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(4rem, 1fr); gap: .8rem; align-items: center; padding: 1.2rem 0; }
+    /* Original shoreline illustration. The rules are waterlines, not audio data. */
+    .shingle { min-height: 9rem; position: relative; overflow: hidden; background: #cddbd4; }
+    .shingle::before { content: ""; position: absolute; inset: -40% -100% 5% -20%; transform: rotate(-20deg);
+      background: repeating-radial-gradient(ellipse at 50% -70%, #39695f 0 .1rem, transparent .16rem .55rem); }
+    .shingle::after { content: ""; position: absolute; inset: 35% 0 0; transform: rotate(-11deg);
+      background: radial-gradient(ellipse 12% 8% at 24% 72%, #193e37 96%, transparent),
+                  radial-gradient(ellipse 9% 6% at 57% 61%, #9b452d 96%, transparent),
+                  radial-gradient(ellipse 7% 10% at 72% 81%, #355c52 96%, transparent),
+                  radial-gradient(ellipse 8% 5% at 34% 39%, #355c52 96%, transparent),
+                  radial-gradient(ellipse 5% 4% at 49% 94%, #355c52 96%, transparent); }
+    .feature h4 { max-width: 10ch; margin: .2rem 0 .65rem; font: 500 clamp(2.75rem, 5vw, 5rem)/.99 Georgia, serif; letter-spacing: -.055em; }
+    .feature h4 em { color: #a14024; }
+    .feature p { max-width: 36ch; }
+    .publication small, .duration { font: .83rem/1.4 ui-monospace, monospace; }
+    .publication small { display: block; margin-bottom: .6rem; }
+    .short-list { margin: 0; padding: 0; list-style: none; }
+    .short-list li { padding: .55rem 0; border-top: 1px solid #abb7a6; }
+    .title-duration { display: flex; justify-content: space-between; align-items: baseline; gap: .65rem; }
+    .duration { white-space: nowrap; }
+    .short-list p, .index td span { display: block; color: #475a4d; font-size: .9rem; }
+    .index h4 { margin: 1.1rem 0 .8rem; font: 500 2.3rem/1.08 Georgia, serif; letter-spacing: -.04em; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .55rem .25rem; text-align: left; vertical-align: baseline; }
+    th:first-child, td:first-child { padding-left: 0; }
+    th { border-bottom: 2px solid #456257; font-size: .85rem; }
+    td { border-bottom: 1px solid #abb7a6; }
+    th:last-child, td:last-child { text-align: right; }
+    @media (min-width: 64rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media print { main { max-width: none; } article { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Greenfield composition studies</h1>
+      <p>Each pair uses the same fictional records. The layouts change what a reader can answer first. The recording catalogue illustrates presentation only and contains no audio.</p>
+    </header>
+
+    <section aria-labelledby="runs">
+      <h2 id="runs">Read a run or investigate a decision</h2>
+      <p class="brief">A discovery job finished with a quota exception. Compare how you would explain the run to a colleague and how you would investigate one deferred item.</p>
+      <p class="brief">Assume a run-list link opens the report and a direct decision link opens the inspector with Inlet Cut selected. Finding that decision from a name could require search or selection first. The preceding lookup cost remains unmeasured.</p>
+      <div class="pair">
+        <article id="run-report">
+          <h3>Run report</h3>
+          <div class="operator">
+            <p class="overline">Run 08</p>
+            <h4>Evaluation complete</h4>
+            <dl class="totals">
+              <div><dt>Evaluated</dt><dd>218</dd></div>
+              <div><dt>Accepted</dt><dd>197</dd></div>
+              <div><dt>Deferred</dt><dd>21</dd></div>
+            </dl>
+            <p class="exception"><strong>Discovery paused</strong>0 discovered. The daily discovery quota was reached.</p>
+            <small>Sample decisions</small>
+            <details><summary>Inlet Cut <span class="record-state">Deferred</span></summary><p>The recording date was missing.</p></details>
+            <details><summary>Lower Sound <span class="record-state">Accepted</span></summary><p>The source matched the route.</p></details>
+          </div>
+        </article>
+        <article id="decision-inspector">
+          <h3>Decision inspector</h3>
+          <div class="operator inspector">
+            <p class="overline">Decision record · Run 08</p>
+            <h4>Inlet Cut</h4>
+            <div class="decision"><strong>Deferred</strong><p>The recording date was missing.</p></div>
+            <small>Another sample from this run</small>
+            <details><summary>Lower Sound <span class="record-state">Accepted</span></summary><p>The source matched the route.</p></details>
+            <p class="run-context">Evaluation complete · 218 evaluated<br>197 accepted · 21 deferred</p>
+            <p class="exception"><strong>Discovery paused</strong>0 discovered. The daily discovery quota was reached.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="recordings">
+      <h2 id="recordings">Discover a recording or find a known one</h2>
+      <p class="brief">A coastal sound publication serves curious first-time visitors and people returning for a particular recording. Compare the invitation to linger with the time it takes to locate the fog bell.</p>
+      <div class="pair">
+        <article id="editorial-feature">
+          <h3>Editorial feature</h3>
+          <div class="publication">
+            <div class="masthead"><b class="imprint">Littoral</b><span>Coastal field recordings</span></div>
+            <div class="feature">
+              <div>
+                <small>Shoreline · 04:18</small>
+                <h4>Shingle <em>after rain</em></h4>
+                <p>Pebbles settle in the backwash of each retreating wave.</p>
+              </div>
+              <div class="shingle" role="img" aria-label="Illustration of pebbles and retreating waterlines"></div>
+            </div>
+            <ul class="short-list" aria-label="More recordings">
+              <li><div class="title-duration"><strong>Fog bell at slack tide</strong><span class="duration">02:46</span></div><p>Harbour · A bell sounds across still water.</p></li>
+              <li><div class="title-duration"><strong>Wind through the groyne</strong><span class="duration">03:09</span></div><p>Breakwater · Air whistles between timber piles.</p></li>
+            </ul>
+          </div>
+        </article>
+        <article id="recording-index">
+          <h3>Recording index</h3>
+          <div class="publication index">
+            <div class="masthead"><b class="imprint">Littoral</b><span>Coastal field recordings</span></div>
+            <h4>Recordings by title</h4>
+            <table aria-label="Coastal recordings by title">
+              <thead><tr><th scope="col">Recording</th><th scope="col">Site</th><th scope="col">Length</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Fog bell at slack tide</strong><span>A bell sounds across still water.</span></td><td>Harbour</td><td class="duration">02:46</td></tr>
+                <tr><td><strong>Shingle after rain</strong><span>Pebbles settle in the backwash of each retreating wave.</span></td><td>Shoreline</td><td class="duration">04:18</td></tr>
+                <tr><td><strong>Wind through the groyne</strong><span>Air whistles between timber piles.</span></td><td>Breakwater</td><td class="duration">03:09</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

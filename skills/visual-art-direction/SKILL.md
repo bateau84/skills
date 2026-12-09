@@ -1,6 +1,6 @@
 ---
 name: visual-art-direction
-description: Shape distinctive, beautiful, coherent interfaces through product-specific visual intent, references, composition, typography, and rendered critique. Use for a new visual direction, a generic-looking UI, visual polish, expressive product design, or adapting an identity across web, mobile, desktop, and terminal surfaces. Not for defining product scope, interaction contracts, or implementing production UI.
+description: Shape distinctive, coherent interfaces through composition, typography, and rendered critique. Use to establish a first design language, refine a generic-looking UI, polish expressive product design, or adapt an identity across web, mobile, desktop, and terminal surfaces. Not for defining product scope, interaction contracts, or implementing production UI.
 ---
 
 # Visual Art Direction
@@ -13,6 +13,8 @@ Use `experience-design` for an unsettled human problem or useful-innovation hypo
 
 For a bounded refinement within an accepted language, inspect the surrounding interface and improve the affected detail. Do not reopen the brand, produce alternatives, request new approval, or create a design-system document by default.
 
+When starting from a blank brief, check two things independently. Does the team know how people should accomplish the task? Does the product already have a recognizable language in its screens, terminal output, or examples? Use `experience-design` for an open workflow and explore composition here for an open visual direction. A missing `DESIGN.md` alone tells you neither answer.
+
 For an open visual direction, use the following method as an iterative loop. Start with the uncertainty that matters most; visual exploration can reveal an information or interaction problem. Do not defer all visual thinking until behavior is frozen, or let a beautiful mockup settle unresolved behavior.
 
 ## Establish the direction
@@ -22,6 +24,8 @@ For an open visual direction, use the following method as an iterative loop. Sta
 3. **Use references critically.** When helpful and available, inspect a small, varied set of relevant examples, including the current product. Explain the mechanism worth learning from: a readable dense table, a distinctive type rhythm, a useful native interaction, or an appropriate emotional tone. Keep source links and identify what to borrow in principle and what does not fit. Do not copy a whole competitor layout or claim to have inspected unavailable examples.
 4. **Explore meaningful alternatives when direction is open.** Compare a small set that changes the consequential choices: composition, hierarchy, density, interaction model, or character. Recoloring the same template is weak exploration. A familiar conventional option can be the strongest answer. Use the same content and comparable states so polish or invented data does not bias the choice.
 5. **Choose and explain.** Select against the task, intended character, accessibility, platform fit, feasibility evidence, and accepted constraints. State the trade-off. Use delegated design authority for ordinary craft decisions; surface only unresolved decisions that actually belong to the user or another owner.
+
+For a first visual language, compose with a representative piece of content before writing tokens. Try a different starting point for the eye, relationship between items, or reading pace. Inspect what each treatment reveals and what becomes harder to find. The [worked composition studies](references/greenfield-compositions.md) show how the same records can support a run report or a decision inspector, and how the same collection can invite browsing or reward a precise lookup.
 
 ## Give craft concrete form
 
@@ -80,7 +84,7 @@ For evaluating an existing implementation, use `design-validation` and report fi
 
 Hand off the chosen character and rationale, the consequential visual choices, representative examples, supported surface adaptations, relevant states, and the observed/unverified checks. Separate accepted decisions from illustrative references and open choices. Behavior must stand without images; visual intent must also be specific enough that implementation does not have to invent the identity.
 
-Use an existing `DESIGN.md` or equivalent for product-wide language when that is within scope: type/color/spacing roles, content and imagery treatment, motion principles, examples, and justified exceptions. Keep feature behavior in its existing design artifact. Do not create a new artifact or approval stage for every refinement.
+When the goal is a reusable language, apply the selected direction to a different representative view, state, or output. Identify which choices still help there and which belonged to the first composition. Carry a representative example and its essential reading order into implementation. When the direction is settled and product-wide documentation is in scope, record the repeatable choices in `DESIGN.md` or the project's equivalent. A one-off screen can end with its feature handoff.
 
 ## Deeper guidance
 

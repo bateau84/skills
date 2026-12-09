@@ -1,6 +1,6 @@
 ---
 name: experience-design
-description: Problem framing, experience goals, and useful-innovation hypotheses. Use when the problem is new or poorly defined, the interface type is unclear, a proposed capability needs comparison with the current workflow, or the user population is broad or unfamiliar. Not for information structure or navigation (→ `information-architecture`), per-action interface response (→ `interaction-design`), task-step sequencing (→ `user-flow-design`), or surface-specific design (→ `cli-design`, `tui-design`, `web-ui-design`, `desktop-ui-design`).
+description: Problem framing, experience goals, and useful-innovation hypotheses. Use when starting a new product with an open workflow, the problem is poorly defined, the interface type is unclear, a proposed capability needs comparison with the current workflow, or the user population is broad or unfamiliar. Not for information structure or navigation (→ `information-architecture`), per-action interface response (→ `interaction-design`), task-step sequencing (→ `user-flow-design`), or surface-specific design (→ `cli-design`, `tui-design`, `web-ui-design`, `desktop-ui-design`).
 metadata:
   version: "1.0.0"
 ---
@@ -126,6 +126,14 @@ Recognition signals:
 - The interaction model (CLI command, web form, menu) was decided before the surface type was evaluated against the user's context
 
 When a material, unexamined assumption is detected, name it and evaluate it against the human need. Use only the framing steps needed to resolve it, then reconsider the proposed interface. Preserve accepted scope and route any proposed replacement to its owner.
+
+### Choose a starting point for a new experience
+
+Inspect the brief and any existing screens, commands or transcripts. A product can already have a settled workflow and a recognizable visual language without a `DESIGN.md`. Reuse what is established. When only the appearance is open, take the accepted task to `visual-art-direction`. When the workflow is open, compare plausible ways a person could accomplish the same task with the available capabilities.
+
+For example, an operator asks why a video discovery run found nothing new and why a particular video was deferred. A **run report** starts with the completed run and the exhausted discovery quota, then follows a video to its recorded decision. A **video inspector** starts with that decision, then follows it back to the context of the run. Both use the same records. Suppose the report opens from a run list and the inspector opens from a link to the exact decision. Either may save navigation for its entry task. That benefit is a hypothesis conditional on the entry path. If someone has only a video name, include the steps to locate its decision before comparing workflow effort.
+
+Walk the same scenario and data through the alternatives. Identify where the person can answer their first question and what they must find or remember next. Choose from the known context, or name the assumption that would reverse the choice. If the entry task remains unclear, ask what brought someone to the product on a recent occasion. Carry the chosen starting point, its trade-off and any unresolved assumption into the existing design handoff. When visual expression is also open, the companion skill `visual-art-direction` includes worked composition studies.
 
 ---
 
