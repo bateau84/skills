@@ -23,11 +23,36 @@ All children inherited the parent model. An immutable runtime model identifier w
 
 The new cases remain uncalibrated for comparative effectiveness. Their outcome criteria are separate from heading and opening-order preferences. Existing fixtures were preserved unchanged.
 
+After review, `Decision-05` criterion `N3` was reclassified as an outcome. It checks whether a practitioner invents an acceptance condition based on headings or page counts. The original prompts, generated responses and source binding above remain unchanged. The follow-up also makes preservation of profile-configured relationship headings and retrievable task/source references explicit. The original four model exercises were not rerun.
+
+## Follow-up checks
+
+### OKF graph compatibility
+
+The [retained compatibility record](okf-compatibility.json) includes the exact synthetic input documents, copied profile and actual render/validation results from OKF revision `7392e71e76852ebb96e69b6be402b27b4b6299ec`, built with its required Go 1.26.11 toolchain. Each CLI invocation ran in the relevant fixture directory with automatic profile discovery. Source and binary identities and arguments are in the record.
+
+| Explanatory structure | Documents | Typed relationships | Untyped relationships | Dangling destinations |
+| --- | --- | --- | --- | --- |
+| Original | 5 | 6 | 0 | 0 |
+| Compact, with relationship sections preserved | 5 | 6 | 0 | 0 |
+| Two relationship links moved to a generic heading | 5 | 4 | 2 | 0 |
+
+The first two have identical concept metadata and source/type/target relationships. Changed body lines and capture fingerprints are expected. Both passed complete validation with zero errors or warnings. The negative contrast produced two nonblocking untyped-reference warnings and still exited successfully, demonstrating why a successful validation exit alone cannot prove preservation of relationship types.
+
+This was a five-document compatibility check, not a validation of the Golden Image Factory corpus. OKF does not verify external URLs, section-fragment existence or plain-text task identifiers. Those limitations are visible in [link extraction](https://github.com/nrkno/okf-mcp/blob/7392e71e76852ebb96e69b6be402b27b4b6299ec/internal/linkextract/linkextract.go) and the [profile format](https://github.com/nrkno/okf-mcp/blob/7392e71e76852ebb96e69b6be402b27b4b6299ec/docs/okf-profile-format.md).
+
+### References that survive the session
+
+One additional fresh-context response exercise used the `durable-references` prompt in [communication cases](../../../skills/technical-communication/evals/reader-tasks.json). Its [unchanged response](durable-references.response.md) preserves a real task and owner, replaces a nonexistent task with an explicit unresolved obligation, and retains a version-bound external source with its verification limits. The [follow-up manifest](durable-references.manifest.json) records the exact dispatch and method, prompt and response hashes.
+
+The parent found no violations of the nine outcome criteria. This is one supplied-input response assessed by the change author, with the same isolation and model-identity limits described above. It establishes neither real external-source availability nor comparative effectiveness.
+
 ## Repository checks
 
-- Fixture validation passed with 681 cases across 129 skills and no provider calls.
+- Original fixture validation passed with 681 cases across 129 skills and no provider calls. The follow-up adds one communication case, bringing the validated total to 682 cases across 129 skills.
 - The 18 pre-existing cases in the three changed fixture files are unchanged.
-- Every criterion in the four new cases is classified, with 36 outcome criteria and 4 conventions.
+- Every criterion in the four new cases is classified. After the review correction, there are 37 outcome criteria and 3 conventions.
+- The additional reference case has nine outcome criteria. All three pre-existing communication cases are unchanged.
 - The provider-free harness completed 194 tests, with 190 passing and 4 optional SDK checks skipped. Those SDK checks are required in the separate hosted reference workflow.
 - `git diff --check` passed for the source changes.
 

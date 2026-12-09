@@ -61,11 +61,15 @@ Name the bounded interface outcome and the parent capability it enables. The spe
 
 Keep accepted normative rules separate from evidence about implementations. “The server must reject an expired token” can be a settled contract while its runtime test remains unexecuted. Explain any consequential unknown beside the affected rule in words, with the evidence needed, owner when known, and readiness consequence. A letter or a legend elsewhere cannot show whether meaning is unsettled or implementation proof is pending. Carry source or earlier research limits accurately; do not present documented external behavior as observed installed behavior. Keep independent, settled contract sections usable while a dependent question remains open.
 
+Link a named conformance task to its existing durable record. If no task record exists, keep the conformance obligation and any confirmed owner here, and state what still needs tracking or assignment. Use `technical-communication` for references to other documents or repositories that a future reader must retrieve.
+
 Finish the specification assignment once its allocated readiness, acceptance and quality conditions are met. Mandatory review or conformance proof allocated elsewhere by the accepted request or plan remains open at its parent acceptance boundary; local completion neither satisfies nor waives it. A specified conformance test is a future obligation, not an observed pass; a ready specification does not prove interoperating implementations or product acceptance. Report any dependent gap precisely. New accepted scope or evidence of a material ambiguity can reopen the affected contract; hypothetical extensions and optional refinements do not keep it open indefinitely.
 
 ## Durable specification shape
 
 Use this compact default for the contract, adapting or combining headings where useful. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required. Link to the accepted behavior and architecture it implements.
+
+When a documentation profile assigns relationship types from headings, retain those configured headings and keep each relationship link under its intended heading. Adapt explanatory headings around those relationship sections.
 
 ```markdown
 ## Purpose and scope

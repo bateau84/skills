@@ -62,11 +62,15 @@ Connect the decision question to the parent outcome and state what evidence is n
 
 Explain consequential uncertainty locally in ordinary words. Attribute a documented promise, earlier research finding, observed result or inference to its actual support and limits. A code defined in another document is insufficient. For an unresolved premise, state how it could change the choice, what research or observation could settle it, the owner when known and when the result is needed. A public source establishes only the behavior it supports; claims about an installed environment need applicable evidence.
 
+Link a named confirmation task to its existing durable record. If no task record exists, keep the confirmation obligation and any confirmed owner here, and state what still needs tracking or assignment. Use `technical-communication` for references to other documents or repositories that a future reader must retrieve.
+
 Separate evidence needed to choose now from confirmation that requires the eventual implementation. Name the owner of that remaining proof and do not report a planned check as passed. Stop evaluating alternatives once the accepted decision is sufficiently supported. Reopen it only for a changed premise, new material evidence or authorized scope; a time limit or handoff leaves any unmet decision condition visible rather than certifying completion.
 
 ## Durable decision shape
 
 Use this compact default, adapting or combining headings for the size of the choice. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required.
+
+When a documentation profile assigns relationship types from headings, retain those configured headings and keep each relationship link under its intended heading. Adapt explanatory headings around those relationship sections.
 
 ```markdown
 ## Decision

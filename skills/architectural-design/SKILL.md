@@ -77,6 +77,8 @@ Describe material evidence in words beside the claim it supports. Say what a sou
 
 For each consequential unknown, explain which choice or guarantee depends on it, the smallest check that could settle it, who owns that check when known, and when the answer is needed. Resolve answerable premises through source research or inspection during design. If actual behavior determines feasibility, obtain the relevant observation before claiming the dependent design is ready. Implementation or deployment conformance can remain future work when the choice is already justified.
 
+Link a named follow-up task to its existing durable record. If no task record exists, keep the verification obligation and any confirmed owner here, and state what still needs tracking or assignment. Use `technical-communication` to make cross-document and cross-repository references usable after the session.
+
 For example, write “The API documents cancellation, but whether an accepted operation can still finish afterward is unknown on the installed version. The no-further-effects guarantee depends on an isolated cancellation check before this design can be accepted.” A letter such as `[U]` or a legend in another document cannot convey that consequence. Keep the limitation visible wherever a reader would otherwise rely on the guarantee, and link to its existing evidence or follow-up record.
 
 ## Definition of Done for the design work
@@ -90,6 +92,8 @@ Finish when the acceptance criteria and quality obligations allocated to the des
 ## Durable design shape
 
 Use this compact default to present the result. Adapt headings to the system and combine related material where that improves understanding. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required. Use descriptive links to accepted requirements, source decisions and exact contracts.
+
+When a documentation profile assigns relationship types from headings, retain those configured headings and keep each relationship link under its intended heading. Adapt explanatory headings around those relationship sections.
 
 ```markdown
 ## Problem and proposed solution
