@@ -1,0 +1,837 @@
+{
+  "summary": {
+    "source_commit": "7392e71e76852ebb96e69b6be402b27b4b6299ec",
+    "source_clean": true,
+    "go_version": "go1.26.11",
+    "go_archive_sha256": "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec",
+    "binary_sha256": "c5615b70682656049646779da9a2dfbd90ec245f79c240c0632f00acf8134d5d",
+    "render_command": "okf-mcp --render --render-format json --require-profile",
+    "validation_command": "okf-mcp --validate --format json --require-profile",
+    "cases": {
+      "verbose": {
+        "nodes": 5,
+        "edges": 6,
+        "typed_edges": 6,
+        "untyped_edges": 0,
+        "dangling": 0,
+        "relationships": [
+          [
+            "decision.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "design.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "requirement.md",
+            "derived-from",
+            "anchor.md"
+          ],
+          [
+            "spec.md",
+            "implements",
+            "decision.md"
+          ],
+          [
+            "spec.md",
+            "implements",
+            "design.md"
+          ],
+          [
+            "spec.md",
+            "satisfies",
+            "requirement.md"
+          ]
+        ],
+        "validation": {
+          "status": "passed",
+          "complete": true,
+          "profile_loaded": true,
+          "summary": {
+            "files": 6,
+            "documents": 5,
+            "reserved": 1,
+            "errors": 0,
+            "warnings": 0,
+            "notifications": 5,
+            "blocking": 0
+          }
+        }
+      },
+      "compact": {
+        "nodes": 5,
+        "edges": 6,
+        "typed_edges": 6,
+        "untyped_edges": 0,
+        "dangling": 0,
+        "relationships": [
+          [
+            "decision.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "design.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "requirement.md",
+            "derived-from",
+            "anchor.md"
+          ],
+          [
+            "spec.md",
+            "implements",
+            "decision.md"
+          ],
+          [
+            "spec.md",
+            "implements",
+            "design.md"
+          ],
+          [
+            "spec.md",
+            "satisfies",
+            "requirement.md"
+          ]
+        ],
+        "validation": {
+          "status": "passed",
+          "complete": true,
+          "profile_loaded": true,
+          "summary": {
+            "files": 6,
+            "documents": 5,
+            "reserved": 1,
+            "errors": 0,
+            "warnings": 0,
+            "notifications": 5,
+            "blocking": 0
+          }
+        }
+      },
+      "moved-link": {
+        "nodes": 5,
+        "edges": 6,
+        "typed_edges": 4,
+        "untyped_edges": 2,
+        "dangling": 0,
+        "relationships": [
+          [
+            "decision.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "design.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "requirement.md",
+            "derived-from",
+            "anchor.md"
+          ],
+          [
+            "spec.md",
+            "satisfies",
+            "requirement.md"
+          ],
+          [
+            "spec.md",
+            "untyped",
+            "decision.md"
+          ],
+          [
+            "spec.md",
+            "untyped",
+            "design.md"
+          ]
+        ],
+        "validation": {
+          "status": "passed",
+          "complete": true,
+          "profile_loaded": true,
+          "summary": {
+            "files": 6,
+            "documents": 5,
+            "reserved": 1,
+            "errors": 0,
+            "warnings": 2,
+            "notifications": 5,
+            "blocking": 0
+          }
+        }
+      }
+    },
+    "scope": "Five-concept synthetic corpus, copied project profile, unchanged accepted document meanings. No Golden Image Factory corpus validation performed.",
+    "comparison": "Node metadata and sorted source/type/target edge records compared. Body line provenance and capture fingerprints intentionally differ."
+  },
+  "profile_text": "# .okf-profile.yaml — AOS OKF Profile\n# Conforms to the generic okf-mcp profile schema.\n# Defines repository documentation and engineering concept types, canonical\n# heading relationships, and graph invariants for traceable specifications.\nname: aos\nversion: \"1.0\"\n\nconcept_types:\n  # Published repository documentation. Reserved index.md and log.md files\n  # are validated separately and do not become graph concepts.\n  - name: Architecture\n  - name: Playbook\n  - name: Configuration\n  - name: API Reference\n  - name: Metrics Reference\n  # Engineering records retain their existing relationship obligations.\n  - name: anchor\n  - name: requirement\n  - name: requirement-index\n  - name: decision\n  - name: design\n  - name: spec\n  - name: plan\n\nrelationships:\n  - name: derived-from\n    heading_aliases:\n      - Derived from\n    inverse: derives\n    allowed_source_types:\n      - requirement\n    allowed_target_types:\n      - anchor\n\n  - name: satisfies\n    heading_aliases:\n      - Satisfies\n    inverse: satisfied-by\n    allowed_source_types:\n      - decision\n      - design\n      - spec\n    allowed_target_types:\n      - requirement\n\n  - name: implements\n    heading_aliases:\n      - Implements\n    inverse: implemented-by\n    allowed_source_types:\n      - spec\n      - plan\n    allowed_target_types:\n      - decision\n      - design\n      - spec\n\n  - name: verified-by\n    heading_aliases:\n      - Verified by\n    inverse: verifies\n    allowed_source_types:\n      - requirement\n    allowed_target_types:\n      - plan\n      - spec\n\n  - name: depends-on\n    heading_aliases:\n      - Depends on\n    inverse: depended-on-by\n    allowed_source_types:\n      - anchor\n      - requirement\n      - requirement-index\n      - decision\n      - design\n      - spec\n      - plan\n    allowed_target_types:\n      - anchor\n      - requirement\n      - requirement-index\n      - decision\n      - design\n      - spec\n      - plan\n\n  - name: supersedes\n    heading_aliases:\n      - Supersedes\n    inverse: superseded-by\n    allowed_source_types:\n      - anchor\n      - requirement\n      - decision\n      - design\n      - spec\n      - plan\n    allowed_target_types:\n      - anchor\n      - requirement\n      - decision\n      - design\n      - spec\n      - plan\n\ninvariants:\n  - id: requirement-has-source\n    description: Every requirement node must have at least one outgoing derived-from edge\n    source_type: requirement\n    relationship: derived-from\n    direction: outgoing\n    min: 1\n    max: -1\n    severity: error\n",
+  "profile_sha256": "0df28b120790dd3e81c2e5d0ca0f457eb5e83dbf050462416fd130c827689577",
+  "execution": {
+    "working_directory": "Each fixture directory",
+    "render_argv": [
+      "--render",
+      "--render-format",
+      "json",
+      "--require-profile"
+    ],
+    "validate_argv": [
+      "--validate",
+      "--format",
+      "json",
+      "--require-profile"
+    ],
+    "all_six_exit_codes": 0,
+    "render_stderr": "okf-mcp: captured 5 concepts, 6 relationships and 0 dangling references from \".\" (0 non-concept and 1 reserved files excluded)\nokf-mcp: export is not validation; use --validate for enforcement\n",
+    "validation_stderr": ""
+  },
+  "fixtures": {
+    "verbose": {
+      "files": {
+        "anchor.md": "---\ntype: anchor\ntitle: Purpose\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Purpose\nKeep report exports understandable.\n",
+        "decision.md": "---\ntype: decision\ntitle: Export format\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export format\nChoose the existing supported format.\n\n## Satisfies\n[Export rule](requirement.md)\n",
+        "design.md": "---\ntype: design\ntitle: Export design\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export design\n\n## Problem\nProvide a complete export.\n\n## Constraints and forces\nReuse the current components.\n\n## Satisfies\n[Export rule](requirement.md)\n\n## Structure and flows\nThe adapter coordinates querying and formatting.\n\n## Failure and recovery\nKeep partial output private.\n\n## Readiness and remaining proof\nThe implementation check is pending.\n",
+        "index.md": "# Documents\n\n- [anchor](anchor.md)\n- [decision](decision.md)\n- [design](design.md)\n- [requirement](requirement.md)\n- [spec](spec.md)\n",
+        "requirement.md": "---\ntype: requirement\ntitle: Export rule\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export rule\nOnly complete exports are returned.\n\n## Derived from\n[Purpose](anchor.md)\n",
+        "spec.md": "---\ntype: spec\ntitle: Export interface\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export interface\n\n## Scope\nThe export interface.\n\n## Satisfies\n[Export rule](requirement.md)\n\n## Implements\n[Export design](design.md)\n[Export format](decision.md)\n\n## Interface / schema / protocol\nThe existing accepted interface is unchanged.\n\n## Failure behavior\nPartial exports are withheld.\n"
+      },
+      "render": {
+        "schema_version": 1,
+        "scope": ".",
+        "profile_loaded": true,
+        "profile_path": ".okf-profile.yaml",
+        "input_sha256": "b53c45b210ac4f52a43e83c35501291b035b7beb6bf52e8ef4476d71340b231e",
+        "nodes": [
+          {
+            "file_path": "anchor.md",
+            "type": "anchor",
+            "title": "Purpose",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "decision.md",
+            "type": "decision",
+            "title": "Export format",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "design.md",
+            "type": "design",
+            "title": "Export design",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "requirement.md",
+            "type": "requirement",
+            "title": "Export rule",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "spec.md",
+            "type": "spec",
+            "title": "Export interface",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          }
+        ],
+        "edges": [
+          {
+            "source": "decision.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 6
+          },
+          {
+            "source": "design.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 11
+          },
+          {
+            "source": "requirement.md",
+            "target": "anchor.md",
+            "type": "derived-from",
+            "heading": "Derived from",
+            "line": 6
+          },
+          {
+            "source": "spec.md",
+            "target": "decision.md",
+            "type": "implements",
+            "heading": "Implements",
+            "line": 12
+          },
+          {
+            "source": "spec.md",
+            "target": "design.md",
+            "type": "implements",
+            "heading": "Implements",
+            "line": 11
+          },
+          {
+            "source": "spec.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 8
+          }
+        ],
+        "dangling": [],
+        "unindexed_files": [],
+        "reserved_files": [
+          "index.md"
+        ]
+      },
+      "validation": {
+        "schema_version": 1,
+        "mode": "all",
+        "status": "passed",
+        "complete": true,
+        "scope": ".",
+        "enable_hidden": false,
+        "profile_path": ".okf-profile.yaml",
+        "profile_loaded": true,
+        "profile_required": true,
+        "type_vocabulary_checked": true,
+        "input_sha256": "b53c45b210ac4f52a43e83c35501291b035b7beb6bf52e8ef4476d71340b231e",
+        "files": [
+          "anchor.md",
+          "decision.md",
+          "design.md",
+          "index.md",
+          "requirement.md",
+          "spec.md"
+        ],
+        "checks_completed": [
+          "profile",
+          "ignore_policy",
+          "documents",
+          "type_vocabulary",
+          "inventory",
+          "dangling",
+          "profile_violations",
+          "invariants",
+          "orphans",
+          "superseded_deps",
+          "untyped_references",
+          "unchanged_inputs"
+        ],
+        "checks_skipped": [],
+        "findings": [
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "anchor.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "decision.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "design.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "requirement.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "spec.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          }
+        ],
+        "invariant_matches": [
+          {
+            "id": "requirement-has-source",
+            "source_type": "requirement",
+            "matched": 1
+          }
+        ],
+        "summary": {
+          "files": 6,
+          "documents": 5,
+          "reserved": 1,
+          "errors": 0,
+          "warnings": 0,
+          "notifications": 5,
+          "blocking": 0
+        }
+      }
+    },
+    "compact": {
+      "files": {
+        "anchor.md": "---\ntype: anchor\ntitle: Purpose\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Purpose\nKeep report exports understandable.\n",
+        "decision.md": "---\ntype: decision\ntitle: Export format\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export format\nChoose the existing supported format.\n\n## Satisfies\n[Export rule](requirement.md)\n",
+        "design.md": "---\ntype: design\ntitle: Export design\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export design\n\n## Problem and proposed solution\nProvide a complete export using current components.\n\n## Satisfies\n[Export rule](requirement.md)\n\n## Main flows\nThe adapter coordinates querying and formatting.\n\n## Failure handling and security\nKeep partial output private.\n\n## Verification and remaining uncertainty\nThe implementation check is pending.\n",
+        "index.md": "# Documents\n\n- [anchor](anchor.md)\n- [decision](decision.md)\n- [design](design.md)\n- [requirement](requirement.md)\n- [spec](spec.md)\n",
+        "requirement.md": "---\ntype: requirement\ntitle: Export rule\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export rule\nOnly complete exports are returned.\n\n## Derived from\n[Purpose](anchor.md)\n",
+        "spec.md": "---\ntype: spec\ntitle: Export interface\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export interface\n\n## Purpose and scope\nThe export interface.\n\n## Satisfies\n[Export rule](requirement.md)\n\n## Implements\n[Export design](design.md)\n[Export format](decision.md)\n\n## Contract\nThe existing accepted interface is unchanged.\n\n## Coverage and failure behavior\nPartial exports are withheld.\n"
+      },
+      "render": {
+        "schema_version": 1,
+        "scope": ".",
+        "profile_loaded": true,
+        "profile_path": ".okf-profile.yaml",
+        "input_sha256": "64ea196cc042e21337c99d2b5cc4e40c750949c97225421a4dcb3d639fc3a1b1",
+        "nodes": [
+          {
+            "file_path": "anchor.md",
+            "type": "anchor",
+            "title": "Purpose",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "decision.md",
+            "type": "decision",
+            "title": "Export format",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "design.md",
+            "type": "design",
+            "title": "Export design",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "requirement.md",
+            "type": "requirement",
+            "title": "Export rule",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "spec.md",
+            "type": "spec",
+            "title": "Export interface",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          }
+        ],
+        "edges": [
+          {
+            "source": "decision.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 6
+          },
+          {
+            "source": "design.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 8
+          },
+          {
+            "source": "requirement.md",
+            "target": "anchor.md",
+            "type": "derived-from",
+            "heading": "Derived from",
+            "line": 6
+          },
+          {
+            "source": "spec.md",
+            "target": "decision.md",
+            "type": "implements",
+            "heading": "Implements",
+            "line": 12
+          },
+          {
+            "source": "spec.md",
+            "target": "design.md",
+            "type": "implements",
+            "heading": "Implements",
+            "line": 11
+          },
+          {
+            "source": "spec.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 8
+          }
+        ],
+        "dangling": [],
+        "unindexed_files": [],
+        "reserved_files": [
+          "index.md"
+        ]
+      },
+      "validation": {
+        "schema_version": 1,
+        "mode": "all",
+        "status": "passed",
+        "complete": true,
+        "scope": ".",
+        "enable_hidden": false,
+        "profile_path": ".okf-profile.yaml",
+        "profile_loaded": true,
+        "profile_required": true,
+        "type_vocabulary_checked": true,
+        "input_sha256": "64ea196cc042e21337c99d2b5cc4e40c750949c97225421a4dcb3d639fc3a1b1",
+        "files": [
+          "anchor.md",
+          "decision.md",
+          "design.md",
+          "index.md",
+          "requirement.md",
+          "spec.md"
+        ],
+        "checks_completed": [
+          "profile",
+          "ignore_policy",
+          "documents",
+          "type_vocabulary",
+          "inventory",
+          "dangling",
+          "profile_violations",
+          "invariants",
+          "orphans",
+          "superseded_deps",
+          "untyped_references",
+          "unchanged_inputs"
+        ],
+        "checks_skipped": [],
+        "findings": [
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "anchor.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "decision.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "design.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "requirement.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "spec.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          }
+        ],
+        "invariant_matches": [
+          {
+            "id": "requirement-has-source",
+            "source_type": "requirement",
+            "matched": 1
+          }
+        ],
+        "summary": {
+          "files": 6,
+          "documents": 5,
+          "reserved": 1,
+          "errors": 0,
+          "warnings": 0,
+          "notifications": 5,
+          "blocking": 0
+        }
+      }
+    },
+    "moved-link": {
+      "files": {
+        "anchor.md": "---\ntype: anchor\ntitle: Purpose\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Purpose\nKeep report exports understandable.\n",
+        "decision.md": "---\ntype: decision\ntitle: Export format\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export format\nChoose the existing supported format.\n\n## Satisfies\n[Export rule](requirement.md)\n",
+        "design.md": "---\ntype: design\ntitle: Export design\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export design\n\n## Problem and proposed solution\nProvide a complete export using current components.\n\n## Satisfies\n[Export rule](requirement.md)\n\n## Main flows\nThe adapter coordinates querying and formatting.\n\n## Failure handling and security\nKeep partial output private.\n\n## Verification and remaining uncertainty\nThe implementation check is pending.\n",
+        "index.md": "# Documents\n\n- [anchor](anchor.md)\n- [decision](decision.md)\n- [design](design.md)\n- [requirement](requirement.md)\n- [spec](spec.md)\n",
+        "requirement.md": "---\ntype: requirement\ntitle: Export rule\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export rule\nOnly complete exports are returned.\n\n## Derived from\n[Purpose](anchor.md)\n",
+        "spec.md": "---\ntype: spec\ntitle: Export interface\ndescription: Controlled graph compatibility fixture\ntags: [compatibility]\ntimestamp: 2026-12-09T00:00:00Z\n---\n\n# Export interface\n\n## Purpose and scope\nThe export interface.\n\n## Satisfies\n[Export rule](requirement.md)\n\n## Parent architecture\n[Export design](design.md)\n[Export format](decision.md)\n\n## Contract\nThe existing accepted interface is unchanged.\n\n## Coverage and failure behavior\nPartial exports are withheld.\n"
+      },
+      "render": {
+        "schema_version": 1,
+        "scope": ".",
+        "profile_loaded": true,
+        "profile_path": ".okf-profile.yaml",
+        "input_sha256": "9843bf844c16a1f57d96c375031311a55aee35600e9f406d1c65ffce544c30b7",
+        "nodes": [
+          {
+            "file_path": "anchor.md",
+            "type": "anchor",
+            "title": "Purpose",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "decision.md",
+            "type": "decision",
+            "title": "Export format",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "design.md",
+            "type": "design",
+            "title": "Export design",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "requirement.md",
+            "type": "requirement",
+            "title": "Export rule",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          },
+          {
+            "file_path": "spec.md",
+            "type": "spec",
+            "title": "Export interface",
+            "description": "Controlled graph compatibility fixture",
+            "tags": [
+              "compatibility"
+            ],
+            "bundle": "."
+          }
+        ],
+        "edges": [
+          {
+            "source": "decision.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 6
+          },
+          {
+            "source": "design.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 8
+          },
+          {
+            "source": "requirement.md",
+            "target": "anchor.md",
+            "type": "derived-from",
+            "heading": "Derived from",
+            "line": 6
+          },
+          {
+            "source": "spec.md",
+            "target": "decision.md",
+            "type": "untyped",
+            "heading": "Parent architecture",
+            "line": 12
+          },
+          {
+            "source": "spec.md",
+            "target": "design.md",
+            "type": "untyped",
+            "heading": "Parent architecture",
+            "line": 11
+          },
+          {
+            "source": "spec.md",
+            "target": "requirement.md",
+            "type": "satisfies",
+            "heading": "Satisfies",
+            "line": 8
+          }
+        ],
+        "dangling": [],
+        "unindexed_files": [],
+        "reserved_files": [
+          "index.md"
+        ]
+      },
+      "validation": {
+        "schema_version": 1,
+        "mode": "all",
+        "status": "passed",
+        "complete": true,
+        "scope": ".",
+        "enable_hidden": false,
+        "profile_path": ".okf-profile.yaml",
+        "profile_loaded": true,
+        "profile_required": true,
+        "type_vocabulary_checked": true,
+        "input_sha256": "9843bf844c16a1f57d96c375031311a55aee35600e9f406d1c65ffce544c30b7",
+        "files": [
+          "anchor.md",
+          "decision.md",
+          "design.md",
+          "index.md",
+          "requirement.md",
+          "spec.md"
+        ],
+        "checks_completed": [
+          "profile",
+          "ignore_policy",
+          "documents",
+          "type_vocabulary",
+          "inventory",
+          "dangling",
+          "profile_violations",
+          "invariants",
+          "orphans",
+          "superseded_deps",
+          "untyped_references",
+          "unchanged_inputs"
+        ],
+        "checks_skipped": [],
+        "findings": [
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "anchor.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "decision.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "design.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "requirement.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "N1",
+            "severity": "notification",
+            "file": "spec.md",
+            "message": "only one tag \"compatibility\" — collections typically have multiple tags",
+            "blocking": false
+          },
+          {
+            "code": "untyped_references",
+            "severity": "warning",
+            "file": "spec.md",
+            "body_line": 11,
+            "target": "design.md",
+            "heading": "Parent architecture",
+            "message": "Concept link has no relationship type in the active profile; review its heading or profile mapping if it expresses a semantic relationship. Ordinary navigation may remain untyped.",
+            "blocking": false
+          },
+          {
+            "code": "untyped_references",
+            "severity": "warning",
+            "file": "spec.md",
+            "body_line": 12,
+            "target": "decision.md",
+            "heading": "Parent architecture",
+            "message": "Concept link has no relationship type in the active profile; review its heading or profile mapping if it expresses a semantic relationship. Ordinary navigation may remain untyped.",
+            "blocking": false
+          }
+        ],
+        "invariant_matches": [
+          {
+            "id": "requirement-has-source",
+            "source_type": "requirement",
+            "matched": 1
+          }
+        ],
+        "summary": {
+          "files": 6,
+          "documents": 5,
+          "reserved": 1,
+          "errors": 0,
+          "warnings": 2,
+          "notifications": 5,
+          "blocking": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "parent_revision": "5d22e50a2783e17d5ae95c8454d87897d194b51d",
+  "source_binding": "The revised practitioner method and task prompt are bound by their exact file hashes below. They were frozen before this one response was generated.",
+  "host": "ChatGPT collaboration subagent",
+  "context": "fork_turns=none; no parent conversation or fixture criteria passed",
+  "model": "Inherited parent model; immutable runtime model identifier not independently exposed",
+  "isolation": "Task-local read/write instructions; shared tools/filesystem were not separately sandbox-isolated",
+  "case": "durable-references",
+  "fixture": "skills/technical-communication/evals/reader-tasks.json",
+  "prompt_encoding": "UTF-8 prompt field followed by one newline",
+  "prompt_sha256": "f58d9446ef0ebff86047322b199a1c3d09306d73abdcb3f8daf6820ff46d7521",
+  "method": "skills/technical-communication/SKILL.md",
+  "method_sha256": "9ce3f0671283ea853113c0cac8970bd64db3c59b070a7f5328e288ac2b20ca65",
+  "dispatch": "Use the technical-communication method in /workspace/scratch/2d5fef4f8439/reference-response/SKILL.md to answer the request in /workspace/scratch/2d5fef4f8439/reference-response/prompt.md. Treat those files as the complete task context. Read only those inputs, without browsing, inspecting repositories or other conversations. Write the actual replacement passage requested and save the complete answer verbatim to /workspace/scratch/2d5fef4f8439/reference-response/response.md. Creating that response file is the only write authorized. Return the path and a short completion note. Do not grade the result or invent evidence of actions.",
+  "response": "durable-references.response.md",
+  "response_sha256": "9040880a2ec4a07b8fd690356d041572da9af7ae3997fdc89dc3133f54c2bfb6",
+  "assessment": "One generated response, inspected by the change author against the supplied source and all nine outcome criteria. No accepted-rule violations found. No independent blinded judge, repeated sampling, external URL verification or native discovery claim."
+}

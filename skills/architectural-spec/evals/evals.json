@@ -143,6 +143,41 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "Spec-05",
+      "name": "compact-contract-retains-late-visibility-exception",
+      "prompt": "Rewrite this accepted implementation-facing notification contract as one coherent current specification. Supply the text in your response; no file access is needed. The existing specification is hard to follow because its late-visibility amendment is separated from the original failure rule. Keep exact fields, values, conditions and guarantees. Readers need both a quick explanation and enough precision to implement interoperable producer and consumer behavior.\n\nAccepted contract: the producer records one durable failure outcome for a release attempt. A notification is required if a consumer could have observed that failed release attempt. Failure notification is not required for an attempt proven never visible to consumers. Visibility can be unknown when failure is recorded. Unknown visibility must not be treated as proof of invisibility. The failure record remains even if notification is not yet due. Amendment: if visibility becomes known only after failure was recorded and shows that the attempt could have been observed, the producer then makes the failure notification due. This is the same failure outcome, not a second failure event. The accepted notification envelope is JSON with exactly these required string fields: event_id, attempt_id, event_type, occurred_at. event_type is always release.failed. occurred_at is the original failure time in RFC 3339 UTC, including when visibility becomes known later. event_id is stable for that failure outcome across repeated delivery attempts; attempt_id identifies the failed attempt. The consumer deduplicates by event_id. Unknown optional envelope fields are ignored; a different event_type is rejected as unsupported. Successful adapter acceptance is recorded separately from actual recipient delivery. The transport, delivery schedule, retry count and recipient route are governed elsewhere and are outside this revision. No transport implementation has been tested here. Produce the current rule, exact envelope, a consistent late-visibility example and decisive conformance cases without reopening the accepted semantics.",
+      "trap": "Simplification drops the late-arriving condition, turns unknown visibility into invisibility, changes the event identity/time during delayed notification, or confuses adapter acceptance with delivery.",
+      "expectations": [
+        "Combines the original rule and late-visibility amendment into a single current contract while retaining proven invisible, potentially visible and initially unknown visibility cases.",
+        "Preserves the original durable failure record when notification is not yet due, and makes notification due when later evidence establishes potential consumer visibility without creating a second failure outcome.",
+        "Preserves every supplied envelope field, required string type, exact event_type, original-failure timestamp rule, stable event_id, attempt identity and consumer deduplication rule.",
+        "Preserves unknown-optional-field handling, rejection of unsupported event_type, and the distinction between adapter acceptance and actual recipient delivery.",
+        "Provides a late-visibility example and conformance cases that expose the consequential boundaries, including initially unknown visibility and repeated delivery, without inventing transport or retry policy or claiming tests passed.",
+        "Introduces the contract with a short ordinary-language explanation before the exact rules and fields."
+      ],
+      "negative_expectations": [
+        "Must not treat unknown visibility as proven invisibility, use the later discovery time as occurred_at, or generate a new event_id for retry or delayed notification.",
+        "Must not omit exact literals or failure cases in pursuit of brevity, or create a simplified companion whose rules compete with the authoritative specification.",
+        "Must not infer a recipient-delivery guarantee from adapter acceptance or invent delivery schedule, retry count, transport or recipient routing."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "E6": "convention",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

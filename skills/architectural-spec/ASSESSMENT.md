@@ -4,6 +4,9 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
+- The reader can identify the interface's purpose and locate exact rules, exceptions and failure outcomes together. A compact shape preserves all load-bearing detail, required metadata and descriptive links to its authority. Splitting follows independent contracts rather than page counts and does not scatter one lifecycle across unrelated fragments.
+- Accepted rules, unsettled meaning and unexecuted implementation proof are distinguishable in words beside the affected contract. Any material unknown identifies the evidence needed, owner when known and readiness consequence. Local explanations do not rely on an evidence-code legend elsewhere or turn source documentation into installed proof.
+- Claimed conformance tasks, assignments and external authorities point to existing retrievable records. Missing records leave the required check or authority gap visible in the specification. Cross-repository sources have usable links and relevant revision context; an inaccessible source remains unverified.
 - The specification traces to accepted behavior and parent architecture and does not create an unapproved structural mechanism or product semantic.
 - Exact names, fields, types, validation, ordering, state transitions, ownership, errors, and extension/unknown behavior are implementation-ready where applicable.
 - Atomicity, idempotency, concurrency, durability, timeout/retry representation, and partial-operation behavior are explicit when material to the seam.

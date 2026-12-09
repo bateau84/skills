@@ -20,6 +20,12 @@ Write the accepted choice once in the existing document that owns it. Incorporat
 
 For a set of documents, group links on the existing starting page by the questions readers ask. “What happens when publishing fails?” can point to the failure rule, the recovery procedure and the notification contract, each with a distinct link label. Keep the exact destination and stable anchors. Split a topic when different readers need independent answers or make repeated searches through unrelated material. Use links back to the rule that owns the answer.
 
+## Make references usable after the session
+
+Refer to records that exist and give readers a descriptive link to the actual document, section, plan item or issue. For another repository, include a usable URL with enough repository and path context to identify the source. Pin a revision when the claim depends on that version. Check that the destination contains the cited material, not merely that its file exists. If access prevents verification, retain the supplied pointer and the support actually available, state that limitation, and do not claim a fresh source check.
+
+If a task, decision or source has not been recorded, preserve the needed meaning in the current authorized document. For example, write “Cancellation still needs a platform check before this design is ready. No task or owner has been assigned.” Do not invent a task number, guessed link or owner assignment. Reuse an existing record when one is available, and replace conversational shorthand with its durable destination. An unresolved dependency must remain understandable without the session transcript. A link checker cannot establish that an external source, section anchor or plain-text task identifier exists or supports the claim unless it actually checks that target.
+
 ## Check the result
 
 Compare the authoritative text before and after, one case at a time. Preserve the actor, trigger, obligation, timing, ordering, exceptions and exact values wherever they affect the outcome. Check the reverse direction for new promises. Keep a trace to any material moved elsewhere. Reopen a decision only when the source leaves a consequential question unanswered.

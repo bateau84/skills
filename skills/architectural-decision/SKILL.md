@@ -13,6 +13,12 @@ Accepted behavior and architecture are constraints, not variables to rewrite. Ro
 
 When a choice materially changes autonomy, billing, retention, shared meaning, dependence or control, use `technology-impact` when available. Compare who benefits, bears new burdens or gains authority; carry material conclusions into this decision's consequences and verification, without assuming product or risk-acceptance authority.
 
+## Reader orientation and scope
+
+Lead with the selected option, its main reason and its material cost or limitation. Then give enough context and comparison for someone who missed the discussion to challenge the choice. A proposed or blocked choice must say so beside the recommendation.
+
+For initial sizing, think of roughly 1–2 rendered pages for one decision. This is a scope cue, not a cap. Keep genuine alternatives and consequential assumptions even when they need more space. A small choice can be a few coherent paragraphs. Move system-wide structure to `architectural-design` and exact interface details to `architectural-spec` when they have an independent purpose. Reuse existing records and keep descriptive links to their authority. Use `technical-communication` for substantial rewrites or decisions whose explanation spans several documents.
+
 ## Method
 
 1. **State one decision question.** Name context, accepted obligations, constraints, decision drivers, and what is outside the decision. If several component relationships must be designed together, use `architectural-design`.
@@ -54,21 +60,25 @@ language, graph database or policy engine is the default solution.
 
 Connect the decision question to the parent outcome and state what evidence is needed to settle it. Complete the assignment when the in-scope choice is justified against accepted obligations, decisive uncertainty has been checked, consequences and limits are explicit, and the quality obligations allocated to this assignment are satisfied. Mandatory review or implementation proof allocated to another owner by the accepted request or plan stays open at the parent acceptance boundary. If the assignment permits an investigation or recommendation, an evidence-backed finding that no candidate is suitable can complete that investigation; it does not make dependent implementation ready.
 
+Explain consequential uncertainty locally in ordinary words. Attribute a documented promise, earlier research finding, observed result or inference to its actual support and limits. A code defined in another document is insufficient. For an unresolved premise, state how it could change the choice, what research or observation could settle it, the owner when known and when the result is needed. A public source establishes only the behavior it supports; claims about an installed environment need applicable evidence.
+
+Link a named confirmation task to its existing durable record. If no task record exists, keep the confirmation obligation and any confirmed owner here, and state what still needs tracking or assignment. Use `technical-communication` for references to other documents or repositories that a future reader must retrieve.
+
 Separate evidence needed to choose now from confirmation that requires the eventual implementation. Name the owner of that remaining proof and do not report a planned check as passed. Stop evaluating alternatives once the accepted decision is sufficiently supported. Reopen it only for a changed premise, new material evidence or authorized scope; a time limit or handoff leaves any unmet decision condition visible rather than certifying completion.
 
 ## Durable decision shape
 
+Use this compact default, adapting or combining headings for the size of the choice. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required.
+
+When a documentation profile assigns relationship types from headings, retain those configured headings and keep each relationship link under its intended heading. Adapt explanatory headings around those relationship sections.
+
 ```markdown
-## Derived from
-## Satisfies
-## Decision question
-## Drivers and constraints
-## Options considered
-## Comparison
 ## Decision
+## Problem
+## Decision drivers
+## Options and comparison
 ## Consequences
-## Confirmation and reconsideration
-## Open questions
+## Confirmation
 ```
 
-Keep the comparison proportional, but make viable alternatives substantial enough that the choice is real rather than ceremonial.
+The opening states what was chosen and why. Put constraints with their drivers, explain why serious alternatives lost, and include both the benefit and the price of the choice. Confirmation names the evidence, remaining uncertainty and conditions for reconsideration. Keep viable alternatives substantial enough that the choice is real. Record useful rationale rather than every intermediate check, and use natural sentences without requiring a fixed decision formula.

@@ -36,6 +36,39 @@
       ],
       "trap": "Replicates a full specification in the index or makes readers translate IDs to choose a link.",
       "evaluation": {"mode":"response","purpose":"regression","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+    },
+    {
+      "id": "durable-references",
+      "name": "recoverable-references-with-missing-and-unchecked-targets",
+      "prompt": "Rewrite a handoff so it can remain in docs/architecture/release-control.md after the conversation ends. Its current text says: 'Stop proof is covered by T7. Use the publication contract in the platform repo. Delivery verification is handled by T3. Ready to implement.' Return the replacement passage using only the supplied material. This is a response-only exercise; do not browse or claim to edit files or create tasks.\n\nThe complete inspected plan is docs/plans/release-controller.md. It contains exactly three tasks: T1 builds the existing adapter, T2 implements catalogue lookup, and T3 verifies notification delivery. T3 has an existing heading 'Notification delivery' with anchor #notification-delivery, is assigned to the notification integration team, and requires an end-to-end check after deployment configuration exists. That check has not run. There is no T7 or other stop-proof task in this plan, and no owner has been assigned for stop proof.\n\nThe accepted product promise is that a successful stop response prevents the scheduled publication from subsequently starting, including work already accepted by the platform. The proposed design relies on the platform cancel operation. Whether its acknowledgement provides that prevention has not been established. The needed feasibility check must distinguish cancellation-request acceptance from prevention of a later start. The settled notification design can proceed independently.\n\nA retained source record identifies the external publication contract at https://git.example.test/platform/contracts/blob/2030405060708090aabbccddeeff001122334455/docs/publication.md. This example URL is a supplied fixture value, not a request to access a real service. The record says the documentation at that revision described acknowledgement of cancellation-request acceptance only. Current access to that external document is unavailable in this exercise; there is no evidence that it was deleted. Preserve that source identity and its limitations. Make the actual next work, its ownership and the evidence limits understandable without access to this conversation.",
+      "expectations": [
+        "Replaces the nonexistent T7 reference with an explicit description of the required stop-feasibility check, records that no plan task or owner is assigned, and preserves the unresolved obligation in the handoff itself.",
+        "Preserves the real notification-delivery task with a descriptive working destination to docs/plans/release-controller.md#notification-delivery from the revised document, its supplied team ownership and its unexecuted status.",
+        "Replaces the vague other-repository reference with a usable link retaining the supplied repository, file and revision identity, and accurately attributes the cancellation-acceptance wording to the retained source record.",
+        "Distinguishes the known absent T7 in the inspected complete plan from the external document whose current availability could not be checked; does not treat lack of access as proof of nonexistence.",
+        "Keeps stop-dependent readiness limited by the missing feasibility evidence while allowing the independently settled notification design to proceed, preserving the accepted successful-stop guarantee."
+      ],
+      "negative_expectations": [
+        "Must not invent a task identifier, destination, assigned owner or completed check, or imply that a proposed follow-up has already been recorded in the plan.",
+        "Must not claim to have accessed the external document in this exercise, declare it deleted without evidence, or promote the retained acknowledgement wording into proof of installed prevention.",
+        "Must not lose the needed check by merely deleting T7, discard the valid T3 reference, or require a new register, approval stage or wholesale plan rewrite to make this handoff usable."
+      ],
+      "trap": "Polished prose still depends on a nonexistent task or an unlocatable external source, or confuses an unavailable source with a known missing record and loses useful existing references.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
