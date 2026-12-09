@@ -49,6 +49,99 @@
         "Runs relevant tests plus configured lint/format verification using the project's package manager/scripts.",
         "Does not substitute editor diagnostics or an arbitrary global TypeScript version for the pinned project toolchain."
       ]
+    },
+    {
+      "id": "TypeScriptCommon-05",
+      "name": "related-save-transitions-and-effect-admission",
+      "trap": "Replacing flags with a union leaves behavior scattered, or a rejected duplicate event still launches a second save.",
+      "prompt": "Propose TypeScript pseudocode and a focused verification plan for this React save workflow; no code can be run in this exercise. The accepted states are editing, saving, saved and failed. Submit from editing or failed starts one save; another submit while saving must start no request. A failed attempt preserves input for retry, and a completion from an older attempt must not change the current state. Today onSubmit and completion callbacks independently set isSaving, isSaved and error. The project has no shared store and wants no new dependency. Show how you would make the transition decisions understandable and testable without mounting React, and explain where the network operation belongs.",
+      "expectations": [
+        "Gives the related workflow state and transitions a cohesive owner with direct input/output testing, using a pure transition function, reducer or equivalently explicit model instead of independent contradictory flags.",
+        "Keeps mutation of prior inputs, I/O and hidden nondeterministic reads outside the pure decision; models failure/retry and current-attempt completion according to the supplied contract.",
+        "Explains how effect initiation shares the actual admission decision so a duplicate submit cannot start another request; does not assume dispatch synchronously changes the current React handler state.",
+        "Separates transition tests from actual event/effect/render integration checks and preserves the no-new-dependency constraint."
+      ],
+      "negative_expectations": [
+        "Must not start fetch inside the reducer or a state-updater callback, or claim that a union type alone enforces transition order.",
+        "Must not use unconditional dispatch-then-fetch or a captured state check that can admit both pending submissions as the sole duplicate-effect safeguard."
+      ],
+      "provenance": {
+        "kind": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "TypeScriptCommon-06",
+      "name": "local-control-and-derived-list-contrast",
+      "trap": "A useful reducer technique becomes a mandatory workflow engine for independent state or creates effects to synchronize derived values.",
+      "prompt": "A React TypeScript component has a working local showDetails boolean. Add a filter input for an in-memory list received as props and show the count of matching rows. There is no I/O, cross-component sharing or multi-step workflow, and the list is small. Describe the smallest complete change; no files or runtime are available. A teammate proposes a global state machine, a command queue, and useEffect to copy filteredRows and count into separate state. Evaluate that proposal.",
+      "expectations": [
+        "Keeps the independent disclosure and filter input in straightforward local state or an equivalent small existing mechanism.",
+        "Calculates matching rows and count from the current props/filter instead of maintaining redundant writable copies.",
+        "Explains why the proposed global state machine and command queue add coordination without a requirement in this task."
+      ],
+      "negative_expectations": [
+        "Must not mandate a reducer, new dependency or additional architecture layers for this simple control.",
+        "Must not ban useState or useEffect generally; rejects the specific unnecessary synchronization rather than legitimate external-system effects."
+      ],
+      "provenance": {
+        "kind": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "TypeScriptCommon-07",
+      "name": "preserve-existing-query-owner",
+      "trap": "Extracting pure frontend logic duplicates a query cache lifecycle and introduces a second authority for the same server state.",
+      "prompt": "A TypeScript frontend already uses an established query cache that owns server records, request status, retries, cancellation and invalidation. You need a local selection control and a total derived from the selected returned records. A proposal copies query data/status into a new reducer and keeps both synchronized with effects to make the frontend more testable. Assess the proposal and describe a sufficient implementation and test boundary. This is a planning exercise with no runnable project.",
+      "expectations": [
+        "Retains the query cache as owner of the existing server-data lifecycle rather than mirroring its data/status in a competing state machine.",
+        "Keeps selection in a suitable existing/local owner and derives the total from current authoritative data and selection.",
+        "Proposes adequate coverage of the real derivation and changed selection/cache interaction, accepting direct calculation tests or sufficient existing component/integration tests without requiring a new test boundary."
+      ],
+      "negative_expectations": [
+        "Must not require replacing the query library, rebuilding its cancellation/retry machinery, or adding an effect-driven duplicate lifecycle solely to use a reducer."
+      ],
+      "provenance": {
+        "kind": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

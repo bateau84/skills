@@ -4,7 +4,7 @@ description: "Baseline TypeScript engineering practice for strict projects: use 
 license: MIT
 metadata:
   author: Bateau
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 > **House skill.** This is the TypeScript language baseline that complements software-engineering. It does not replace typescript-type-safety, typescript-async, typescript-testing, javascript-runtime, browser-runtime, or framework-specific skills.
@@ -63,6 +63,36 @@ TypeScript makes it easy to create wrappers, interfaces, factories, and re-expor
 - Remove superseded type aliases and APIs after callers are migrated rather than maintaining parallel models.
 
 Generated types are owned by their generator. Change the source schema/generator instead of editing generated output.
+
+## Give related frontend transitions one owner
+
+When several events coordinate the same workflow, preserve its accepted states,
+allowed transitions, and invariants in an identifiable owner. A discriminated
+union describes valid shapes; it does not by itself prevent event handlers from
+applying the wrong transition. Prefer a pure transition function or reducer when
+interdependent updates, ordering, or recovery have become difficult to reason
+about. Keep a simple toggle or independent field in ordinary local state.
+
+- Keep decisions deterministic: compute the next state from current state and a
+  typed event, without mutating inputs, performing I/O, or reading hidden mutable
+  state. Supply IDs, time, and external results as inputs when needed.
+- Derive values such as filtered items or action availability from authoritative
+  state instead of synchronizing redundant copies through effects.
+- Render from that state and route meaningful events through its owner. Keep
+  network, storage, timers, and DOM effects outside the pure transition, with
+  explicit triggering, lifetime, cleanup, and obsolete-result handling. A rejected
+  event must not start its associated effect merely because a handler ran.
+- Reuse the existing component, store, or framework lifecycle owner. Extraction
+  need not create a global store, extra files, a command framework, or a new
+  dependency. Do not mirror server/cache state into a competing state machine.
+
+In React, `useState` and `useReducer` can coexist. User-triggered operations can
+stay in event handlers; Effects synchronize with external systems. Neither hook
+is prohibited, and moving code into a custom hook does not make it pure.
+
+See [Frontend state transitions](references/frontend-state.md) for a bounded
+example and the effect boundary. Use typescript-async for consequential async
+ownership and typescript-testing to distinguish transition proof from UI wiring.
 
 ## Error values and unknown inputs
 

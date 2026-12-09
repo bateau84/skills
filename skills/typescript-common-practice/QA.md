@@ -15,6 +15,14 @@ Critic checks whether the green TypeScript signal covers what everyone assumes i
 
 Block when the claimed TypeScript verification does not actually cover the shipped source/API. Do not require maximal compiler strictness beyond the accepted repository contract.
 
+For extracted frontend transitions, look for a second writer that bypasses the
+owner or an effect that still starts after its event was rejected. Replay the
+same input against retained state to expose hidden mutation or nondeterminism;
+then challenge a late completion after newer work using the real adapter. A
+correct standalone reducer cannot establish that every caller respects it. Also
+check whether extraction duplicated a framework cache's authority or burdened a
+simple control with an unnecessary application-wide protocol.
+
 ## QA depth
 
 Increase depth for library/public API changes, tsconfig/project-reference edits, generated declaration pipelines, ESM/CJS or bundler transitions, and changes that add ambient/global types.

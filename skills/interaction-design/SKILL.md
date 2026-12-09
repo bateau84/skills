@@ -2,7 +2,7 @@
 name: interaction-design
 description: "Design the behavioral contract between human and system: responses to actions, states, feedback, errors, and recovery across GUI, CLI, TUI, web, and desktop. Use for per-action interaction behavior. Not for task-level sequences (use user-flow-design), visual presentation (use visual-interface-design), information structure (use information-architecture), or accessibility standards (use accessibility-design)."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Interaction Design
@@ -15,7 +15,7 @@ Interaction design is **surface-type-agnostic**. The forms of interaction differ
 
 **Load this skill when:**
 - Any interface element responds to a user action and you need to specify what happens
-- You are designing or evaluating states for a component (all 8, not just default and success)
+- You are designing or evaluating meaningful component states beyond default and success
 - You need to specify feedback behavior: latency acknowledgment, progress signals, error messages, confirmation
 - You are designing error handling — which is not an afterthought but a primary design concern
 - You are working across CLI, TUI, web, or desktop and need consistent behavioral principles
@@ -181,16 +181,18 @@ The eight categories are a completeness check for applicable GUI/web component b
 
 ## State Machines as Design Completeness Tool
 
-A state machine is the primary tool for verifying interaction design completeness. Use it as a design tool, not an implementation tool.
+A state machine helps verify interaction design completeness. Use it as a design tool to specify accepted behavior without choosing a reducer, store, or framework. Model workflow states that change which actions are valid; hover and focus can coexist with them. A simple disclosure needs only its two states and toggle behavior, not an application-wide model.
 
 **The state machine protocol:**
-1. List every state the component or view can occupy — including error, loading, disabled, success, and any surface-specific states
-2. For each state, list what actions are available to the user in that state
-3. For each action, specify what state it transitions to and what feedback accompanies the transition
-4. Verify every state is reachable from at least one other state
-5. Verify every state has an exit path — no trapped states
-6. Verify error states have recovery paths that return the user to a sensible prior state
-7. Look for impossible states — if your spec implies two mutually exclusive states simultaneously, the design is contradictory
+1. Name the meaningful states and the information needed to decide behavior, including applicable pending and failure states
+2. Name user actions and relevant system events, such as a request completing, failing, or becoming stale
+3. For each allowed transition, specify its condition, resulting state, preserved information, and user feedback
+4. Specify rejected or ignored events where plausible: repeated activation, unavailable actions, and outdated responses must have defined behavior
+5. State invariants — conditions that must remain true across transitions, such as a selected result belonging to the current search
+6. Check reachability from the initial state, intentional terminal states, and sensible exit/recovery paths elsewhere
+7. Walk meaningful event sequences, not just individual arrows, to expose contradictory states or missing context
+
+Carry these states, events, conditions, and invariants into the implementation handoff with representative sequences to check. `design-implementation` preserves that contract using the project's mechanisms; the design model does not require a particular code structure.
 
 **Example state machine for a CLI deployment command:**
 
@@ -475,7 +477,7 @@ An AI agent performing interaction design has access to the following analytical
 - Tactile and spatial feedback evaluation (cannot assess haptics or motor precision requirements)
 
 **Standard evaluation protocol for AI agent interaction design work:**
-1. Enumerate all eight canonical states before specifying any interaction — resist the pull toward happy-path-only design
+1. Check which canonical states apply and model the meaningful workflow states — resist the pull toward happy-path-only design
 2. Walk every operation through the response time tier framework and specify the required feedback for each tier
 3. Apply the action cycle walkthrough to at least one non-happy-path scenario
 4. Enumerate error states for every operation that can fail

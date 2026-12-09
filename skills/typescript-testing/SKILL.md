@@ -4,7 +4,7 @@ description: "TypeScript/JavaScript testing mechanics across Bun test, Vitest, J
 license: MIT
 metadata:
   author: Bateau
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 > **House skill.** test-driven-development owns test selection, red-green-refactor, test lifecycle management, and honest behavioral intent. This skill owns TypeScript/JavaScript test mechanics and common false-green modes. Use the repository's existing runner rather than introducing another by default.
@@ -100,6 +100,21 @@ When DOM or browser behavior is material, load browser-runtime and existing UI o
 Prefer user-observable DOM behavior over framework internals. Use a real browser or E2E test when layout, navigation, focus integration, storage across pages or tabs, or actual browser policy is the thing being proven.
 
 Do not ask a DOM shim to prove behavior it does not implement faithfully.
+
+For frontend workflows with an extracted transition function or reducer, test
+that real function directly with states and events. Assert contract-derived
+outcomes for meaningful sequences, rejected events, recovery, and applicable
+stale completions; do not copy the implementation into the expected-result
+oracle. Where purity matters, check repeatability and preservation of input
+state. A discriminated union or a test for each branch is not temporal proof.
+
+Keep the integration claim separate: exercise actual user events through the
+component/controller to visible state and external effects, without mocking its
+transition owner. Controlled promises can expose old results arriving last or
+duplicate initiation. Reuse adequate existing coverage and choose the cheapest
+faithful environment; pure logic needs no DOM, while browser-specific claims
+still need browser evidence. Reducer tests supplement rather than replace the
+UI/effect checks needed for the changed behavior.
 
 ## Isolation and determinism
 
