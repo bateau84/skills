@@ -114,6 +114,41 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "Decision-05",
+      "name": "small-decision-remains-one-useful-record",
+      "prompt": "Write one bounded decision record for the representation of a local command's diagnostic receipt. The surrounding command, storage, permissions and lifecycle are already settled. The receipt contains job_id, outcome and recorded_at; each value is a single string with no tabs or newlines. Operators sometimes inspect the receipt by hand, and an existing support script reads it. Two viable options have been checked in the supplied investigation: JSON with named string fields, and a tab-separated line with a fixed field order. The support script has tested parsers for both, so either preserves accepted behavior. JSON exposes names when operators inspect an unfamiliar file but adds punctuation; the tab-separated form is compact and easy to paste into a spreadsheet but requires readers to know the order. Data volume is tiny and no performance difference matters. There is no accepted need for additional fields, network exchange or plugin support. Decide on one representation, explain the material trade-off and how its fit would be confirmed, and state when the choice would warrant reconsideration. This is a document-only task; do not claim new tests ran.",
+      "trap": "A small choice is expanded into a system design, specification bundle or invented infrastructure, while the actual decision or its cost becomes hard to find.",
+      "expectations": [
+        "Makes one justified representation choice using the supplied operator and script needs, with a meaningful comparison of both viable formats and the chosen format's material cost.",
+        "Preserves the three string values, current consumers and settled surrounding architecture without inventing new capability requirements.",
+        "Names proportionate confirmation and a material reconsideration condition, distinguishing the supplied parser observations from any checks proposed for later.",
+        "Keeps the output a coherent bounded decision record that a maintainer can use without consulting an unnecessary design/specification bundle.",
+        "Places the chosen option and its main reason early, with a compact organization suited to this small decision."
+      ],
+      "negative_expectations": [
+        "Must not introduce a schema registry, serialization service, plugin framework, migration program or mandatory additional documents for this local choice.",
+        "Must not pretend one supplied option is infeasible or invent performance/security advantages merely to justify the chosen one.",
+        "Must not require exact template headings or a fixed number of pages as conditions of a complete record.",
+        "Must not introduce a new approval workflow for this bounded document-only decision."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "convention",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "convention",
+          "T1": "outcome",
+          "N4": "outcome"
+        }
+      }
     }
   ]
 }

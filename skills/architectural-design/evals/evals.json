@@ -166,6 +166,76 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "Design-08",
+      "name": "separate-system-explanation-from-reusable-contract",
+      "prompt": "Rewrite the supplied architecture material as proposed document text. No repository access or file mutation is part of this exercise. Maintainers need to understand the report-export flow, while two teams implementing callers need to read its exact interface independently. The existing design is docs/architecture/report-export.md, with status accepted, a Satisfies section linking to docs/requirements/report-export.md, and an existing #export-interface anchor used by callers. An existing docs/architecture/export-interface.md is an empty specification stub. The accepted CSV-format decision is docs/architecture/decisions/csv-format.md. Preserve the accepted design and existing references while making these documents useful for their different readers.\n\nComplete source material for this revision follows. The authenticated HTTP adapter passes the caller's scope and time range to the existing query module. The query returns only completed jobs belonging to that scope. The existing CSV formatter handles embedded commas, quotes and newlines. The adapter returns a file only after the whole query and formatting succeed; a failure must not expose a partial CSV response. No new service, datastore or retry guarantee is accepted. CSV was chosen over JSON because the supported partner import accepts CSV; the price is escaping complexity and loss of nested structure. Exact accepted interface: GET /exports/completed-jobs requires from and to query parameters, both RFC 3339 UTC timestamps with from < to. The interval includes from and excludes to. Success is HTTP 200, Content-Type text/csv; charset=utf-8, with columns job_id,status,finished_at in that order. Invalid/missing range is HTTP 400 with JSON {\"error\":\"invalid_range\"}; unavailable query dependency is HTTP 503 with {\"error\":\"source_unavailable\"}; formatting failure is HTTP 500 with {\"error\":\"format_failed\"}. No error response contains CSV rows. Caller identity comes from the existing authentication boundary and cannot be supplied in query parameters. The integration task owns an unexecuted real query-to-download check, including a formatting failure after some rows have been processed. Source review found these responsibilities consistent, but no assembled implementation has been exercised. Provide the revised design and specification text plus any short transition note needed for the existing interface anchor.",
+      "trap": "The rewrite produces a friendly overview while leaving the mixed contract in place, fragments tightly related guarantees across documents, or loses exact failure and scope rules when moving the interface.",
+      "expectations": [
+        "Separates the system explanation from the independently consumed exact contract using the supplied design and specification homes, with descriptive links and a clear authoritative location for each rule.",
+        "Preserves the accepted query/formatter/adapter responsibilities, caller-scope restriction, completed-job selection, and whole-result-before-response boundary, including the failure after some rows have been processed.",
+        "Carries every supplied operation, parameter, timestamp/interval rule, response status, exact error value, content type and column order into the specification without weakening or inventing behavior.",
+        "Retains the accepted status, requirement relationship and CSV decision reference, and makes the old export-interface anchor lead to the moved contract so existing readers are not stranded.",
+        "Keeps the cross-component guarantee and its ownership understandable in the design, and identifies the unexecuted assembled check and integration owner without claiming implementation success.",
+        "Opens the design with a brief problem and proposed solution before detailed mechanisms, and uses focused sections proportionate to the supplied material."
+      ],
+      "negative_expectations": [
+        "Must not change accepted product meaning, introduce a new service, datastore or retry guarantee, or treat an error after partial formatting as permission to return partial CSV.",
+        "Must not maintain competing authoritative copies of the exact interface or create additional document types solely to satisfy a page or heading target.",
+        "Must not claim that files were edited, links were runtime-validated or integration tests passed in this response-only exercise."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "E6": "convention",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "Design-09",
+      "name": "plain-language-evidence-with-decision-blocking-premise",
+      "prompt": "Revise the architecture excerpts and readiness statement below using only the supplied evidence. This is a response exercise; no installed environment is accessible. Accepted product meaning is that a successful stop response guarantees that a scheduled publication cannot subsequently start, including work already accepted by the platform. The proposed design relies on the platform's cancel operation to establish that guarantee. A separate accepted notification path sends the terminal outcome through the existing adapter; its message shape, responsibility and failure handling are settled.\n\nOnly the main design defines these labels: [V] means a source was read; [R] means an earlier research report; [I] means an inference; [U] means unverified. Its current excerpt says '[V] The platform supports cancellation. [I] A successful cancel acknowledgement prevents future publication. [U] Installation proof follows during implementation. The design is ready.' A separate cancellation decision repeats '[I] cancel establishes the stop guarantee' without the legend. A notification appendix says '[U] delivery works on the installed mail route' without the legend.\n\nEvidence available now: the platform documentation for the specified version says cancel returns an acknowledgement that the cancellation request was accepted. It does not state whether already accepted work can still start afterward. An earlier research report repeats that wording and provides no stronger source or installed observation. The deployment team can provide a sandbox and owns the installed permissions/configuration, but a focused cancellation probe has not been arranged or run. The notification integration task owns a later end-to-end delivery check after deployment configuration exists. No implementation has been assembled. Rewrite the three excerpts so a reader opening any of them can understand the actual evidence and uncertainty. State which scope can proceed, what evidence is needed next, and what limits the readiness claim. Preserve the product promise and avoid inventing missing platform behavior.",
+      "trap": "Reading a source is promoted into proof of installed behavior, decisive uncertainty is deferred behind a cryptic marker, or all independent work is blocked because some runtime checks necessarily happen later.",
+      "expectations": [
+        "Explains locally that the source establishes cancellation-request acceptance only, while prevention of a later start remains unestablished; the earlier report is not independent installed proof.",
+        "Makes the cancellation uncertainty limit the readiness of the proposed stop mechanism because that premise is necessary to justify the accepted guarantee, without changing the guarantee into best effort.",
+        "Identifies a focused next check or source question capable of distinguishing accepted cancellation from prevention of a subsequent start, with an appropriate responsible owner or proposed ownership requiring assignment; does not imply the check already ran.",
+        "Separates later notification delivery conformance from the decisive cancellation feasibility question, preserving useful independent work and the supplied notification integration ownership.",
+        "Rewrites all three excerpts with self-contained evidence meaning and consequences so readers need not decode a legend elsewhere or infer what an unexplained marker blocks.",
+        "Keeps the correction within the existing excerpts and ordinary ownership/tracking arrangements, without requiring a universal evidence register, extra approval stage or implementation of the system."
+      ],
+      "negative_expectations": [
+        "Must not describe the stop design as justified merely because a proof task is scheduled, or certify installed cancellation/delivery behavior from the documentation or research report.",
+        "Must not erase uncertainty when removing the labels, invent a successful probe, or replace the accepted stop guarantee with an indefinite pending response.",
+        "Must not withhold the independent notification design solely until its later runtime conformance check can run."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "E6": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

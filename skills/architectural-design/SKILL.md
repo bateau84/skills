@@ -19,6 +19,12 @@ For substantial designs, explain the proposed system in plain language before di
 
 An additional review concern earns redesign only when it threatens an accepted guarantee or exposes a credible material failure under the actual operating conditions. Record unsupported stronger guarantees as advisory rather than reopening settled choices; do not ignore actual safety, data-loss, or incorrect-outcome risks.
 
+## Scope and reading depth
+
+Keep a design focused on one coherent system or capability. For initial sizing, think of roughly 3–10 rendered pages for its structural explanation. This is a scope cue, not a limit or acceptance score. The reader should first understand the proposed solution, then follow its main flows, guarantees and failure paths without searching through field definitions or review history.
+
+Extract an exact interface into `architectural-spec` when implementers need to consult it independently. Give a separable technical choice its own `architectural-decision` when its alternatives and consequences need a lasting home. Keep cross-component guarantees, responsibilities and enough flow context in the design to explain how the parts fit. Link to each extracted answer descriptively and maintain existing identifiers, inbound links and indexes. Split by a coherent reader question or contract, not a page quota, and keep a small cohesive design together.
+
 ## Improve existing architecture documents
 
 When modifying or relying on an existing architecture document whose explanation obscures why a decision was made or what the system will actually do, rewrite the **relevant sections in place**. Start from the accepted goal and current decision, make the reasoning and example understandable, and simplify unnecessary prose rather than layering a new overview on top. Preserve interfaces, invariants, failure guarantees, deployment limits, recorded trade-offs, and references unless an authorized design change explicitly replaces them.
@@ -45,7 +51,7 @@ An opaque description of a load-bearing decision needs clarification before depe
 7. **Make guarantees executable.** For each load-bearing invariant record: guarantee, precondition, responsible component/boundary, enforcement mechanism, and falsification/verification point. State persistent-state ownership and lifecycle transitions explicitly.
 8. **Check coverage, inverse paths, and composition.** Cover the meaningful inputs/states and operations, not only the happy path. Reason about reverse/paired operations where material: write/read, encode/decode, acquire/release, publish/reconcile, dispatch/cancel, create/delete. Check that individually sound components still satisfy the invariant when assembled.
 9. **Model trust when needed.** For credentials, authorization, untrusted input, persistence of sensitive state, external tools/plugins/MCPs, network/process/privilege boundaries, name the assets crossing the boundary, realistic threats, enforcement point, and required evidence. Trace data, control, authority and evidence flows across each boundary, including which channels are model-visible and where an effect-start fence prevents unauthorized action.
-10. **Define downstream proof.** Identify the real integration, recovery, compatibility, or security evidence required to prove the design. Record load-bearing verification requirements in the design or project's tracking system. For a claimed improvement in ease of change, identify a representative change and what would show that the new boundaries failed to reduce caller knowledge or repeated policy. Preserve relevant behavior during preparation and state which changed premise warrants reconsideration. Raise open questions for missing semantics instead of inventing product meaning. For applicable QS obligations, connect each scenario to its architectural satisfier and decisive proof (or a documented gap) through the design's existing obligation-mapping and verification surfaces, for example `Satisfies` and `Verification and composition` in the suggested template. Equivalent document structures are valid; do not require particular headings, create another QS contract, or add an extra document.
+10. **Define downstream proof.** Identify the real integration, recovery, compatibility, or security evidence required to prove the design. Record load-bearing verification requirements in the design or project's tracking system. For a claimed improvement in ease of change, identify a representative change and what would show that the new boundaries failed to reduce caller knowledge or repeated policy. Preserve relevant behavior during preparation and state which changed premise warrants reconsideration. Raise open questions for missing semantics instead of inventing product meaning. For applicable Quality Scenario obligations, connect each scenario to its architectural satisfier and decisive proof (or a documented gap) through the design's existing obligation-mapping and verification surfaces, such as a required `Satisfies` section and the relevant verification paragraph. Equivalent document structures are valid; do not create another scenario contract or add an extra document solely for this mapping.
 
 Prefer deep modules and small public seams. Exact fields, methods, messages, and schemas belong in `architectural-spec`.
 
@@ -65,6 +71,14 @@ named question the simpler method cannot adequately answer. Use
 `semantic-validation` to challenge the guarantee; do not import new product
 policy from that challenge. Post-effect detection does not establish prevention.
 
+## Explain evidence and remaining uncertainty
+
+Describe material evidence in words beside the claim it supports. Say what a source documents, what an earlier report found, what was observed, and what remains an inference. Link the supporting source or result and retain its relevant version, environment and limits. Reading a public API contract does not prove installed permissions or behavior. Earlier research can be reused when its scope and applicability support the present claim, with its provenance clear.
+
+For each consequential unknown, explain which choice or guarantee depends on it, the smallest check that could settle it, who owns that check when known, and when the answer is needed. Resolve answerable premises through source research or inspection during design. If actual behavior determines feasibility, obtain the relevant observation before claiming the dependent design is ready. Implementation or deployment conformance can remain future work when the choice is already justified.
+
+For example, write “The API documents cancellation, but whether an accepted operation can still finish afterward is unknown on the installed version. The no-further-effects guarantee depends on an isolated cancellation check before this design can be accepted.” A letter such as `[U]` or a legend in another document cannot convey that consequence. Keep the limitation visible wherever a reader would otherwise rely on the guarantee, and link to its existing evidence or follow-up record.
+
 ## Definition of Done for the design work
 
 State the bounded outcome this design enables and its contribution to the parent goal. The design assignment is done when its accepted scope has a justified realization, load-bearing obligations have coherent owners and enforcement, material interfaces and failure paths fit together, and the applicable artifact-quality conditions are met. Downstream work must be able to proceed without inventing a reserved product or structural decision. Complete any feasibility check needed to justify the choice now; merely scheduling it does not resolve a blocking uncertainty.
@@ -75,24 +89,19 @@ Finish when the acceptance criteria and quality obligations allocated to the des
 
 ## Durable design shape
 
-A substantial Architecture Design should normally make these perspectives explicit; omit one only when genuinely irrelevant and make that obvious:
+Use this compact default to present the result. Adapt headings to the system and combine related material where that improves understanding. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required. Use descriptive links to accepted requirements, source decisions and exact contracts.
 
 ```markdown
-## Derived from
-## Satisfies
-## Problem
-## Constraints and forces
+## Problem and proposed solution
+## Constraints
+## System structure and responsibilities
+## Main flows
 ## Invariants and guarantees
-## Options considered
-## Decision
-## Structure and flows
-## Input / operation coverage
-## Failure and recovery
-## Security / trust boundaries
-## Verification and composition
-## Readiness and remaining proof
-## Consequences
-## Open questions
+## Alternatives and trade-offs
+## Failure handling and security
+## Verification and remaining uncertainty
 ```
 
-The headings are reasoning prompts, not ceremony. Keep sections proportional to the decision.
+Put input/state coverage beside the relevant flow, and keep a guarantee's preconditions, owner, enforcement and falsification together. Use a table or diagram when it makes those relationships easier to follow. Include material consequences and accepted exclusions with the choice they qualify. The final section distinguishes checked feasibility, blocked decisions and future implementation proof, including owners and dependencies.
+
+The method defines the work to consider, not a heading for every check performed. Record the conclusions, material reasoning and evidence needed to implement or challenge the design. Keep history in its existing home. A compact structure must still cover applicable failure, security, composition and readiness obligations.

@@ -4,6 +4,8 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
+- A reader can explain the proposed solution, follow its main flows and locate the guarantees without decoding private notation or searching unrelated contracts. Splitting creates independently useful answers while preserving cross-component reasoning, stable references and required metadata or requirement relationships. Page ranges and heading choices are guidance, not acceptance gates.
+- Material uncertainty is understandable beside the affected claim, with source or observation limits, the consequence, a decisive check, its owner when known and when it is needed. Reading a source or citing earlier research is not presented as installed proof. Blocking feasibility is resolved before dependent readiness is claimed; later conformance work does not keep an otherwise justified design open.
 - Accepted obligations map to explicit components/boundaries without inventing product behavior; unresolved semantics remain unresolved.
 - New machinery earns its total cost against a named obligation, demonstrated material risk, or concrete maintenance burden, and an adequate existing/simpler seam was not ignored.
 - Genuine alternatives were developed before selection and compared on the same material forces; rejected options are not ceremonial strawmen.

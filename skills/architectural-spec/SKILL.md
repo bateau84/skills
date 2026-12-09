@@ -15,6 +15,8 @@ A specification realizes architecture; it does not create new architecture or pr
 
 Before detailed fields, interfaces or state tables, briefly explain in ordinary language what the two sides must agree on, why, and one representative example of a successful or failed exchange. Keep exact technical names and unambiguous rules in the specification itself. The example must agree with those rules and does not create an additional guarantee. If you cannot explain the contract without assuming new product meaning, return that choice to its owner instead of adding speculative cases.
 
+Scope a specification to one coherent interface or protocol. For initial sizing, think of roughly 1–3 rendered pages for a small contract. This is a cue to inspect scope, not a limit on fields, cases or precision. Keep related operations together when implementers need them to understand the same lifecycle. Split only independently usable contracts, with descriptive links that preserve shared invariants and existing references. Link back to the design for structural rationale rather than repeating its alternatives here.
+
 ## Improve existing specifications
 
 If an existing specification needed for the current change is hard to interpret, rewrite its relevant explanation and organization so a reader can understand what the interface guarantees. Keep exact names, types, ordering, version/compatibility rules, failure outcomes, and testable conditions. Do not trade precision for readability or silently modify an accepted contract. If two meanings remain possible, identify the decision owner and block only the dependent part; don't rebuild unrelated specifications just for style.
@@ -57,26 +59,24 @@ examples. Keep open policy choices visible rather than encoding them as defaults
 
 Name the bounded interface outcome and the parent capability it enables. The specification is ready when its accepted scope passes the two-implementer test, applicable artifact-quality conditions hold, and its invariants, lifecycle, failures and compatibility rules have decisive conformance checks. No unresolved decision may be hidden inside the scope claimed ready. Identify the implementation or integration work that owns checks which cannot run until both sides exist.
 
+Keep accepted normative rules separate from evidence about implementations. “The server must reject an expired token” can be a settled contract while its runtime test remains unexecuted. Explain any consequential unknown beside the affected rule in words, with the evidence needed, owner when known, and readiness consequence. A letter or a legend elsewhere cannot show whether meaning is unsettled or implementation proof is pending. Carry source or earlier research limits accurately; do not present documented external behavior as observed installed behavior. Keep independent, settled contract sections usable while a dependent question remains open.
+
 Finish the specification assignment once its allocated readiness, acceptance and quality conditions are met. Mandatory review or conformance proof allocated elsewhere by the accepted request or plan remains open at its parent acceptance boundary; local completion neither satisfies nor waives it. A specified conformance test is a future obligation, not an observed pass; a ready specification does not prove interoperating implementations or product acceptance. Report any dependent gap precisely. New accepted scope or evidence of a material ambiguity can reopen the affected contract; hypothetical extensions and optional refinements do not keep it open indefinitely.
 
 ## Durable specification shape
 
-Use the sections that apply:
+Use this compact default for the contract, adapting or combining headings where useful. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required. Link to the accepted behavior and architecture it implements.
 
 ```markdown
-## Derived from
-## Satisfies
-## Implements
-## Scope
-## Structural constraints
-## Interface / schema / protocol
-## Invariants and lifecycle
-## Failure behavior
-## Compatibility and evolution
-## Security surface
-## Verification
-## Readiness and remaining proof
-## Open questions
+## Purpose and scope
+## Constraints
+## Contract
+## Coverage and failure behavior
+## Compatibility
+## Security
+## Conformance verification
 ```
 
-Examples are non-normative unless explicitly stated otherwise.
+Put exact operations, schemas, invariants, ownership, ordering and lifecycle rules in the contract. Keep exceptions beside the rule they limit. Use coverage tables and valid/invalid examples when they clarify outcomes. Include compatibility and security sections when applicable. Conformance verification distinguishes checks of the specification from future implementation tests and names any dependent open question.
+
+The structure supports exactness without requiring a separate heading for every method step. Examples are non-normative unless explicitly stated otherwise; they must agree with the contract.

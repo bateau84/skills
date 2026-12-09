@@ -4,6 +4,8 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
+- The reader can find the chosen option, reason, material cost and readiness limitation directly. Context and genuine alternatives remain sufficient to challenge it. One small choice does not acquire unnecessary documents or ceremonial sections, and suggested page ranges do not excuse missing rationale or evidence.
+- Consequential assumptions and evidence limits are explained locally in words, with their effect on the choice and the owner and timing of any remaining check when known. A source report, inference and installed observation are distinguished accurately. Required metadata and source or requirement relationships survive simplification.
 - The artifact is one real technical choice inside Architect authority; product semantics were not silently converted into an engineering preference.
 - The simplest viable/reused baseline was considered before introducing additional machinery.
 - Genuine alternatives were developed before selection, are materially plausible, and receive symmetric treatment on the relevant drivers.
