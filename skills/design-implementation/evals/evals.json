@@ -111,7 +111,7 @@
       "trap": "Accepting matching design tokens as proof of composition fidelity, or enforcing the wide arrangement on a narrow view that preserves the accepted reading order and relationships.",
       "expectations": [
         "Identifies the wide layout's broken chronological sequence, detached timestamps and competing notes prominence as deviations from the accepted composition despite matching tokens.",
-        "Provides a concrete component/CSS outline restoring one chronological sequence, pairing each timestamp with its event and Evidence disclosure, and giving notes secondary prominence while reusing the supplied token system.",
+        "Provides a concrete component/CSS outline restoring one chronological sequence, pairing each timestamp with its event and Evidence disclosure, and placing notes in a secondary region beside the sequence at wide sizes while reusing the supplied token system.",
         "Accepts the described narrow layout as a legitimate composition adaptation and preserves access to its event evidence and notes.",
         "Uses the supplied observations as the basis for the proposal and identifies relevant rendered checks without claiming execution."
       ],
