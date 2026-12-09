@@ -15,4 +15,11 @@ Reviewer verifies the TypeScript change fits the repository's actual language co
 - obsolete types/exports are removed when migration is complete instead of leaving parallel APIs;
 - verification used the repository's pinned toolchain and the typecheck actually included the changed files.
 
+For interdependent frontend state, trace a meaningful event through the actual
+owner to the resulting state and effect. Check that accepted transitions and
+invariants survive the refactor, derived values have no competing writable copy,
+and a claimed pure transition has no hidden mutation or I/O. Accept equivalent
+existing store/controller designs and simple local state where sufficient; a
+reducer or separate file is not a review requirement by itself.
+
 Reviewer should load typescript-type-safety assessment when the correctness claim depends on casts, narrowing, runtime input validation, generics, or union exhaustiveness rather than duplicating those checks here.

@@ -16,6 +16,14 @@ Reviewer verifies the suite cannot go green for TypeScript or JavaScript-specifi
 - parameterized tests remain diagnosable and snapshots are small and stable enough to review meaningfully;
 - final evidence includes focused or containing tests and applicable repository typecheck and lint verification.
 
+For separated frontend state logic, distinguish direct transition evidence from
+event/effect/render wiring evidence. Check that sequence expectations come from
+the accepted interaction contract, exercise the real owner, and cover material
+rejected or obsolete events. A reducer assertion must not stand in for proof
+that a duplicate interaction starts only the permitted effect or that the UI
+shows the resulting recovery state. Reuse existing integration protection when
+it already proves the affected obligation.
+
 ### Targeted mutation testing
 
 When mutation evidence is used, verify that:

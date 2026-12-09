@@ -4,7 +4,7 @@ description: Implement accessible, state-complete UI from a design specification
 license: MIT
 metadata:
   author: Bateau
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Design Implementation
@@ -33,6 +33,12 @@ Consider each reachable state; implement the ones meaningful to the component ra
 
 Do not rely on color alone. Use native controls where possible. Preserve user input and focus appropriately through async transitions.
 
+## Preserve the behavioral contract in code
+
+Trace accepted states, events, transition conditions, rejected actions, and invariants into an identifiable implementation owner. When several controls change together or asynchronous results can invalidate later actions, a pure transition function or reducer can keep those decisions coherent. Use the project's existing mechanism when it already provides this boundary.
+
+Keep decisions separate from rendering and effect execution. Handlers or existing adapters perform requests, navigation, and focus changes, then feed relevant results back into the model. Derive labels and action availability from authoritative state instead of synchronizing redundant flags. Keep independent toggles and inputs local; preserve state already owned by a router, form, query cache, or established store rather than creating a competing owner. Use `typescript-common-practice` for concrete TypeScript transition patterns.
+
 ## Responsive behavior
 
 - Test at narrow widths, zoom, long content, and alternate input modes.
@@ -59,6 +65,8 @@ Use specific action labels and self-contained link text. Errors should state wha
 ## Verify the implemented experience
 
 Exercise the real interaction path, keyboard navigation, focus transitions, error/recovery states, and relevant responsive conditions. Use available browser, terminal, or desktop tools; record actual observations and unverified limits. Compare the result with the design, not just a screenshot. Use `design-validation` for a fuller experience check.
+
+Where transitions were modeled, check representative event sequences and invariants, including rejected actions and recovery. Checks of pure decisions do not establish that rendered controls, effects, and focus are correctly wired; verify those boundaries through the actual interaction as well.
 
 When the handoff includes a chosen composition, compare the built view or transcript with its representative example using the same content. Check what someone sees first, what stays grouped, and where supporting evidence is available. Matching the tokens can still turn a chronological report into a wall of equally prominent cards. Preserve the specified relationships while adapting the details to the surface and available space.
 

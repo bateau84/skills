@@ -30,6 +30,13 @@ Do not change the project's runner just to obtain a mutation score. A manual sam
 
 Block when test evidence is materially false or cannot fail for the regression it claims to guard. Do not demand browser E2E for pure logic that a faster lower-level test proves completely.
 
+For a green reducer suite, challenge the integration independently: disconnect
+an event handler, start an effect despite a rejected transition, or deliver an
+older completion after the current one. Check whether the relevant existing
+tests detect the wrong visible outcome or extra effect. Keep these probes
+bounded to actual risks and use the isolation/restoration procedure above; a
+pure core and a comprehensive branch table can share a blind spot at the adapter.
+
 ## QA depth
 
 Increase depth for async code, singleton/module state, global API mocking, fake timers, browser storage, navigation or focus, flaky suites, public type APIs, and security-sensitive parsing or validation.

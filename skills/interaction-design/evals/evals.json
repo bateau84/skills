@@ -128,6 +128,41 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "IxD-06",
+      "name": "search-selection-with-out-of-order-results",
+      "prompt": "Design the behavior of a web search-and-select panel for choosing an existing project. Accepted contract: editing the query clears matches and selection and invalidates earlier requests; submitting a nonempty query starts a search with immediate pending feedback. Searches for different queries may overlap; only the latest request for the current query may update matches or errors. Selecting a displayed match enables Choose; Choose is unavailable while loading or without a selection from the current results. A failed current search preserves the query and permits deliberate retry. Repeating Search for the same query while that request is pending must not start another request. Give engineers a concise per-action contract and representative event sequences they can implement and check. No framework or state library has been chosen, and no browser or runtime is available.",
+      "trap": "A catalogue of visible states appears complete while rejected events and stale completions can break the relationship between the query, results and selection.",
+      "expectations": [
+        "Specifies meaningful search and selection states plus user and system events, including edits, submission, results, failure, selection and Choose; concurrent focus or hover does not replace the workflow state.",
+        "Defines the accepted transitions and ignored or rejected events: edits invalidate prior work, only the latest current response updates results or errors, and repeating the same pending search starts no additional request.",
+        "Preserves the invariant that Choose uses a selection from the current results and is unavailable while loading; gives concrete sequences covering an old completion after a newer search and retry after a current failure.",
+        "Provides a framework-neutral handoff and treats its proposed sequences as checks to run, not observed runtime results."
+      ],
+      "negative_expectations": [
+        "Only lists generic visible states or claims that all states are covered without specifying transitions, conditions and invalid-event behavior.",
+        "Allows an outdated response to change current matches or errors, or permits Choose to use a selection invalidated by a query edit.",
+        "Requires a particular reducer, framework or state library to satisfy the design contract."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

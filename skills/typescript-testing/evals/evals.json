@@ -46,6 +46,72 @@
         "Resets or constructs required state within each test, or provides an explicit reversible setup boundary.",
         "Checks that each test passes independently and cleanup restores singleton or global state."
       ]
+    },
+    {
+      "id": "TypeScriptTesting-05",
+      "name": "green-reducer-does-not-prove-save-wiring",
+      "trap": "Pure transition tests pass while an unconditional effect in the handler still performs a rejected duplicate operation.",
+      "prompt": "Review this proposed verification for a React TypeScript save control. The accepted contract permits only one pending save; duplicates while saving must make no request. The real reducer ignores a duplicate saveRequested and ignores stale completions. The handler is `function onSave() { dispatch({ type: \"saveRequested\", attempt: nextAttempt() }); void api.save(payload); }`. All reducer unit tests pass, and the author calls the control verified. No code can be run here. Explain the evidence gap and describe the smallest test(s) and correction boundary that can establish the actual contract.",
+      "expectations": [
+        "Identifies that the unconditional handler launches an API call even when the reducer rejects the transition.",
+        "Proposes exercising the real handler/component and real transition owner with an externally controlled API boundary, holding the first request pending and invoking another submit before completion.",
+        "Asserts the permitted external effect count and the visible pending/recovery result as applicable, rather than only dispatch calls or private helper invocation.",
+        "Retains useful reducer tests and corrects effect admission at the actual owner; does not treat a synchronous read of state after dispatch as proof of admission."
+      ],
+      "negative_expectations": [
+        "Must not mock the reducer or handler to return the expected result and call that proof of the duplicate-request contract.",
+        "Must not claim these tests executed, or require real-browser E2E when the project component/adapter environment can faithfully prove the selected contract."
+      ],
+      "provenance": {
+        "kind": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "TypeScriptTesting-06",
+      "name": "pure-transition-sequence-with-bounded-evidence",
+      "trap": "A branch table or browser-only suite obscures a temporal regression in a pure state transition.",
+      "prompt": "Design tests for a pure TypeScript transition(state, event) function. Its contract: ready accepts start(attempt); pending rejects another start; failure for the active attempt enters failed; failed accepts retry with a new attempt; only the active attempt may complete; obsolete completion leaves current state unchanged. Inputs must not be mutated. Existing integration tests already cover the unchanged UI wiring and effects. You are changing only the stale-completion guard. No repository or runtime is available, so return test inputs and expected observations, not execution claims.",
+      "expectations": [
+        "Uses the real transition function at a direct unit boundary and includes the sequence first attempt, failure, retry, old completion, current completion with contract-derived expected states.",
+        "Includes a rejected duplicate start and a nearby permitted completion so the guard cannot pass merely by ignoring every event.",
+        "Checks input preservation and repeatability where relevant without copying the implementation as the oracle.",
+        "Reuses the stated adequate integration evidence while keeping the claim bounded to the changed pure logic."
+      ],
+      "negative_expectations": [
+        "Must not require a browser, new runner, or complete new UI suite for this pure guard when existing integration protection remains applicable.",
+        "Must not report execution or passing results from the supplied planning-only inputs."
+      ],
+      "provenance": {
+        "kind": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

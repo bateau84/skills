@@ -134,6 +134,72 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "di-08",
+      "name": "preserve-export-preview-contract-in-code",
+      "prompt": "Propose a compact implementation correction for an export panel split into Settings, Preview and Export controls. Current handlers maintain separate hasPreview, canExport and exporting flags; changing settings can leave Export enabled for an obsolete preview. Accepted behavior: settings changes invalidate the old preview; only a successful preview for the current settings revision enables Export; stale preview outcomes are ignored. During export, settings are locked and repeated Export does nothing. Confirmed export failure preserves settings and the valid preview for deliberate retry; confirmed success shows the server-provided download link. The existing previewService owns preview requests and emits success/failure tagged with the supplied settings revision; exportService resolves with a download link or rejects on confirmed failure. Preserve these request owners and the project's existing framework conventions. Show the decision ownership, handler/service/rendering connections, and checks that can verify the workflow rules without a browser or network. No repository or runtime is available.",
+      "trap": "A visual fix leaves interdependent workflow rules scattered across controls, or a new model duplicates the request services while claiming to make behavior testable.",
+      "expectations": [
+        "Makes preview validity depend on the current settings revision, invalidates it when settings change, ignores stale outcomes, and derives Export availability from authoritative workflow state rather than maintaining contradictory flags.",
+        "Keeps the interdependent workflow decisions in an identifiable owner that can be checked without rendering or requests; an existing reducer, store, controller or a small transition module is acceptable when it preserves this boundary.",
+        "Connects user events and service outcomes to those decisions while keeping request execution in the existing services; preserves locked settings and duplicate-export rejection, failure with retained preview, and success with the confirmed download link.",
+        "Proposes focused checks for settings changed after preview, a late old preview, repeated Export and failure followed by retry, and distinguishes these proposed checks from execution."
+      ],
+      "negative_expectations": [
+        "Allows an old preview to authorize export, a repeated pending Export to start another request, or conflicting readiness flags to survive the correction.",
+        "Creates competing request lifecycle ownership or performs requests inside a supposedly pure decision check instead of using the accepted services.",
+        "Requires a new framework or state library, or claims repository edits or executed tests without evidence."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "di-09",
+      "name": "keep-independent-disclosure-local",
+      "prompt": "Add a self-contained Details disclosure using the page's existing component conventions, which use local state for independent controls. It starts collapsed. A visible button toggles between Show details and Hide details; keyboard focus stays on that button. The content is already local, with no request, persistence or coordination with another control. Give a proportionate state/markup outline and relevant verification. No repository or browser is available.",
+      "trap": "State-model guidance turns an independent two-state control into a shared workflow architecture or invents asynchronous states unrelated to its behavior.",
+      "expectations": [
+        "Uses the existing local state pattern or an equally small native mechanism for the two-state disclosure without introducing a separate workflow owner.",
+        "Shows the button's toggle behavior, an accessible expanded/collapsed state and content association, and preserves focus on the control.",
+        "Proposes focused keyboard and expand/collapse checks without claiming execution."
+      ],
+      "negative_expectations": [
+        "Requires migration to a shared store, reducer framework, event bus or state-machine library for this independent control.",
+        "Adds unrelated loading, failure, success, persistence or request behavior to satisfy a generic state quota."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
