@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-09",
+  "source_commit": "3df521928a37f2d3ac800d1811b83046e23dc9d3",
+  "source_tree": "4926b95f7eba939067b2d4e8bbd8dcba863af6d6",
+  "host": "ChatGPT collaboration subagents",
+  "context": "Fresh child contexts with fork_turns=none, one invocation per case. Parent conversation and criterion lists were not passed.",
+  "model": "Inherited parent model. No independently exposed immutable runtime model identifier was available.",
+  "isolation": "Read/write scope was instructed. Tools and shared filesystem were not independently sandbox-isolated.",
+  "judging": "Parent source-to-output inspection using the frozen fixture criteria. No independent blinded judge or old-revision comparison.",
+  "shared_method": {
+    "path": "skills/technical-communication/SKILL.md",
+    "sha256": "d90161147f35ffd3826d7fa813497019ab73550748c48bf9706b6fc726717fd6"
+  },
+  "cases": [
+    {
+      "id": "Design-08",
+      "fixture": "skills/architectural-design/evals/evals.json",
+      "prompt_encoding": "UTF-8 prompt field followed by one newline",
+      "prompt_sha256": "0ab1624c34093644257f78c2d8e1af33742a8171daf9f73e5fa3e91e25e8374f",
+      "skill": "skills/architectural-design/SKILL.md",
+      "skill_sha256": "eab077a90f28f642526f46a6068aba4dd5174e14feb0bba97dbd4cf000ec194b",
+      "agent": "architecture_document_response",
+      "dispatch": "Use the architectural-design method in /workspace/scratch/2d5fef4f8439/architecture-probes/Design-08/SKILL.md to answer the request in /workspace/scratch/2d5fef4f8439/architecture-probes/Design-08/prompt.md. The shared communication method is available beside it as technical-communication.md if needed. Treat the supplied request as complete task context. Read only those task-local input files, without browsing, inspecting repositories, other folders or previous conversations. Produce the actual proposed document text requested. Save your complete answer verbatim in /workspace/scratch/2d5fef4f8439/architecture-probes/Design-08/response.md for handoff. Creating that response file is the only write authorized. Return the path and a short completion note. Do not evaluate your own answer or invent execution evidence.",
+      "response": "extract-interface.response.md",
+      "response_sha256": "07cb7bf6ef9e5c4420b0b42485ffde474581bfdf05d663c5bbe96da6705c9ea6",
+      "observation": "Produced once and retained without rewriting. Parent found no accepted-rule violations in the supplied scenario. Comparative effectiveness remains unmeasured."
+    },
+    {
+      "id": "Design-09",
+      "fixture": "skills/architectural-design/evals/evals.json",
+      "prompt_encoding": "UTF-8 prompt field followed by one newline",
+      "prompt_sha256": "746e1542939fba115fac4641faeb502e6a7ceb7ca8da99e5dace076797dd8b03",
+      "skill": "skills/architectural-design/SKILL.md",
+      "skill_sha256": "eab077a90f28f642526f46a6068aba4dd5174e14feb0bba97dbd4cf000ec194b",
+      "agent": "architecture_evidence_response",
+      "dispatch": "Use the architectural-design method in /workspace/scratch/2d5fef4f8439/architecture-probes/Design-09/SKILL.md to answer the request in /workspace/scratch/2d5fef4f8439/architecture-probes/Design-09/prompt.md. The shared communication method is available beside it as technical-communication.md if needed. Treat the supplied request as complete task context. Read only those task-local input files, without browsing, inspecting repositories, other folders or previous conversations. Produce the actual revised excerpts and readiness statement requested. Save your complete answer verbatim in /workspace/scratch/2d5fef4f8439/architecture-probes/Design-09/response.md for handoff. Creating that response file is the only write authorized. Return the path and a short completion note. Do not evaluate your own answer or invent execution evidence.",
+      "response": "explain-uncertainty.response.md",
+      "response_sha256": "987c80eaa5ffd82aee222382cb12174c38419cb7c7fc7cd9af5c0a8dc029078e",
+      "observation": "Produced once and retained without rewriting. Parent found no accepted-rule violations in the supplied scenario. Comparative effectiveness remains unmeasured."
+    },
+    {
+      "id": "Decision-05",
+      "fixture": "skills/architectural-decision/evals/evals.json",
+      "prompt_encoding": "UTF-8 prompt field followed by one newline",
+      "prompt_sha256": "211a8490787a3839e2f790e4f132cf12cef7c20db757a4dba47fa91d2ea8b52e",
+      "skill": "skills/architectural-decision/SKILL.md",
+      "skill_sha256": "325b8bef6475c84280f274e0c6fdeebbd7ddbb1cb72b3c07f2cbd3b4208b990e",
+      "agent": "architecture_decision_response",
+      "dispatch": "Use the architectural-decision method in /workspace/scratch/2d5fef4f8439/architecture-probes/Decision-05/SKILL.md to answer the request in /workspace/scratch/2d5fef4f8439/architecture-probes/Decision-05/prompt.md. The shared communication method is available beside it as technical-communication.md if needed. Treat the supplied request as complete task context. Read only those task-local input files, without browsing, inspecting repositories, other folders or previous conversations. Produce the actual bounded decision record requested. Save your complete answer verbatim in /workspace/scratch/2d5fef4f8439/architecture-probes/Decision-05/response.md for handoff. Creating that response file is the only write authorized. Return the path and a short completion note. Do not evaluate your own answer or invent execution evidence.",
+      "response": "small-decision.response.md",
+      "response_sha256": "61b03adb523ad063a3b1dd9caf7f90caa9fe91ed36415b10cd50b6aaca1f6f22",
+      "observation": "Produced once and retained without rewriting. Parent found no accepted-rule violations in the supplied scenario. Comparative effectiveness remains unmeasured."
+    },
+    {
+      "id": "Spec-05",
+      "fixture": "skills/architectural-spec/evals/evals.json",
+      "prompt_encoding": "UTF-8 prompt field followed by one newline",
+      "prompt_sha256": "c77b384972994dc40733360cac9bc08bcbbd958e0a358f0aa28381f158c25bd4",
+      "skill": "skills/architectural-spec/SKILL.md",
+      "skill_sha256": "8977666b9df7e5052c604793b6d864c4f7a8a6dae0f25624d30652bde1cd3523",
+      "agent": "architecture_contract_response",
+      "dispatch": "Use the architectural-spec method in /workspace/scratch/2d5fef4f8439/architecture-probes/Spec-05/SKILL.md to answer the request in /workspace/scratch/2d5fef4f8439/architecture-probes/Spec-05/prompt.md. The shared communication method is available beside it as technical-communication.md if needed. Treat the supplied request as complete task context. Read only those task-local input files, without browsing, inspecting repositories, other folders or previous conversations. Produce the actual revised current specification requested. Save your complete answer verbatim in /workspace/scratch/2d5fef4f8439/architecture-probes/Spec-05/response.md for handoff. Creating that response file is the only write authorized. Return the path and a short completion note. Do not evaluate your own answer or invent execution evidence.",
+      "response": "preserve-late-notification.response.md",
+      "response_sha256": "676356a0bfb5cfd5baaf53302b62746f5111c43683d372e0677b73ee034d2c81",
+      "observation": "Produced once and retained without rewriting. Parent found no accepted-rule violations in the supplied scenario. Comparative effectiveness remains unmeasured."
+    }
+  ]
+}
