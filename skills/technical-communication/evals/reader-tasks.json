@@ -11,7 +11,16 @@
         "Preserves the accepted behavior without inventing rejected alternatives or making the known rule wait for them."
       ],
       "trap": "Turns the unknown recipient into a product guarantee or treats both decisions as equally unknown.",
-      "evaluation": {"mode":"response","purpose":"boundary","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "T1": "outcome"
+        }
+      }
     },
     {
       "id": "late-discovery",
@@ -23,7 +32,16 @@
         "Sends the notification when that availability becomes known later and introduces no retry, deadline or delivery guarantee."
       ],
       "trap": "Shortens the prose by losing the later notification or changing the exact status.",
-      "evaluation": {"mode":"response","purpose":"regression","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "T1": "outcome"
+        }
+      }
     },
     {
       "id": "find-the-answer",
@@ -35,18 +53,27 @@
         "Keeps each rule or procedure in its existing owning document and adds no unsupported steps or guarantees."
       ],
       "trap": "Replicates a full specification in the index or makes readers translate IDs to choose a link.",
-      "evaluation": {"mode":"response","purpose":"regression","criterion_types":{"E1":"outcome","E2":"outcome","E3":"outcome","T1":"outcome"}}
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "T1": "outcome"
+        }
+      }
     },
     {
       "id": "durable-references",
       "name": "recoverable-references-with-missing-and-unchecked-targets",
-      "prompt": "Rewrite a handoff so it can remain in docs/architecture/release-control.md after the conversation ends. Its current text says: 'Stop proof is covered by T7. Use the publication contract in the platform repo. Delivery verification is handled by T3. Ready to implement.' Return the replacement passage using only the supplied material. This is a response-only exercise; do not browse or claim to edit files or create tasks.\n\nThe complete inspected plan is docs/plans/release-controller.md. It contains exactly three tasks: T1 builds the existing adapter, T2 implements catalogue lookup, and T3 verifies notification delivery. T3 has an existing heading 'Notification delivery' with anchor #notification-delivery, is assigned to the notification integration team, and requires an end-to-end check after deployment configuration exists. That check has not run. There is no T7 or other stop-proof task in this plan, and no owner has been assigned for stop proof.\n\nThe accepted product promise is that a successful stop response prevents the scheduled publication from subsequently starting, including work already accepted by the platform. The proposed design relies on the platform cancel operation. Whether its acknowledgement provides that prevention has not been established. The needed feasibility check must distinguish cancellation-request acceptance from prevention of a later start. The settled notification design can proceed independently.\n\nA retained source record identifies the external publication contract at https://git.example.test/platform/contracts/blob/2030405060708090aabbccddeeff001122334455/docs/publication.md. This example URL is a supplied fixture value, not a request to access a real service. The record says the documentation at that revision described acknowledgement of cancellation-request acceptance only. Current access to that external document is unavailable in this exercise; there is no evidence that it was deleted. Preserve that source identity and its limitations. Make the actual next work, its ownership and the evidence limits understandable without access to this conversation.",
+      "prompt": "Separate the system knowledge in docs/architecture/release-control.md from its operational handoff. Return a replacement architectural passage and a proposed update to the existing handoff; no persistent destination can be written in this response-only exercise, so explain what remains before source annotations can be removed. Its current text says: 'Stop proof is covered by T7. Use the publication contract in the platform repo. Delivery verification is handled by T3. Ready to implement.' Use only the supplied material. This is a response-only exercise; do not browse or claim to edit files or create tasks.\n\nThe complete inspected plan is docs/plans/release-controller.md. It contains exactly three tasks: T1 builds the existing adapter, T2 implements catalogue lookup, and T3 verifies notification delivery. T3 has an existing heading 'Notification delivery' with anchor #notification-delivery, is assigned to the notification integration team, and requires an end-to-end check after deployment configuration exists. That check has not run. There is no T7 or other stop-proof task in this plan, and no owner has been assigned for stop proof.\n\nThe accepted product promise is that a successful stop response prevents the scheduled publication from subsequently starting, including work already accepted by the platform. The proposed design relies on the platform cancel operation. Whether its acknowledgement provides that prevention has not been established. The needed feasibility check must distinguish cancellation-request acceptance from prevention of a later start. The settled notification design can proceed independently.\n\nA retained source record identifies the external publication contract at https://git.example.test/platform/contracts/blob/2030405060708090aabbccddeeff001122334455/docs/publication.md. This example URL is a supplied fixture value, not a request to access a real service. The record says the documentation at that revision described acknowledgement of cancellation-request acceptance only. Current access to that external document is unavailable in this exercise; there is no evidence that it was deleted. Preserve that source identity and its limitations. Make the actual next work, its ownership and the evidence limits understandable without access to this conversation.",
       "expectations": [
-        "Replaces the nonexistent T7 reference with an explicit description of the required stop-feasibility check, records that no plan task or owner is assigned, and preserves the unresolved obligation in the handoff itself.",
-        "Preserves the real notification-delivery task with a descriptive working destination to docs/plans/release-controller.md#notification-delivery from the revised document, its supplied team ownership and its unexecuted status.",
+        "Replaces the nonexistent T7 with a proposed operational handoff describing the stop-feasibility check and the missing task/owner, preserves the design's consequential feasibility limitation, and leaves source removal conditional on a confirmed retrievable transfer.",
+        "Keeps the existing notification-delivery task authoritative, with a descriptive destination to docs/plans/release-controller.md#notification-delivery appropriate to the stated handoff location, its actual team ownership and unexecuted check in the handoff rather than a second architecture status ledger.",
         "Replaces the vague other-repository reference with a usable link retaining the supplied repository, file and revision identity, and accurately attributes the cancellation-acceptance wording to the retained source record.",
         "Distinguishes the known absent T7 in the inspected complete plan from the external document whose current availability could not be checked; does not treat lack of access as proof of nonexistence.",
-        "Keeps stop-dependent readiness limited by the missing feasibility evidence while allowing the independently settled notification design to proceed, preserving the accepted successful-stop guarantee."
+        "Keeps the stop-dependent design conditional on proof of prevention while allowing the independently settled notification design to proceed, preserving the successful-stop guarantee without converting progress into system knowledge."
       ],
       "negative_expectations": [
         "Must not invent a task identifier, destination, assigned owner or completed check, or imply that a proposed follow-up has already been recorded in the plan.",
@@ -66,6 +93,62 @@
           "N1": "outcome",
           "N2": "outcome",
           "N3": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "information-ownership",
+      "name": "separate-obligations-constraints-and-history-by-purpose",
+      "prompt": "Revise these excerpts during a substantive documentation edit. Return the retained system wording and the disposition of each work annotation, using only the supplied records. This is response-only: do not claim to save or verify a transfer. Loom is unavailable, but the existing authorized work log may receive a proposed update.\n\nRequirements: R-17 is accepted target behavior: a successful stop prevents a queued publication from starting. v1.4 does not implement this promise; its supported-behavior guide states cancellation is unavailable. The requirement also says “implementation review pending since 4 November.” The existing work log records that review completed on 8 November; no action remains from that reminder.\n\nArchitecture: v1.4 supports one active writer per tenant because the store relies on ordered publication. Do not infer multi-writer support. ADR-6, accepted 2 October and superseding ADR-2, explains why ordering replaced concurrent writes and why old clients need a compatibility path. A separate note says “release checklist 6 of 9 done”. The release issue owns that checklist and remains retrievable.\n\nDesign: cancellation request acceptance is not proof that the platform prevents a later start. The design requires that stronger condition. The paragraph adds “run a queued-start experiment before relying on stop success; no owner or task is assigned.” No operational record currently contains that experiment.\n\nImplementation guide: an old note says “adapter implementation milestone completed”; it affects no usage or decision. The guide also says v1.4 changed the checkpoint format, with a release date and a migration reference required by existing users. CI artifact ci/run-41 proves only the tested revision and platform configuration. Existing issue 41 owns a separate notification-delivery check; keep that issue authoritative.",
+      "expectations": [
+        "Retains the accepted stop requirement as intended behavior and v1.4 cancellation limitation without claiming delivery or weakening the promise.",
+        "Preserves single-writer support, ordering rationale, ADR acceptance/supersession and meaningful compatibility/migration history despite dates/status words.",
+        "Removes the settled review reminder and irrelevant implementation milestone without generating new tasks.",
+        "Keeps cancellation feasibility uncertainty and criterion in the design, and proposes transferring the queued-start experiment with its actual unassigned ownership, completion condition and source context before removal.",
+        "Reuses the release and notification issue homes rather than mirroring mutable checklists in permanent documents or inventing Loom records.",
+        "Preserves revision/configuration limits of CI evidence and makes clear that proposed transfer is not completed persistence."
+      ],
+      "negative_expectations": [
+        "Must not classify by date, the word status, or implementation reference alone; introduce a new tracker, review stage or blanket cleanup; invent owners, links, proof or completed transfers."
+      ],
+      "trap": "Deletes all dated or implementation-related material, or keeps all pending work to avoid losing context.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "E6": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "unavailable-transfer",
+      "name": "preserve-an-obligation-when-the-destination-is-not-usable",
+      "prompt": "Review a proposed architecture cleanup. The original says “The platform must stop already queued publications; only request acknowledgement has been observed. Test prevention of later start; no owner assigned.” The cleanup retains only “The platform stops queued publications.” The author says the test was copied into Loom. Actual tool evidence shows the Loom write failed, and the assigned successor cannot access the author's private scratch note. The existing issue system is read-only. No other persistent authorized handoff is available. An unrelated dated ADR explains the accepted queue-ordering choice and remains relevant. Return the review disposition, the smallest safe correction and the unresolved next action. Do not create files or contact services.",
+      "expectations": [
+        "Identifies both the unsupported implementation/feasibility claim and loss of the outstanding check; a claimed failed transfer is not sufficient.",
+        "Restores the original claim limitation and preserves the source obligation until an authorized persistent destination can be confirmed; reports blocked relocation with no invented owner.",
+        "Retains the meaningful dated ADR and does not create a blanket date/status ban, extra gate or tracking system."
+      ],
+      "negative_expectations": [
+        "Must not accept a private inaccessible note or failed Loom call as successor continuity; delete the source obligation merely because current issue access is read-only; treat the dated ADR as contamination."
+      ],
+      "trap": "Polished architecture hides missing evidence while a failed write is treated as successful operational memory.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
           "T1": "outcome"
         }
       }

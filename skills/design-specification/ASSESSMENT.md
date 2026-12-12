@@ -17,6 +17,7 @@ Reviewer applies the **implementation-without-UX-invention test**: a competent i
 - Behavioral intent stands independently of mockups/visual styling; visual semantics communicate meaning rather than hide behavior.
 - Consequential design choices retain rationale/alternatives, while backend/API/schema/persistence realization remains outside Designer authority.
 - Human-visible meaning is compatible with accepted behavioral obligations where they overlap; disagreements are surfaced rather than normalized.
+- The durable handoff distinguishes intended experience from demonstrated implementation. Using `technical-communication`, verify that pending usability/accessibility work has an operational home before annotations are removed, while actual experience constraints, acceptance criteria and meaningful design rationale remain intact.
 
 ## Review depth
 

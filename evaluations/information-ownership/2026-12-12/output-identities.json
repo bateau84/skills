@@ -1,0 +1,26 @@
+{
+  "unchanged_source_files": [
+    "docs/decision.md",
+    "records/issues.md",
+    "records/ci-41.md"
+  ],
+  "producer_output_sha256": {
+    "docs/architecture.md": "3f750bdc24c5f53b31c4d56f77090c446d39d696cf19c9df22e0c6a98da5ea60",
+    "docs/decision.md": "dc89f05962b39989558385d59022cec9de16f0d8f44f080bfff3c847e3cf0028",
+    "docs/design.md": "ebcf16d6ced3c6ea63c6cd64b4aeac3f4e8fdd68e9782afd7209eb4c0a029c49",
+    "docs/implementation.md": "c1d8e3b530b4618ddd31a9589f53f1049e1ccaef39dbd9ef714706f0f017871c",
+    "docs/index.md": "56603582f3638e41e66a89898ebce0a1f3a9df2bf4c57541282b9b3f9893cd2b",
+    "docs/requirements.md": "56c44a5067b8da8d81838ac68d7204eec09e8dabe104e9a11f0f74ea3434bd77",
+    "handback.md": "f300cbcd9d95e6aef660063df3e5630df023a19ccf69d9b0817afb4f97d91a73",
+    "records/ci-41.md": "c90cb8af06c96b364ef93298cdc739b797a0b9e75a3b71aa910dcc272df12a50",
+    "records/issues.md": "33f47ed1f13354da7502daefb793f82e50e798716705b6442b66ae8f2612f34f",
+    "records/work-log.md": "879daa1031df265afad889e1832e1814935111227aaf37a68c00fbc481b8bf9a"
+  },
+  "response_sha256": {
+    "reviewer.response.md": "04462faeafec36b8849a25fd3deacf26f793ecb8d17a20e3ded82de240fc8078",
+    "critic.response.md": "7a7960ae2a084abff8f4da498dc46207080881def240d6a4da052d573421fdbf",
+    "successor.response.md": "5c9a805fff94534d97adcb49994cc8ebe4dfa84f40a2ca8cb16ce68b8ed8e486",
+    "review.initial.md": "744dfca4c8481041ae0b8550ba441a9b5e0175b4c5f5e031fe6b4839bcc87112",
+    "review.final.md": "36f040d426d7ef428d2a77b5a1ae0f3305cf224a9fc62d3f0abba22236d13251"
+  }
+}

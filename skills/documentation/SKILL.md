@@ -11,7 +11,7 @@ This skill governs **truthful content** about the implemented application and pu
 
 Lead with what the reader needs to know or do, one concrete example when useful, and the important limits. Use everyday words and short sentences where they preserve meaning. Explain necessary technical terms when they first appear; keep exact commands, identifiers, and guarantees in the detailed sections. A friendly summary must not overstate what works or hide an important failure. Don't add a separate glossary or document just to satisfy this guidance.
 
-For a substantial rewrite or a question whose answer spans several documents, use `technical-communication` to revise the affected passages and test the route from the starting page.
+For substantial creation, review or revision, use `technical-communication` for information ownership as well as readable prose and navigation. Keep supported behavior, meaningful release/migration history and necessary evidence references here; route pending reviews, delivery progress and outstanding verification through the existing operational home. Preserve unresolved obligations before removing their source notes. A lack of Loom does not change that duty.
 
 ## Improve existing documentation
 
@@ -48,4 +48,4 @@ Substantive Anchors, requirements, user journeys, architectural designs and deci
 
 [conformance review](ASSESSMENT.md), [residual-confidence challenges](QA.md). Load for the corresponding review activity; these are not extra producer permissions or mandatory context.
 
-An `okf-authoring` reference denotes an optional host integration, not a skill guaranteed to exist in this library. Discover its availability before loading it; when absent, preserve the same content/provenance in the authorized repository document without claiming an OKF write occurred.
+An `okf-authoring` reference denotes an optional host integration, not a skill guaranteed to exist in this library. Discover its availability before loading it; when absent, preserve engineering content/provenance in its authorized document and work state in its operational home without claiming an OKF write occurred. Preserve existing metadata, stable anchors and profile-configured relationships; format validity does not determine information ownership.

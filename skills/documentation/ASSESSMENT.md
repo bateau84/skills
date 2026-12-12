@@ -10,6 +10,7 @@ Independently review truthful documentation of observed behavior and publication
 - System overviews remain concise while covering important components, flows, states, public boundaries and operations.
 - User-facing instructions match supported commands and behavior, with meaningful prerequisites and failure handling.
 - Conflicts between implementation and accepted intent are reported rather than hidden.
+- Use the `technical-communication` assessment for information ownership and obligation transfers. Reject cleanup that erases supported-version limitations, makes an accepted requirement appear delivered, or leaves a guide/index maintaining a second copy of work status. Meaningful release facts and migration history remain legitimate content.
 - Examples and compatibility claims were verified to the extent claimed; limitations are explicit.
 - When OKF representation is in scope, invoke the independent `okf-authoring` assessment instead of treating a valid index as proof that the content is true.
 

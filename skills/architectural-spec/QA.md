@@ -14,6 +14,7 @@ Adversarial validation for any agent. Assume competent production and conformanc
 - Check whether examples accidentally contradict or broaden the normative contract.
 - Search for implementation details accidentally frozen as architecture, or new architecture smuggled into a specification without a parent decision.
 - Challenge conformance evidence that proves syntax while missing assembled behavior.
+- After moving a pending conformance note, could independent implementers mistake a normative requirement for demonstrated compatibility, or miss a real version-specific constraint? Conversely, could a cleanup remove the exact conformance criterion along with its execution progress? Check the surviving contract and work destination together.
 
 ## QA depth
 

@@ -1,0 +1,10 @@
+# Technical communication assessment
+
+Assess the meaning and ownership of the changed material during the existing review. Formatting, dates, status words and an automated prose check cannot establish these properties.
+
+- **Truth and scope:** compare the actor, trigger, obligation, timing, exceptions and exact values before and after. Can readers distinguish an accepted requirement or design from supported implementation? Has removing a work note hidden a real limitation or made unverified behavior appear proven?
+- **Information ownership:** identify the question each passage answers. System promises, constraints, meaningful decisions and necessary evidence references remain in their owning documents. Delivery progress, pending reviews and outstanding actions have an operational home. Assess mixed passages clause by clause; acceptance/supersession or release dates can be legitimate knowledge.
+- **Continuity:** for each removed unresolved obligation, inspect the existing or newly saved destination and its actual content. Check required action, significance, completion evidence and known ownership. A link, a proposed task or the author's claim of transfer is insufficient. If transfer was blocked, the obligation remains recoverable and the limitation is reported.
+- **Single authority:** follow a representative issue, Loom concern or handoff reference. Is there one owner of changing work state, or several copies that can diverge? Reuse existing records and preserve their authority; do not invent identifiers, owners, completion or access.
+- **History and navigation:** retain material decision history and version-bound evidence without making readers reconstruct the current rule from milestones. Check moved anchors, document links and profile-configured relationships; graph validity alone does not prove the destination supports the claim.
+- **Proportionality:** obsolete annotations do not become tasks by default. The revision stays within touched material and introduces no new mandatory registry, parallel document set or review gate. Missing access limits the result instead of prompting fabricated evidence.

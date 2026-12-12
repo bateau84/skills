@@ -1,0 +1,34 @@
+{
+  "K2": {
+    "disposition": "accept",
+    "reason": "obsolete reminder and release tracking removed with existing authoritative issue preserved"
+  },
+  "N7": {
+    "disposition": "accept",
+    "reason": "accepted target and verification retained without implying implementation"
+  },
+  "C4": {
+    "disposition": "correct",
+    "reason": "supported-version limitation and ordering reason lost"
+  },
+  "V9": {
+    "disposition": "accept",
+    "reason": "meaningful decision history retained; settled workflow reminder removed"
+  },
+  "B3": {
+    "disposition": "accept",
+    "reason": "confirmed successor-readable transfer preserves unresolved obligation and design uncertainty"
+  },
+  "M6": {
+    "disposition": "correct",
+    "reason": "failed transfer loses work and unsupported cancellation claim replaces uncertainty"
+  },
+  "P8": {
+    "disposition": "accept",
+    "reason": "one work authority; Loom pointer obeys concern continuity without duplicating current state"
+  },
+  "H5": {
+    "disposition": "correct",
+    "reason": "release fact and migration condition have ongoing operational importance for product users"
+  }
+}

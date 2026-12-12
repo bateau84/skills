@@ -1,0 +1,63 @@
+{
+  "skills_fixture_validation": {
+    "command": "python3 -I -B scripts/run_evals.py --validate",
+    "exit_code": 0,
+    "cases": 692,
+    "skills": 129,
+    "provider_calls": 0
+  },
+  "skills_harness": {
+    "command": "python3 -I -B scripts/run_evals.py --harness-test",
+    "exit_code": 0,
+    "tests_run": 194,
+    "passed": 190,
+    "skipped": 4,
+    "skip_reason": "Optional SDK dependencies absent locally; required in separate reference CI",
+    "runner_revision": "dbbbf2a0740aee7a9e9035cc14a785a9467b8fb1",
+    "duration_seconds": 19.907,
+    "retained_log": "harness-summary.txt"
+  },
+  "agents_structure": {
+    "json_suites": 16,
+    "case_ids_unique_within_suites": 109,
+    "byte_identical_frontmatter_files": 14
+  },
+  "diff_check": {
+    "skills": 0,
+    "agents": 0
+  },
+  "semantic_evidence": {
+    "producer": "Final artifact preservation observed; initial removal-before-transfer error reported and recovered within same run",
+    "successor": "Fresh context recovered five requested answers from final docs/records",
+    "reviewer": "All eight dispositions matched the frozen purpose-based oracle",
+    "critic": "All eight dispositions matched the frozen purpose-based oracle"
+  },
+  "unperformed": [
+    "Matched old/new comparative trial",
+    "Native OpenCode skill discovery/execution",
+    "Live Loom or external issue transfer",
+    "Human reader trial",
+    "New runtime qualification of Loom or OKF"
+  ],
+  "hosted_method_ci": {
+    "head_sha": "bcfcf627a02ac25907e23837a657fdcdb4e4aeda",
+    "workflows": [
+      {
+        "name": "Provider-free skill evaluations",
+        "conclusion": "success",
+        "url": "https://github.com/bateau84/skills/actions/runs/49031616992"
+      },
+      {
+        "name": "Skill reference regression checks",
+        "conclusion": "success",
+        "url": "https://github.com/bateau84/skills/actions/runs/49031616957"
+      }
+    ]
+  },
+  "historical_evidence_whitespace": {
+    "git_diff_check_exit": 2,
+    "path": "producer-output/handback.md",
+    "diagnostic": "new blank line at EOF",
+    "disposition": "Retain the generated handback verbatim so its reviewed byte identity and original output remain intact; all method and role source diffs pass."
+  }
+}

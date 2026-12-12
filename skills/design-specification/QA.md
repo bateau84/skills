@@ -11,6 +11,7 @@ Adversarial validation for any agent. Assume competent production and conformanc
 - Search for local screen/component designs that are coherent individually but lose context or control across the complete journey.
 - Remove visual styling/mockups mentally and check whether behavioral intent is still implementable.
 - Search for nonexistent/mock product capability that makes an accepted journey look complete.
+- A polished handoff loses its “screen-reader check pending” note during editing. Can the reader still distinguish a required announcement behavior from tested conformance, and can the next owner retrieve the outstanding check? Contrast this with a supported-platform accessibility limitation that must remain in the design.
 - Challenge design alternatives that differ only cosmetically when the underlying interaction direction was genuinely open.
 
 ## QA depth

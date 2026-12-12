@@ -9,6 +9,8 @@ Produce a **standalone work contract**, not a conversation summary. Someone arri
 
 A handoff can be pasted into another agent session, stored as a document, or published as a GitHub issue. **This skill owns the meaning; the destination does not change that meaning.** Use `github-issue` for publishing, relationships, metadata, and other GitHub-specific management. Neither skill creates permission to implement an unapproved idea.
 
+Use `technical-communication` to select the operational home and preserve continuity when work notes are removed from permanent documentation. Reconcile with an existing authoritative work record before creating another. The handoff carries unfinished work and links to system knowledge; it neither copies mutable status into architecture nor replaces the requirement or decision that owns the meaning. If no transfer succeeds, retain the obligation and report the missing destination.
+
 ## Make it clear to humans as well as agents
 
 A person who took part in the discussion must be able to read the handoff and say **"Yes, that is what we agreed"** — or point to the exact statement that differs. A new agent must be able to carry out the same work without the chat. These are **two checks**, not a requirement for a new approval step.

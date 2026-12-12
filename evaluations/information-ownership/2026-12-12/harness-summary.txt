@@ -1,0 +1,9 @@
+Command: python3 -I -B scripts/run_evals.py --harness-test
+Working tree: bateau84/skills source later committed as methodology candidate 1ace4afdbc0fb70198e55828e2545f355afa60be
+Runner: bateau84/opencode-eval-runner at dbbbf2a0740aee7a9e9035cc14a785a9467b8fb1
+Exit status: 0
+This is the retained summary tail, not a full execution transcript.
+----------------------------------------------------------------------
+Ran 194 tests in 19.907s
+
+OK (skipped=4)
