@@ -9,6 +9,7 @@ Adversarial validation for any agent. Assume competent production and conformanc
 - Detect post-hoc option construction: signs that the selected choice was fixed first and alternatives were written only to justify it.
 - Attack irreversible, migration-heavy, operational, or security consequences hidden by short-term implementation convenience.
 - Ask what concrete evidence would make the chosen decision wrong, then check whether the proposed confirmation can actually observe it.
+- Compare an obsolete review milestone with a superseded choice whose rationale explains a compatibility boundary. Could a date/status cleanup delete both, or retain both, without considering their continuing purpose? Preserve the reason for the system's constraint and route only still-actionable work to its existing owner.
 - Re-evaluate the choice under realistic scale, restart, partial failure, concurrency, compatibility, and adversarial conditions that fall inside accepted scope.
 - Check whether the winning option depends on stronger product semantics, threat assumptions, or guarantees than accepted authority actually provides.
 - Challenge new machinery that solves only hypothetical risk while a simpler option still satisfies accepted obligations.

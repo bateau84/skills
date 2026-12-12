@@ -12,7 +12,7 @@ Use this reference when defining or reviewing the point at which a product chang
 | Definition of Done | Which shared quality obligations apply to completed work? |
 | Evidence and return boundary | What establishes fulfillment, and when should the owner return or report a blocker? |
 
-Together these form a **completion contract**. This is a useful name for existing information, not a new required document, schema, status service, or approval stage. Keep it in the accepted request, plan, issue, specification, or handoff. Link the owning sources instead of copying them into a competing authority.
+Together these form a **completion contract**. This is a useful name for existing information, not a new required document, schema, status service, or approval stage. Keep assignment ownership and return conditions in the accepted request, plan, issue or handoff; link the system's acceptance and verification criteria in their owning specification. Use `technical-communication` to distinguish work state from system knowledge without copying either into a competing authority.
 
 Reuse the project's Definition of Done. Its relevant obligations may include verification, compatibility, documentation, maintainability, security, and review, according to the actual project. Work-specific criteria do not replace that baseline; the baseline does not invent a new product feature. Where no named baseline exists, make applicable existing quality obligations explicit. Do not fabricate numeric thresholds or require a new organizational policy before a simple change can proceed.
 

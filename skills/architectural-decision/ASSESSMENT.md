@@ -5,8 +5,8 @@ Domain-specific review guidance for any agent performing assessment. It does not
 ## Review criteria
 
 - The reader can find the chosen option, reason, material cost and readiness limitation directly. Context and genuine alternatives remain sufficient to challenge it. One small choice does not acquire unnecessary documents or ceremonial sections, and suggested page ranges do not excuse missing rationale or evidence.
-- Consequential assumptions and evidence limits are explained locally in words, with their effect on the choice and the owner and timing of any remaining check when known. A source report, inference and installed observation are distinguished accurately. Required metadata and source or requirement relationships survive simplification.
-- Cited confirmation tasks, assignments and sources are retrievable records. Missing records leave the decision's confirmation obligation and ownership gap explicit. Cross-repository sources have usable links and relevant revision context; an inaccessible source remains unverified.
+- Consequential assumptions and evidence limits are explained locally in words, with their effect on the choice; execution ownership and timing belong in operational records. A source report, inference and installed observation are distinguished accurately. Required metadata and source or requirement relationships survive simplification.
+- Cited confirmation tasks, assignments and sources are retrievable records. Apply `technical-communication` to check that moving work state preserves unresolved obligations before removal and keeps meaningful rationale, supersession history and confirmation criteria in their owning records. Cross-repository sources retain usable links and revision context; inaccessible evidence remains unverified.
 - The artifact is one real technical choice inside Architect authority; product semantics were not silently converted into an engineering preference.
 - The simplest viable/reused baseline was considered before introducing additional machinery.
 - Genuine alternatives were developed before selection, are materially plausible, and receive symmetric treatment on the relevant drivers.

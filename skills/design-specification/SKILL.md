@@ -17,6 +17,8 @@ Lead a substantial handoff with a short, plain-language walkthrough of one repre
 
 When changing or relying on a design whose wording makes the user journey difficult to validate, rewrite the affected walkthrough, flows and explanations **within the existing handoff**, not as an extra document that leaves the original confusion in place. Keep the accepted user outcomes, important states, error and recovery paths, accessibility behavior, and links to source decisions intact. An unresolved material difference in intended experience needs its owner; an old document's minor style issues do not justify delaying unrelated work or redesigning the experience.
 
+Use `technical-communication` for substantive creation, review or editing. This durable handoff describes the intended experience and its limits; implementation progress, pending usability checks and review findings belong in the existing work record. Preserve unresolved obligations there before removing annotations, and retain the design criteria, meaningful decisions and supported-capability limits.
+
 ## Method
 
 1. **Ground the handoff.** Start from accepted product intent, relevant User Stories/Scenarios, existing experience language, and the specialist design work actually needed. State required capability/information dependencies explicitly. A dependency is not evidence of a gap: flag a missing capability only when current evidence establishes that it does not exist, rather than designing around mocks or inventing absence.

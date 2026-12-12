@@ -1,11 +1,36 @@
 ---
 name: technical-communication
-description: Write and revise substantial technical documents, review findings and handoffs so readers can find a rule, explain it and act on it without the original conversation. Use when abbreviations obscure decisions, changes bury current behavior, or answers span several documents.
+description: Write and revise substantial technical documents, review findings and handoffs so readers can find a rule, explain it and act on it without the original conversation. Use when abbreviations obscure decisions, work status accumulates in system documentation, changes bury current behavior, or answers span several documents.
 ---
 
 # Technical communication
 
 Start with the question the reader came to answer. Write the answer where they will look for it. A requirement describes promised behavior. An operating guide describes what someone can do. Keep the structure that serves that job.
+
+## Separate system knowledge from work state
+
+Choose the home by the information's purpose and continuing relevance, not by words such as “status”, a date, or a reference to implementation. Persistence is separate: a retained Loom record or version-controlled work log can still hold operational state. Split a passage when it mixes these purposes:
+
+| Information | Owning surface |
+| --- | --- |
+| System behavior, accepted requirements, architecture, design, constraints, rationale and meaningful decision history | The existing engineering document that owns that knowledge |
+| Pending reviews, implementation or release progress, outstanding checks, unresolved findings, temporary blockers and agent handoffs | The appropriate operational record for the work |
+| Reviews, execution results, verification evidence and superseded choices | Existing review/result records, work logs, CI/test artifacts or decision history, according to what later readers need |
+
+Preserve intended versus implemented behavior. Acceptance of a requirement establishes the promise, not delivery. Keep its intended scope explicit; describe actual availability and limitations in the owning implementation or supported-version documentation. Track the work needed to close the gap operationally. A version-specific compatibility constraint or unsupported architecture path can remain essential system knowledge. Keep verification criteria and consequential uncertainty beside the claim they constrain; move the activity of collecting that proof and its progress elsewhere.
+
+Keep dates, decision acceptance/supersession, release facts and historical evidence references when they explain a contract, limitation, migration or material choice. A completed review milestone alone does not explain the current architecture. Do not turn an index into a second progress ledger.
+
+## Move obligations without losing continuity
+
+Reuse an existing authoritative home before selecting another. Loom can hold agent-oriented work context, concerns, findings and supporting evidence through capabilities actually available in the host. Issues and pull requests hold shared work ownership, commitments and team-visible obligations; existing work logs hold execution history, and CI/test artifacts hold verification evidence. Link to the owning record rather than maintaining parallel status in Loom, an issue and a document. An agent handoff may point to an issue without copying its changing state. Loom is optional: use the existing authorized issue, PR, work log or persistent handoff when it is unavailable. Do not introduce a new tracking system, mandatory file, review stage or approval mechanism.
+
+When substantively creating, reviewing or editing a document, correct relevant passages within that scope:
+
+1. Establish what still matters from available evidence. Preserve decisions, constraints, claim limitations, verification criteria, meaningful history, stable identifiers and necessary evidence links. Do not treat an old date as proof that an obligation is resolved.
+2. For unresolved work, find or update its operational home within existing authority. Preserve the required action, why it matters, completion/verification condition, relevant source or evidence, and any actually assigned owner. State an ownership or tracking gap without inventing an assignment. Check an existing record still represents the obligation before relying on it; do not reopen or duplicate already settled work.
+3. Confirm that the destination saved the obligation and is retrievable by its intended successor before removing the source annotation. A proposed handoff or unverified write is not a completed transfer. If no authorized persistent destination is usable, report the blocked transfer in the current handoff and retain the existing unresolved source until continuity is secured. This is an incomplete relocation, not a reason to add fresh tracking sections to permanent documentation.
+4. Remove obsolete work notes that no longer serve an engineering purpose. Preserve necessary historical evidence in its existing home. Do not turn each old annotation into a new task or start a repository-wide cleanup. Update affected links and profile-configured relationships when material moves; record the disposition in the existing change/review result, without adding a second decision register.
 
 ## Write the rule in words
 
@@ -24,7 +49,7 @@ For a set of documents, group links on the existing starting page by the questio
 
 Refer to records that exist and give readers a descriptive link to the actual document, section, plan item or issue. For another repository, include a usable URL with enough repository and path context to identify the source. Pin a revision when the claim depends on that version. Check that the destination contains the cited material, not merely that its file exists. If access prevents verification, retain the supplied pointer and the support actually available, state that limitation, and do not claim a fresh source check.
 
-If a task, decision or source has not been recorded, preserve the needed meaning in the current authorized document. For example, write “Cancellation still needs a platform check before this design is ready. No task or owner has been assigned.” Do not invent a task number, guessed link or owner assignment. Reuse an existing record when one is available, and replace conversational shorthand with its durable destination. An unresolved dependency must remain understandable without the session transcript. A link checker cannot establish that an external source, section anchor or plain-text task identifier exists or supports the claim unless it actually checks that target.
+If a decision or source is missing, preserve the supported meaning and consequential uncertainty in the document that owns the claim. For example, “The design requires cancellation to prevent a later start; the available evidence establishes request acceptance only.” Route the needed feasibility check through the continuity method above. Do not invent a task number, guessed link, owner assignment or proof. An unresolved dependency must remain understandable without the session transcript. A link checker cannot establish that an external source, section anchor or plain-text task identifier exists or supports the claim unless it actually checks that target.
 
 ## Check the result
 
@@ -32,4 +57,4 @@ Compare the authoritative text before and after, one case at a time. Preserve th
 
 For a substantial revision, give a reader unfamiliar with the work a realistic question and the same starting page they would normally have. Ask what happens, under what conditions, and where the rule comes from. Record the answer and the route taken. Repair the first misleading label, missing condition or unexplained term. When a human reading trial has yet to happen, report the checks you actually performed.
 
-The optional [prose check](scripts/check_prose.py) flags possible reply letters and opaque references in selected Markdown files. From this skill directory run `python3 scripts/check_prose.py --current requirement.md`. Use `--record` for notes and historical records. Findings are advisory. Read the surrounding text to see whether it explains the choice. A commit hash can be the exact revision an operator must restore. The script exits successfully after checking readable files, including when it prints warnings. Use the [reader exercises](QA.md) to test understanding across a document set.
+The optional [prose check](scripts/check_prose.py) flags possible reply letters and opaque references in selected Markdown files. From this skill directory run `python3 scripts/check_prose.py --current requirement.md`. Use `--record` for notes and historical records. Findings are advisory; the script does not decide information ownership. Read the surrounding text to see whether it explains the choice. A commit hash can be the exact revision an operator must restore. The script exits successfully after checking readable files, including when it prints warnings. Use the [conformance assessment](ASSESSMENT.md) during existing review and the [reader exercises](QA.md) to test understanding across a document set.

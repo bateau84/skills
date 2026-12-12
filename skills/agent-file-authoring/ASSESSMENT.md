@@ -12,6 +12,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 - **Delegation quality:** coordinator language delegates outcomes/constraints/evidence rather than prescribing ordinary specialist methods.
 - **Permission/prose parity:** capabilities neither exceed nor contradict written responsibility; mutation boundaries remain explicit.
 - **Control-plane coherence:** prompts do not recreate workflow state, bypass gates, or narrate mechanically enforced checks as a second state machine.
+- **Information ownership:** inspect where the charter sends pending reviews, findings and handoffs. A direction to preserve evidence must not turn permanent requirements/designs into work tracking. Check that ordinary production and review have discoverable shared guidance, unresolved work survives relocation, and intended-versus-implemented behavior remains explicit without requiring Loom or a new review stage.
 - **Independent-gate neutrality:** producer/coordinator wording cannot bias Reviewer, Acceptance, or Critic verdicts.
 - **Context evidence:** a fresh session or changed persona is not proof of independence. Check the actual inherited and automatically supplied context; where isolation is unavailable or unknown, the handoff names that limit and preserves useful prior findings and existing permissions.
 - **Completion truth:** role instructions do not permit knowingly incomplete work to be represented as complete.
