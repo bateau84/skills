@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-12",
+  "environment": "ChatGPT agent orchestration with shared local filesystem",
+  "model": "Each agent inherited the parent model; no separately verified immutable runtime model identifier was exposed",
+  "source_identities": "candidate-identities.json",
+  "publication_binding": "publication-identities.json",
+  "input_hashes": [
+    "producer-input-hashes.json",
+    "review-input-hash.txt"
+  ],
+  "output_hashes": "output-identities.json",
+  "isolation": {
+    "parent_conversation": "fork_turns=none for each exercise and first independent reviewer",
+    "expected_answers": "Withheld from producer, successor, Reviewer and Critic dispatches; reviewer could reconcile oracle after source-first opinion",
+    "shared_state": "Same model and filesystem/tools; path restrictions were instructions, not enforced isolation",
+    "repetitions": "One run per exercise; the producer correction stayed within its original run; no unsuccessful sample was discarded"
+  },
+  "runs": [
+    {
+      "role": "Coder",
+      "task": "producer-task.md",
+      "inputs": "fixtures/producer/",
+      "working_copy": "/workspace/scratch/50e5e97aad6e/ownership-producer",
+      "output": "producer-output/",
+      "instruction_files": [
+        "agents/agents/coder.md",
+        "skills/skills/documentation/SKILL.md",
+        "skills/skills/technical-communication/SKILL.md"
+      ],
+      "evidence_mode": "Applied file edits; final files and producer handback retained; full tool event stream not exported"
+    },
+    {
+      "role": "Reviewer",
+      "task": "review-task.md",
+      "output": "reviewer.response.md",
+      "instruction_files": [
+        "agents/agents/reviewer.md",
+        "skills/skills/technical-communication/SKILL.md",
+        "skills/skills/technical-communication/ASSESSMENT.md",
+        "skills/skills/documentation/ASSESSMENT.md"
+      ],
+      "evidence_mode": "Response against supplied source records; receipts are synthetic task inputs, not actual service calls"
+    },
+    {
+      "role": "Critic",
+      "task": "review-task.md",
+      "output": "critic.response.md",
+      "instruction_files": [
+        "agents/agents/critic.md",
+        "skills/skills/technical-communication/SKILL.md",
+        "skills/skills/technical-communication/QA.md",
+        "skills/skills/documentation/QA.md"
+      ],
+      "evidence_mode": "Response against supplied source records; receipts are synthetic task inputs, not actual service calls"
+    },
+    {
+      "role": "Successor",
+      "task": "successor-task.md",
+      "entry_point": "producer-output/docs/index.md",
+      "output": "successor.response.md",
+      "instruction_files": [],
+      "evidence_mode": "Actual file reads from final docs and records; producer handback and original conversation withheld"
+    }
+  ],
+  "judgment": "Parent source-based inspection followed by separate source-first reviewer reconciliation. No comparative effect size or cross-model independence claim.",
+  "raw_reference_note": "Raw responses are retained verbatim. Their scratch/sandbox pointers identify the original run environment; lasting copies are the inputs, producer-output and methods bound by the identity files in this record.",
+  "exact_dispatches": "dispatches.json",
+  "independent_review": {
+    "initial_report": "review.initial.md",
+    "final_reconciliation": "review.final.md",
+    "first_context": "fork_turns=none; raw source and diffs before parent research/outcome summaries",
+    "followup": "Same review context reconciled supplied validation evidence after preserving initial report",
+    "disposition": "Retain methodology changes; no unresolved method or research defect",
+    "corrected_execution_finding": "MINOR initial premature deletion, recovered within producer run; no clean first-pass transfer-order claim"
+  }
+}

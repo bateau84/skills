@@ -1,0 +1,23 @@
+{
+  "repositories": {
+    "skills": {
+      "base": "303cba8203a8b3229921db3ffbcbcb9c28417e05",
+      "candidate": "1ace4afdbc0fb70198e55828e2545f355afa60be"
+    },
+    "agents": {
+      "base": "0754a046e8a9970203ad4b4caaed12db29a04226",
+      "candidate": "c4584910c1c4f79d91bf8cb54faa5c8f99867307"
+    }
+  },
+  "instruction_hashes": {
+    "skills/skills/technical-communication/SKILL.md": "3af78e88489f57e35023d6c66124df96cf3f0e1b19efef4161de9ba027cbb312",
+    "skills/skills/technical-communication/ASSESSMENT.md": "84fbf45bd098b8653a15aac2c44799d8547a5e34be42c2d2c8a35f033d8e3912",
+    "skills/skills/technical-communication/QA.md": "d1b167380d47898a9cb189f2b489eb23a569c67591391f0c4f98ca432e03f986",
+    "skills/skills/documentation/SKILL.md": "3c1ed985dfaa4f4996633b8b673dc9b0e9304d9c76069a7866b37f885aaf6464",
+    "skills/skills/documentation/ASSESSMENT.md": "aef993431ddc3e7f57e91fc1d9d79e9d709b52feb5ccbf7883da11f1f0f30d37",
+    "skills/skills/documentation/QA.md": "ff1bee697c6a81eee9685d3cd62eb629d9976c86b794a4e74bba1a0f2de757cc",
+    "agents/agents/coder.md": "6b1b54b10f502154e323a33c5349d2988d64271f672d257b7ade70b7e75ba8c8",
+    "agents/agents/reviewer.md": "c680b663e09b25d0d02288fd61cc0d756320237e43997ec962b83942412c6316",
+    "agents/agents/critic.md": "d2a8c7af91e50ed55a6e69a0adf7b24299ec03a3ec244cd5ef450e57ec964048"
+  }
+}
