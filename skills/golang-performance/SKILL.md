@@ -42,13 +42,14 @@ Before optimizing Go code, verify the bottleneck is in your process — if 90% o
 
 ### The cycle: Define Goals → Benchmark → Diagnose → Improve → Benchmark
 
-Create an owned directory inside the task's shell script or subshell, with cleanup
-on exit. Preserve the relevant comparison in the agreed evidence location before
-that shell scope exits:
+**Scratch** is disposable after a bounded operation and its required results are preserved. **Work** is state needed to continue an unfinished task; retain it across shell calls, sessions and restarts until the work completes and its needed outputs are durable. A before/after optimization cycle normally needs work because its baseline must survive while the implementation changes. A one-command diagnostic whose output is captured before exit can use scratch.
+
+Use available host workspace tools and set `task_bench_dir` to their returned work allocation. Only when no such capability is installed, use the standalone example below; denial or failure must not trigger a bypass. Verify its actual filesystem is suitable and has capacity; never silently fall back to `/tmp`. Record the directory's owner, purpose and cleanup condition in the existing task record, and keep the returned path for later commands:
 
 ```bash
-task_bench_dir="$(mktemp -d "${TMPDIR:-/tmp}/go-bench.XXXXXXXX")" || exit 1
-trap 'rm -rf -- "$task_bench_dir"' EXIT
+workspace_root="${AGENT_WORKSPACE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces}"
+mkdir -p "$workspace_root/work"
+task_bench_dir="$(mktemp -d "$workspace_root/work/go-bench.XXXXXXXX")" || exit 1
 ```
 
 1. **Define your metric** — latency, throughput, memory, or CPU? Without a target, optimizations are random
@@ -60,7 +61,7 @@ trap 'rm -rf -- "$task_bench_dir"' EXIT
 7. **Commit** — paste the benchstat output in the commit body so reviewers and future readers see the exact improvement; follow the `perf(scope): summary` commit type
 8. **Repeat** — retain the relevant comparison before reusing filenames, then tackle the next measured bottleneck
 
-Refer to library documentation for known patterns before inventing custom solutions. Use a task-owned temporary directory for measurements, retain the relevant comparison in the agreed evidence location, and clean up temporary work. A pooled buffer must not be returned to the pool while a caller still owns a view of its contents.
+After the investigation completes, preserve the relevant raw measurements, comparison and revision context in the agreed evidence location, then remove this task-owned work directory once no consumer needs it. A session exit is not completion. Use an exit trap only for deliberately disposable scratch within one bounded shell scope; do not attach it to a multi-call baseline. Report retained or blocked cleanup with its owner and reason. Refer to library documentation for known patterns before inventing custom solutions. A pooled buffer must not be returned to the pool while a caller still owns a view of its contents.
 
 ## Decision Tree: Where Is Time Spent?
 

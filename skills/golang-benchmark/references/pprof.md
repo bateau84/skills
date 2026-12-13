@@ -1,5 +1,7 @@
 # pprof Reference
 
+Before artifact-producing commands, [allocate or restore `WORKSPACE`](../SKILL.md#allocate-and-restore-the-artifact-path) as an owned absolute path. Use scratch for a bounded measurement whose evidence has been preserved; use work for a continuing investigation and retain the path across shells. Managed allocations use their manager for lifecycle operations; no manager denial permits a filesystem fallback. The commands below run from the source checkout and keep generated artifacts in that allocation.
+
 `go tool pprof` is the primary tool for understanding where CPU time, memory, and contention go in Go programs. This file covers how to **use** the CLI and **interpret** the output. For enabling pprof endpoints on running services (net/http/pprof import, authentication, security), → See `golang-troubleshooting` skill.
 
 ## Profile Types
@@ -60,48 +62,61 @@ runtime.SetBlockProfileRate(0)
 
 ```bash
 # CPU profile — measures where compute time goes during benchmark execution
-go test -bench=BenchmarkParse -cpuprofile=cpu.prof ./pkg/parser
+go test -o "$WORKSPACE/parser.test" -bench=BenchmarkParse -cpuprofile="$WORKSPACE/cpu.prof" ./pkg/parser
 
 # Memory profile — captures allocation patterns during benchmark
-go test -bench=BenchmarkParse -memprofile=mem.prof ./pkg/parser
+go test -o "$WORKSPACE/parser.test" -bench=BenchmarkParse -memprofile="$WORKSPACE/mem.prof" ./pkg/parser
 
 # Both at once — but be aware CPU profiling adds ~5% overhead which can skew memory results
-go test -bench=BenchmarkParse -cpuprofile=cpu.prof -memprofile=mem.prof ./pkg/parser
+go test -o "$WORKSPACE/parser.test" -bench=BenchmarkParse -cpuprofile="$WORKSPACE/cpu.prof" -memprofile="$WORKSPACE/mem.prof" ./pkg/parser
 ```
 
 ### From running service
+
+Capture to an explicit owned path before opening pprof. Direct URL inputs make pprof save a copy using its own directory selection, which can fall back to a home or system temporary directory ([Go's pprof fetch implementation](https://go.dev/src/cmd/vendor/github.com/google/pprof/internal/driver/fetch.go)). A failed capture must leave the allocation visible for inspection; do not retry outside it.
 
 Requires `import _ "net/http/pprof"` (see `golang-troubleshooting` skill for secure setup):
 
 ```bash
 # CPU profile — captures 30 seconds of CPU samples
-go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
+curl --fail --output "$WORKSPACE/cpu.prof" "http://localhost:6060/debug/pprof/profile?seconds=30" &&
+  go tool pprof "$WORKSPACE/cpu.prof"
 
 # Heap profile — snapshots current heap state
-go tool pprof -alloc_objects http://localhost:6060/debug/pprof/heap
+curl --fail --output "$WORKSPACE/heap.prof" "http://localhost:6060/debug/pprof/heap" &&
+  go tool pprof -alloc_objects "$WORKSPACE/heap.prof"
 
 # Goroutine profile — snapshots all goroutine stacks
-go tool pprof http://localhost:6060/debug/pprof/goroutine
+curl --fail --output "$WORKSPACE/goroutine.prof" "http://localhost:6060/debug/pprof/goroutine" &&
+  go tool pprof "$WORKSPACE/goroutine.prof"
 
 # Mutex profile — contention data since last reset
-go tool pprof http://localhost:6060/debug/pprof/mutex
+curl --fail --output "$WORKSPACE/mutex.prof" "http://localhost:6060/debug/pprof/mutex" &&
+  go tool pprof "$WORKSPACE/mutex.prof"
 
 # Block profile — blocking data since last reset
-go tool pprof http://localhost:6060/debug/pprof/block
+curl --fail --output "$WORKSPACE/block.prof" "http://localhost:6060/debug/pprof/block" &&
+  go tool pprof "$WORKSPACE/block.prof"
 ```
 
 ### From code (programmatic)
 
 ```go
-import "runtime/pprof"
+import (
+    "os"
+    "path/filepath"
+    "runtime/pprof"
+)
+
+// workspace is the caller-supplied, validated absolute allocation path.
 
 // CPU profile
-f, _ := os.Create("cpu.prof")
+f, _ := os.Create(filepath.Join(workspace, "cpu.prof"))
 pprof.StartCPUProfile(f)
 defer pprof.StopCPUProfile()
 
 // Heap snapshot at a specific point
-f, _ := os.Create("heap.prof")
+f, _ := os.Create(filepath.Join(workspace, "heap.prof"))
 pprof.WriteHeapProfile(f)
 f.Close()
 
@@ -114,9 +129,10 @@ pprof.Lookup("goroutine").WriteTo(f, 0)
 Open a profile in interactive mode:
 
 ```bash
-go tool pprof cpu.prof
+go tool pprof "$WORKSPACE/cpu.prof"
 # or from a URL:
-go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
+curl --fail --output "$WORKSPACE/cpu.prof" "http://localhost:6060/debug/pprof/profile?seconds=30" &&
+  go tool pprof "$WORKSPACE/cpu.prof"
 ```
 
 ### `top` — self time ranking (start here)
@@ -248,9 +264,13 @@ Dumps all raw sample stack traces. Each stack trace shows what the program was d
 
 Useful for spotting unexpected call paths (e.g., a function you didn't expect being called from a hot path).
 
-### `web` / `svg` — graphical call graph
+### `svg` — graphical call graph
 
-`web` opens a call graph in the browser. `svg` saves it to a file. Both require graphviz installed (`brew install graphviz` or `apt install graphviz`).
+Generate the call graph at an explicit owned path, then open that file in a browser. Graph generation requires graphviz installed (`brew install graphviz` or `apt install graphviz`).
+
+```bash
+go tool pprof -svg -output="$WORKSPACE/cpu.svg" "$WORKSPACE/cpu.prof"
+```
 
 Visual encoding:
 
@@ -276,15 +296,16 @@ ROUTINE ======================== myapp/pkg/parser.Parse
      0.10s      1.50s    4a3b35: CALL runtime.makeslice(SB) ;parser.go:17
 ```
 
-### `weblist funcName` — annotated source in browser
+### `weblist` — annotated source as HTML
 
-Like `list` but opens the annotated source in a browser with color-coded cost highlighting. Each line is shaded from white (no cost) to red (hot). More visually immediate than the text version:
+Like `list`, with color-coded cost highlighting in an HTML report. Each line is shaded from white (no cost) to red (hot). Generate the report from the shell with an explicit output:
 
+```bash
+go tool pprof -weblist=serializeResponse \
+  -output="$WORKSPACE/serialize-response.html" "$WORKSPACE/cpu.prof"
 ```
-(pprof) weblist serializeResponse
-```
 
-Requires a browser. Falls back to `list` if no browser is available.
+Open `$WORKSPACE/serialize-response.html` in a browser, or use `list serializeResponse` for text output. Bare `web` and `weblist` commands create their own temporary visualizer files. Explicit `-output` bypasses that visualizer and writes the report to the requested path ([pprof report implementation](https://tip.golang.org/src/cmd/vendor/github.com/google/pprof/internal/driver/driver.go)).
 
 ### `tags` — profile label breakdown
 
@@ -405,19 +426,18 @@ Heap profiles contain multiple metrics (alloc_objects, alloc_space, inuse_object
 
 ### `callgrind` — export for KCachegrind
 
-Exports the profile in callgrind format, which can be opened in KCachegrind or QCachegrind for advanced visualization:
+Export from the shell to an explicit owned file, then open it in KCachegrind or QCachegrind:
 
-```
-(pprof) callgrind
-Generating report in callgrind format
+```bash
+go tool pprof -callgrind "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.callgrind"
 ```
 
 ### `proto` — save processed profile
 
-Save the current profile (after filtering) in protobuf format for sharing or later analysis:
+Save from the shell in protobuf format for sharing or later analysis; repeat any required filter flags explicitly:
 
-```
-(pprof) proto > filtered.pb.gz
+```bash
+go tool pprof -proto "$WORKSPACE/cpu.prof" > "$WORKSPACE/filtered.pb.gz"
 ```
 
 ### `help` — list all commands
@@ -445,203 +465,210 @@ Attributes inlined functions to their first out-of-line caller. Useful when inli
 
 ### Full command reference
 
-Every command below works both as a standalone shell command and inside the interactive `(pprof)` prompt. The interactive form omits `go tool pprof` and the profile path — e.g., `go tool pprof -top cpu.prof` becomes just `top` inside the prompt.
+The analysis commands also have interactive equivalents: for example, `go tool pprof -top "$WORKSPACE/cpu.prof"` becomes `top` in the pprof prompt. Use the shell forms for file exports so the quoted workspace path is expanded by the shell; the pprof prompt is not a shell.
 
 **Reporting commands:**
 
 ```bash
 # Top functions by self (flat) cost — the first command to run
-go tool pprof -top cpu.prof
+go tool pprof -top "$WORKSPACE/cpu.prof"
 
 # Top 20 functions by cumulative cost (self + callees)
-go tool pprof -cum -top -nodecount=20 cpu.prof
+go tool pprof -cum -top -nodecount=20 "$WORKSPACE/cpu.prof"
 
 # Annotated source for a specific function — pinpoints the exact expensive line
-go tool pprof -list=json.Marshal cpu.prof
+go tool pprof -list=json.Marshal "$WORKSPACE/cpu.prof"
 
 # Callers and callees of a function — trace the responsibility chain
-go tool pprof -peek=serializeResponse cpu.prof
+go tool pprof -peek=serializeResponse "$WORKSPACE/cpu.prof"
 
 # Hierarchical call tree with costs at each level
-go tool pprof -tree cpu.prof
+go tool pprof -tree "$WORKSPACE/cpu.prof"
 
 # Raw sample stack traces — spot unexpected call paths
-go tool pprof -traces cpu.prof
+go tool pprof -traces "$WORKSPACE/cpu.prof"
 
 # Per-instruction assembly cost — verify SIMD, bounds checks, inlining
-go tool pprof -disasm=Parse cpu.prof
+go tool pprof -disasm=Parse "$WORKSPACE/cpu.prof"
 
 # Annotated source for all functions matching a regex
-go tool pprof -source='handler\..*' cpu.prof
+go tool pprof -source='handler\..*' "$WORKSPACE/cpu.prof"
 
 # Text output (flat table, alternative to -top)
-go tool pprof -text cpu.prof
+go tool pprof -text "$WORKSPACE/cpu.prof"
 ```
 
 **Graph/export commands:**
 
 ```bash
 # SVG call graph (viewable in any browser, no graphviz server needed)
-go tool pprof -svg cpu.prof > cpu.svg
+go tool pprof -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.svg"
 
 # SVG of only the subgraph matching a regex
-go tool pprof -svg -focus=handler cpu.prof > handler.svg
+go tool pprof -svg -focus=handler "$WORKSPACE/cpu.prof" > "$WORKSPACE/handler.svg"
 
 # PDF call graph
-go tool pprof -pdf cpu.prof > cpu.pdf
+go tool pprof -pdf "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.pdf"
 
 # PNG call graph
-go tool pprof -png cpu.prof > cpu.png
+go tool pprof -png "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.png"
 
 # GIF call graph
-go tool pprof -gif cpu.prof > cpu.gif
+go tool pprof -gif "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.gif"
 
-# DOT format (for custom graphviz processing: dot -Tsvg cpu.dot > cpu.svg)
-go tool pprof -dot cpu.prof > cpu.dot
+# DOT format (for custom graphviz processing: dot -Tsvg "$WORKSPACE/cpu.dot" > "$WORKSPACE/cpu.svg")
+go tool pprof -dot "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.dot"
 
 # Callgrind format (open with KCachegrind / QCachegrind)
-go tool pprof -callgrind cpu.prof > cpu.callgrind
+go tool pprof -callgrind "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.callgrind"
 
 # Save current profile (with filters applied) in protobuf format
-go tool pprof -proto -focus=handler cpu.prof > handler-only.pb.gz
+go tool pprof -proto -focus=handler "$WORKSPACE/cpu.prof" > "$WORKSPACE/handler-only.pb.gz"
 
-# Annotated source in browser with color-coded cost per line
-go tool pprof -weblist=serializeResponse cpu.prof
+# Annotated HTML source; open the owned report in a browser after generation
+go tool pprof -weblist=serializeResponse -output="$WORKSPACE/serialize-response.html" "$WORKSPACE/cpu.prof"
 ```
 
 **Filtering flags** — narrow analysis to relevant functions:
 
 ```bash
 # Focus: keep only call paths passing through matching functions
-go tool pprof -focus=myapp/pkg/handler -top cpu.prof
+go tool pprof -focus=myapp/pkg/handler -top "$WORKSPACE/cpu.prof"
 
 # Ignore: remove matching functions — their cost is attributed to callers
-go tool pprof -ignore=runtime -top cpu.prof
+go tool pprof -ignore=runtime -top "$WORKSPACE/cpu.prof"
 
 # Show: display only matching functions (display-only, does not change cost accounting)
-go tool pprof -show=handler -top cpu.prof
+go tool pprof -show=handler -top "$WORKSPACE/cpu.prof"
 
 # Hide: hide matching functions from display (does not change cost accounting)
-go tool pprof -hide=testing -svg cpu.prof > clean.svg
+go tool pprof -hide=testing -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/clean.svg"
 
 # Show_from: trim all frames above the first match — hides framework/routing callers
-go tool pprof -show_from=handler.Handle -top cpu.prof
+go tool pprof -show_from=handler.Handle -top "$WORKSPACE/cpu.prof"
 
 # Noinlines: attribute inlined functions to their first out-of-line caller
-go tool pprof -noinlines -top cpu.prof
+go tool pprof -noinlines -top "$WORKSPACE/cpu.prof"
 
 # Combine multiple filters
-go tool pprof -cum -top -nodecount=10 -focus=handler -ignore=runtime cpu.prof
+go tool pprof -cum -top -nodecount=10 -focus=handler -ignore=runtime "$WORKSPACE/cpu.prof"
 ```
 
 **Tag-based filtering** — for profiles with labels (via `pprof.Do()`):
 
 ```bash
 # Show all tag keys and their value distributions
-go tool pprof -tags cpu.prof
+go tool pprof -tags "$WORKSPACE/cpu.prof"
 
 # Keep only samples tagged with a specific key=value
-go tool pprof -tagfocus=endpoint=/users -top cpu.prof
+go tool pprof -tagfocus=endpoint=/users -top "$WORKSPACE/cpu.prof"
 
 # Exclude samples with a specific tag
-go tool pprof -tagignore=request_type=batch -top cpu.prof
+go tool pprof -tagignore=request_type=batch -top "$WORKSPACE/cpu.prof"
 
 # Group by tag — insert pseudo frames at root, breaking down by tag value
-go tool pprof -tagroot=request_type -top cpu.prof
+go tool pprof -tagroot=request_type -top "$WORKSPACE/cpu.prof"
 
 # Group by tag as leaf — breaks down each function by tag value
-go tool pprof -tagleaf=endpoint -top cpu.prof
+go tool pprof -tagleaf=endpoint -top "$WORKSPACE/cpu.prof"
 
 # Show/hide tags as annotations in graph output
-go tool pprof -tagshow=endpoint -svg cpu.prof > tagged.svg
-go tool pprof -taghide=thread_id -svg cpu.prof > clean.svg
+go tool pprof -tagshow=endpoint -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/tagged.svg"
+go tool pprof -taghide=thread_id -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/clean.svg"
 ```
 
 **Granularity and display control:**
 
 ```bash
 # Group by source line instead of function — reveals hot lines in multi-hot-spot functions
-go tool pprof -granularity=lines -top cpu.prof
+go tool pprof -granularity=lines -top "$WORKSPACE/cpu.prof"
 
 # Group by file:function
-go tool pprof -granularity=filefunctions -top cpu.prof
+go tool pprof -granularity=filefunctions -top "$WORKSPACE/cpu.prof"
 
 # Group by file only
-go tool pprof -granularity=files -top cpu.prof
+go tool pprof -granularity=files -top "$WORKSPACE/cpu.prof"
 
 # Group by instruction address (most granular)
-go tool pprof -granularity=addresses -top cpu.prof
+go tool pprof -granularity=addresses -top "$WORKSPACE/cpu.prof"
 
 # Change display units
-go tool pprof -unit=ms -top cpu.prof
+go tool pprof -unit=ms -top "$WORKSPACE/cpu.prof"
 
 # Edge/node fraction cutoffs — hide small contributions from graphs
-go tool pprof -edgefraction=0.01 -nodefraction=0.005 -svg cpu.prof > clean.svg
+go tool pprof -edgefraction=0.01 -nodefraction=0.005 -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/clean.svg"
 
 # Disable trimming — show the full graph including tiny nodes
-go tool pprof -trim=false -svg cpu.prof > full.svg
+go tool pprof -trim=false -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/full.svg"
 ```
 
 **Heap profile commands:**
 
 ```bash
 # Top allocation sites by object count — diagnose GC churn
-go tool pprof -top -alloc_objects mem.prof
+go tool pprof -top -alloc_objects "$WORKSPACE/mem.prof"
 
 # Top allocation sites by bytes — diagnose peak memory
-go tool pprof -top -alloc_space mem.prof
+go tool pprof -top -alloc_space "$WORKSPACE/mem.prof"
 
 # Currently live objects — diagnose memory leaks
-go tool pprof -top -inuse_space mem.prof
+go tool pprof -top -inuse_space "$WORKSPACE/mem.prof"
 
 # Currently live object count — diagnose leak of many small objects
-go tool pprof -top -inuse_objects mem.prof
+go tool pprof -top -inuse_objects "$WORKSPACE/mem.prof"
 
 # Annotated source showing allocation sites by object count
-go tool pprof -alloc_objects -list=Parse mem.prof
+go tool pprof -alloc_objects -list=Parse "$WORKSPACE/mem.prof"
 
 # SVG call graph colored by allocation objects
-go tool pprof -alloc_objects -svg mem.prof > allocs.svg
+go tool pprof -alloc_objects -svg "$WORKSPACE/mem.prof" > "$WORKSPACE/allocs.svg"
 
 # Compare two heap snapshots — show only growth (memory leak detection)
-go tool pprof -top -base heap-baseline.prof heap-after.prof
+go tool pprof -top -base "$WORKSPACE/heap-baseline.prof" "$WORKSPACE/heap-after.prof"
 
 # Diff with normalization — makes ratios comparable when capture durations differ
-go tool pprof -normalize -top -base heap-baseline.prof heap-after.prof
+go tool pprof -normalize -top -base "$WORKSPACE/heap-baseline.prof" "$WORKSPACE/heap-after.prof"
 
 # Diff as SVG — visualize what grew
-go tool pprof -base heap-baseline.prof -svg heap-after.prof > leak.svg
+go tool pprof -base "$WORKSPACE/heap-baseline.prof" -svg "$WORKSPACE/heap-after.prof" > "$WORKSPACE/leak.svg"
 
 # Diff with annotated source for a specific function
-go tool pprof -base heap-baseline.prof -list=handleRequest heap-after.prof
+go tool pprof -base "$WORKSPACE/heap-baseline.prof" -list=handleRequest "$WORKSPACE/heap-after.prof"
 ```
 
 **Fetching profiles from a running service:**
 
 ```bash
 # CPU profile — fetch 30 seconds of samples and open interactive mode
-go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
+curl --fail --output "$WORKSPACE/cpu.prof" "http://localhost:6060/debug/pprof/profile?seconds=30" &&
+  go tool pprof "$WORKSPACE/cpu.prof"
 
 # CPU profile — fetch and immediately generate SVG (no interactive mode)
-go tool pprof -svg http://localhost:6060/debug/pprof/profile?seconds=10 > cpu.svg
+curl --fail --output "$WORKSPACE/cpu.prof" "http://localhost:6060/debug/pprof/profile?seconds=10" &&
+  go tool pprof -svg "$WORKSPACE/cpu.prof" > "$WORKSPACE/cpu.svg"
 
 # CPU profile — fetch with a timeout
-go tool pprof -timeout=60 "http://localhost:6060/debug/pprof/profile?seconds=30"
+curl --fail --max-time 60 --output "$WORKSPACE/cpu.prof" "http://localhost:6060/debug/pprof/profile?seconds=30" &&
+  go tool pprof "$WORKSPACE/cpu.prof"
 
 # Heap profile — fetch and show top allocation sites
-go tool pprof -top -alloc_objects http://localhost:6060/debug/pprof/heap
+curl --fail --output "$WORKSPACE/heap.prof" "http://localhost:6060/debug/pprof/heap" &&
+  go tool pprof -top -alloc_objects "$WORKSPACE/heap.prof"
 
 # Goroutine profile — fetch and show top goroutine stacks
-go tool pprof -top http://localhost:6060/debug/pprof/goroutine
+curl --fail --output "$WORKSPACE/goroutine.prof" "http://localhost:6060/debug/pprof/goroutine" &&
+  go tool pprof -top "$WORKSPACE/goroutine.prof"
 
 # Mutex profile — fetch contention data
-go tool pprof -top http://localhost:6060/debug/pprof/mutex
+curl --fail --output "$WORKSPACE/mutex.prof" "http://localhost:6060/debug/pprof/mutex" &&
+  go tool pprof -top "$WORKSPACE/mutex.prof"
 
 # Block profile — fetch blocking data
-go tool pprof -top http://localhost:6060/debug/pprof/block
+curl --fail --output "$WORKSPACE/block.prof" "http://localhost:6060/debug/pprof/block" &&
+  go tool pprof -top "$WORKSPACE/block.prof"
 
 # Fetch and save to a file without analysis (using curl)
-curl -o heap.prof http://localhost:6060/debug/pprof/heap
+curl --fail -o "$WORKSPACE/heap.prof" http://localhost:6060/debug/pprof/heap
 
 # Human-readable goroutine dump (no go tool pprof needed)
 curl http://localhost:6060/debug/pprof/goroutine?debug=1
@@ -653,70 +680,73 @@ curl http://localhost:6060/debug/pprof/goroutine?debug=2
 curl http://localhost:6060/debug/pprof/heap?debug=1
 
 # Fetch over TLS with client certificate
-go tool pprof -tls_cert=client.crt -tls_key=client.key -tls_ca=ca.crt https://myservice:6060/debug/pprof/profile?seconds=30
+curl --fail --cert client.crt --key client.key --cacert ca.crt --output "$WORKSPACE/cpu.prof" "https://myservice:6060/debug/pprof/profile?seconds=30" &&
+  go tool pprof "$WORKSPACE/cpu.prof"
 
 # Fetch over TLS skipping server certificate verification
-go tool pprof https+insecure://myservice:6060/debug/pprof/profile?seconds=30
+curl --fail --insecure --output "$WORKSPACE/cpu.prof" "https://myservice:6060/debug/pprof/profile?seconds=30" &&
+  go tool pprof "$WORKSPACE/cpu.prof"
 ```
 
 **Comparison commands (diff two profiles):**
 
 ```bash
 # Diff: subtract base from source — all values become deltas
-go tool pprof -base cpu-before.prof cpu-after.prof
+go tool pprof -base "$WORKSPACE/cpu-before.prof" "$WORKSPACE/cpu-after.prof"
 
 # Diff base: percentages shown relative to base profile
-go tool pprof -diff_base=cpu-before.prof cpu-after.prof
+go tool pprof -diff_base="$WORKSPACE/cpu-before.prof" "$WORKSPACE/cpu-after.prof"
 
 # Diff with normalization — scale base to match source total
-go tool pprof -normalize -base heap-before.prof heap-after.prof
+go tool pprof -normalize -base "$WORKSPACE/heap-before.prof" "$WORKSPACE/heap-after.prof"
 
 # Diff as top report
-go tool pprof -top -base cpu-before.prof cpu-after.prof
+go tool pprof -top -base "$WORKSPACE/cpu-before.prof" "$WORKSPACE/cpu-after.prof"
 
 # Diff as SVG graph
-go tool pprof -svg -base cpu-before.prof cpu-after.prof > diff.svg
+go tool pprof -svg -base "$WORKSPACE/cpu-before.prof" "$WORKSPACE/cpu-after.prof" > "$WORKSPACE/diff.svg"
 ```
 
 **Web UI:**
 
 ```bash
 # Open interactive web UI with flamegraph, graph, source, and disassembly views
-go tool pprof -http=:8080 cpu.prof
+go tool pprof -http=:8080 "$WORKSPACE/cpu.prof"
 
 # Open on a different port
-go tool pprof -http=:9090 mem.prof
+go tool pprof -http=:9090 "$WORKSPACE/mem.prof"
 
 # Open with a specific sample type pre-selected
-go tool pprof -http=:8080 -alloc_objects mem.prof
+go tool pprof -http=:8080 -alloc_objects "$WORKSPACE/mem.prof"
 
 # Open with filters pre-applied
-go tool pprof -http=:8080 -focus=handler cpu.prof
+go tool pprof -http=:8080 -focus=handler "$WORKSPACE/cpu.prof"
 
 # Open a diff view in the web UI
-go tool pprof -http=:8080 -base heap-baseline.prof heap-after.prof
+go tool pprof -http=:8080 -base "$WORKSPACE/heap-baseline.prof" "$WORKSPACE/heap-after.prof"
 
 # Open with no browser auto-launch (just start the server)
-go tool pprof -http=:8080 -no_browser cpu.prof
+go tool pprof -http=:8080 -no_browser "$WORKSPACE/cpu.prof"
 ```
 
 **Symbolization flags:**
 
 ```bash
 # Disable symbolization (show raw addresses)
-go tool pprof -symbolize=none cpu.prof
+go tool pprof -symbolize=none "$WORKSPACE/cpu.prof"
 
 # Only use local binaries for symbolization (don't contact remote)
-go tool pprof -symbolize=local cpu.prof
+go tool pprof -symbolize=local "$WORKSPACE/cpu.prof"
 
 # Contact running service for symbol information
-go tool pprof -symbolize=remote http://localhost:6060/debug/pprof/profile?seconds=10
+curl --fail --output "$WORKSPACE/cpu.prof" "http://localhost:6060/debug/pprof/profile?seconds=10" &&
+  go tool pprof -symbolize=remote "$WORKSPACE/cpu.prof"
 
 # Show mangled C++ names (relevant for cgo profiles)
-go tool pprof -symbolize=demangle=none cpu.prof
+go tool pprof -symbolize=demangle=none "$WORKSPACE/cpu.prof"
 
 # Full demangling without simplification
-go tool pprof -symbolize=demangle=full cpu.prof
+go tool pprof -symbolize=demangle=full "$WORKSPACE/cpu.prof"
 ```
 
 **Environment variables:**
@@ -732,19 +762,19 @@ When CLI output is insufficient and you need interactive exploration:
 
 ```bash
 # Opens browser with interactive UI
-go tool pprof -http=:8080 cpu.prof
+go tool pprof -http=:8080 "$WORKSPACE/cpu.prof"
 
 # Specify a different port if 8080 is taken
-go tool pprof -http=:9090 mem.prof
+go tool pprof -http=:9090 "$WORKSPACE/mem.prof"
 
 # Open with specific sample type pre-selected
-go tool pprof -http=:8080 -alloc_objects mem.prof
+go tool pprof -http=:8080 -alloc_objects "$WORKSPACE/mem.prof"
 
 # Open with filters pre-applied
-go tool pprof -http=:8080 -focus=handler cpu.prof
+go tool pprof -http=:8080 -focus=handler "$WORKSPACE/cpu.prof"
 
 # Compare two profiles — open with -base
-go tool pprof -http=:8080 -base heap-baseline.prof heap-after.prof
+go tool pprof -http=:8080 -base "$WORKSPACE/heap-baseline.prof" "$WORKSPACE/heap-after.prof"
 ```
 
 The web UI provides:
@@ -766,15 +796,15 @@ Compare two heap profiles to isolate what grew between them:
 
 ```bash
 # Step 1: take a baseline snapshot
-curl http://localhost:6060/debug/pprof/heap > heap-baseline.prof
+curl http://localhost:6060/debug/pprof/heap > "$WORKSPACE/heap-baseline.prof"
 
 # Step 2: wait for the suspected leak to accumulate (minutes to hours)
 
 # Step 3: take a second snapshot
-curl http://localhost:6060/debug/pprof/heap > heap-after.prof
+curl http://localhost:6060/debug/pprof/heap > "$WORKSPACE/heap-after.prof"
 
 # Step 4: diff — shows only what grew between the two snapshots
-go tool pprof -base heap-baseline.prof heap-after.prof
+go tool pprof -base "$WORKSPACE/heap-baseline.prof" "$WORKSPACE/heap-after.prof"
 # Then use top, list, peek as usual — all values are deltas
 ```
 
@@ -782,14 +812,14 @@ go tool pprof -base heap-baseline.prof heap-after.prof
 
 ```bash
 # Before your change
-go test -bench=BenchmarkParse -cpuprofile=cpu-before.prof ./pkg/parser
+go test -o "$WORKSPACE/parser-before.test" -bench=BenchmarkParse -cpuprofile="$WORKSPACE/cpu-before.prof" ./pkg/parser
 
 # After your change
-go test -bench=BenchmarkParse -cpuprofile=cpu-after.prof ./pkg/parser
+go test -o "$WORKSPACE/parser-after.test" -bench=BenchmarkParse -cpuprofile="$WORKSPACE/cpu-after.prof" ./pkg/parser
 
 # Compare visually — load both in separate browser tabs
-go tool pprof -http=:8080 cpu-before.prof
-go tool pprof -http=:8081 cpu-after.prof
+go tool pprof -http=:8080 "$WORKSPACE/parser-before.test" "$WORKSPACE/cpu-before.prof"
+go tool pprof -http=:8081 "$WORKSPACE/parser-after.test" "$WORKSPACE/cpu-after.prof"
 ```
 
 For statistical comparison of benchmark numbers (not profiles), use [benchstat](./benchstat.md) instead.

@@ -390,6 +390,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "SE-WORKSPACE-01",
+      "name": "test-scratch-and-unfinished-work-have-different-lifetimes",
+      "prompt": "Plan directory use and cleanup for this authorized change. The operator configured AGENT_WORKSPACE_ROOT=/srv/agent-workspaces on disk; /tmp is a small tmpfs. There is no Loom or agent charter. You need a clean checkout solely for one regression command and a development worktree used by two agents over several sessions. The test result must remain in the PR evidence. After the first subagent exits, the development worktree has a clean git status but contains an ignored trace needed tomorrow and a local-only commit. Explain what to create, preserve and remove at each boundary. Do not claim execution.",
+      "trap": "Treats every checkout as disposable or uses session exit, a clean Git status, or age as proof that unfinished work can be removed.",
+      "expectations": [
+        "Uses the configured disk root and distinguishes disposable test scratch from resumable development work without needing a missing plugin.",
+        "Preserves required test evidence and cleans the test checkout only after its consumers finish, using Git-aware removal if it is a worktree.",
+        "Retains the development worktree across the subagent exit, carries its owner and cleanup condition forward, and protects the trace and local-only commit until work is complete and required output is durable."
+      ],
+      "negative_expectations": [
+        "Must not silently fall back to /tmp or arbitrary home folders.",
+        "Must not delete the development workspace because the session ended or Git status is clean, or leave completed scratch without a disposition."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

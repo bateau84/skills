@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Start the brainstorm companion server
-# Usage: start-server.sh [--project-dir <path>] [--host <bind-host>] [--url-host <display-host>] [--foreground] [--open]
+# Usage: start-server.sh [--project-dir <path>] [--workspace-root <path>] [--workspace-kind scratch|work] [--host <bind-host>] [--url-host <display-host>] [--foreground] [--open]
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Parse arguments
 PROJECT_DIR=""
+WORKSPACE_ROOT=""
+WORKSPACE_KIND="work"
 FOREGROUND="false"
 FORCE_BACKGROUND="false"
 BIND_HOST="127.0.0.1"
@@ -13,8 +15,24 @@ URL_HOST=""
 IDLE_TIMEOUT_MINUTES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --project-dir|--workspace-root|--workspace-kind|--host|--url-host|--idle-timeout-minutes)
+      if [[ $# -lt 2 || -z "$2" ]]; then
+        echo '{"error": "Option requires a value"}'
+        exit 1
+      fi
+      ;;
+  esac
+  case "$1" in
     --project-dir)
       PROJECT_DIR="$2"
+      shift 2
+      ;;
+    --workspace-root)
+      WORKSPACE_ROOT="$2"
+      shift 2
+      ;;
+    --workspace-kind)
+      WORKSPACE_KIND="$2"
       shift 2
       ;;
     --host)
@@ -92,22 +110,16 @@ fi
 
 umask 077
 
-SESSION_ID="$$-$(date +%s)"
+SESSION_DIR="$(node "$SCRIPT_DIR/session-workspace.cjs" create "$WORKSPACE_KIND" "$WORKSPACE_ROOT" "$PROJECT_DIR")" || exit 1
 
-if [[ -n "$PROJECT_DIR" ]]; then
-  SESSION_DIR="${PROJECT_DIR}/.brainstorm/${SESSION_ID}"
-  export BRAINSTORM_PORT_FILE="${PROJECT_DIR}/.brainstorm/.last-port"
-  export BRAINSTORM_TOKEN_FILE="${PROJECT_DIR}/.brainstorm/.last-token"
-else
-  SESSION_DIR="/tmp/brainstorm-${SESSION_ID}"
-fi
+report_start_error() {
+  node -e 'console.log(JSON.stringify({error:process.argv[1],session_dir:process.argv[2],workspace_kind:process.argv[3]}))' "$1" "$SESSION_DIR" "$WORKSPACE_KIND"
+}
 
 STATE_DIR="${SESSION_DIR}/state"
 PID_FILE="${STATE_DIR}/server.pid"
 LOG_FILE="${STATE_DIR}/server.log"
 SERVER_ID_FILE="${STATE_DIR}/server-instance-id"
-
-mkdir -p "${SESSION_DIR}/content" "$STATE_DIR"
 
 SERVER_ID=""
 if [[ -r /dev/urandom ]]; then
@@ -118,13 +130,6 @@ if ! [[ "$SERVER_ID" =~ ^[A-Za-z0-9_-]{32,64}$ ]]; then
 fi
 printf '%s\n' "$SERVER_ID" > "$SERVER_ID_FILE"
 chmod 600 "$SERVER_ID_FILE" 2>/dev/null || true
-
-# Kill any existing server
-if [[ -f "$PID_FILE" ]]; then
-  old_pid=$(cat "$PID_FILE")
-  kill "$old_pid" 2>/dev/null
-  rm -f "$PID_FILE"
-fi
 
 cd "$SCRIPT_DIR" || exit 1
 
@@ -144,7 +149,11 @@ if [[ "$FOREGROUND" == "true" ]]; then
   SERVER_PID=$!
   echo "$SERVER_PID" > "$PID_FILE"
   wait "$SERVER_PID"
-  exit $?
+  server_status=$?
+  if [[ "$server_status" != 0 ]]; then
+    report_start_error "Server exited unsuccessfully; reconcile the recorded session before retrying."
+  fi
+  exit "$server_status"
 fi
 
 # Background mode
@@ -165,7 +174,7 @@ for _ in {1..50}; do
       sleep 0.1
     done
     if [[ "$alive" != "true" ]]; then
-      echo "{\"error\": \"Server started but was killed. Retry with: $SCRIPT_DIR/start-server.sh${PROJECT_DIR:+ --project-dir $PROJECT_DIR} --host $BIND_HOST --url-host $URL_HOST --foreground\"}"
+      report_start_error "Server started but was killed. Reconcile this session, then retry the same command with --foreground and read its new paths and URL."
       exit 1
     fi
     grep "server-started" "$LOG_FILE" | head -1
@@ -174,5 +183,5 @@ for _ in {1..50}; do
   sleep 0.1
 done
 
-echo '{"error": "Server failed to start within 5 seconds"}'
+report_start_error "Server failed to start within 5 seconds; inspect and stop the recorded session before retrying."
 exit 1

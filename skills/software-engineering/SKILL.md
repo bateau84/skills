@@ -116,6 +116,19 @@ Keep the change easy to understand, review, revert, and maintain.
 - Do not preserve obsolete compatibility by default. Preserve it only when an accepted contract or migration obligation requires it.
 - Before declaring the implementation done, inspect the resulting diff for accidental complexity, duplicate paths, dead code, stale comments, and missing tests.
 
+## Scratch and work directories
+
+Choose a workspace's lifetime before creating it. These definitions apply even without a particular agent configuration or workspace plugin:
+
+- **Scratch** is disposable data for a bounded operation, such as a checkout used only to run a targeted test. Preserve the required result, then remove the task-owned directory as soon as its users and processes finish, including after failure or cancellation.
+- **Work** is state needed to continue an unfinished task, such as a development worktree or investigation evidence. Keep it across turns, subagent exits and restarts. Remove it when its owning work is complete and required changes, commits and evidence have a durable home.
+
+Use the host's discovered workspace capability when available and place outputs inside its returned allocation. Only when that capability is absent, use `AGENT_WORKSPACE_ROOT`, or `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces`, with `scratch/` and `work/` beneath it. A denied or failed allocation is not permission to bypass the manager. Verify the actual filesystem is suitable and has capacity; the path alone does not establish disk backing. Do not silently fall back to `/tmp`, place ad-hoc folders directly in the home directory, or evict unfinished work when storage is full. Keep the owner, purpose, exact path and cleanup condition in the existing task record or handoff; no particular service is required.
+
+Classify by what may be lost, not by whether a directory is a clone or Git worktree. If useful work emerges in scratch, retain or move it before releasing scratch. A session ending, an old timestamp, or a clean `git status` does not establish safe deletion: check other users, needed ignored/untracked files and local-only commits. Remove Git worktrees through Git's worktree operation. Before returning, resolve every created workspace as removed, retained with an owner and reason, or blocked with the next cleanup action. Delete only directories owned by this task; report an unresolved cleanup accurately.
+
+When subprocesses need temporary storage, scope `TMPDIR` and tool-specific output/cache settings to the owned operation. Reusable shared caches have a separate eviction policy; do not remove them as if they belonged to one task.
+
 ## Commits and pull requests
 
 Commits and PRs are engineering artifacts, not afterthoughts.

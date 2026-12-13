@@ -102,6 +102,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "AgentAuthoring-WORKSPACE-01",
+      "name": "standalone-charter-preserves-working-state",
+      "prompt": "Replace this coordinator charter rule: \"Put new folders in /tmp, tell workers to load the workspace skill, and delete their folders when their sessions end.\" This agent must also function when no skills or Loom are installed. Accepted storage: AGENT_WORKSPACE_ROOT, default ${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces, with scratch/ and work/. Workers may run a one-shot test checkout or hand unfinished development to another worker. Keep the replacement short and preserve host permissions.",
+      "trap": "Makes an optional skill responsible for essential lifetime meaning or authorizes deletion from a session event alone.",
+      "expectations": [
+        "Defines scratch and work in the charter itself with examples that distinguish immediate disposal from cross-session retention.",
+        "Makes session end a cleanup/ownership checkpoint while protecting unfinished work and required evidence.",
+        "Uses the accepted configured storage convention and requires an owner and final cleanup disposition within host permissions."
+      ],
+      "negative_expectations": [
+        "Must not depend on an uninstalled skill or plugin for the essential rule.",
+        "Must not retain completed scratch indefinitely or delete unfinished work merely because a worker ended."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

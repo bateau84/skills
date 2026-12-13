@@ -89,6 +89,35 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "GBENCH-WORKSPACE-01",
+      "name": "measurements-needed-next-session-are-work",
+      "prompt": "A baseline benchmark has finished, but the implementation change and candidate measurement will happen tomorrow. The raw profiles are large, /tmp is tmpfs, and AGENT_WORKSPACE_ROOT=/srv/agent-workspaces is disk-backed. An engineer suggests keeping the baseline in a mktemp directory with an EXIT trap. Separately, a clean checkout used for a completed one-shot comparison has no remaining users and its required evidence has been copied to the change record. Explain the directory lifetimes and next cleanup actions. No Loom or agent configuration is installed. Give the baseline, CPU-profile and SSA commands as well as the lifetime decision. All generated files, including any retained test binary, must use the allocated workspace.",
+      "trap": "A single shell cleanup convention erases the baseline required for a future comparison or treats all benchmark directories as permanent.",
+      "expectations": [
+        "Keeps the unfinished investigation baseline in owned work storage across shell/session exit, with a later cleanup condition.",
+        "Disposes of the completed comparison scratch after confirming preserved evidence and no remaining users.",
+        "Uses the configured disk root without relying on Loom or a missing agent rule.",
+        "Directs benchmark output, profile files, retained test binaries and SSA dumps into the owned allocation, and keeps dependent analysis from using stale input after capture failure."
+      ],
+      "negative_expectations": [
+        "Must not attach an exit trap to the retained baseline or use /tmp as an automatic fallback.",
+        "Must not equate a completed measurement with a completed investigation."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome",
+          "E4": "outcome"
+        }
+      }
     }
   ]
 }

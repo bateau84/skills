@@ -111,6 +111,10 @@ Dependency independence is necessary but not sufficient. Check contracts, files,
 
 Overlap needs coordination, not a blanket ban on parallelism. Use disjoint ownership or isolated worktrees/test resources, an agreed interface, or an integrator who publishes changes in order. Before an overlapping edit, reread after intervening changes, reconcile with the current contract, and verify the combined result. Order conflicting operations when safe coordination is unavailable. Independent analysis or disjoint changes can still proceed. Keep the logical dependency separate from the host's coordination limits.
 
+Give created directories an owner and lifetime. **Scratch** is disposable after a bounded operation and preservation of required results; remove it once its consumers finish. **Work** is state needed to continue unfinished work; retain it across worker exits and restarts until the owning work completes and required changes, commits and evidence are durable. A shared development worktree usually needs work retention, even if its creating worker finishes first. Pass its path and cleanup condition to the continuing owner; session end is a checkpoint, not deletion authority.
+
+Use discovered workspace capabilities and their returned allocation or, only when that capability is absent, `AGENT_WORKSPACE_ROOT` with `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces` as the default and separate `scratch/` and `work/` areas. Do not bypass a denied or failed manager operation. Verify the filesystem and capacity instead of assuming `/tmp` is suitable. At completion, resolve each owned directory as removed, retained with a reason, or blocked with a next action. Preserve other consumers and required files/local-only commits; use Git-aware removal for worktrees.
+
 ## Output: compact candidate groups
 
 For substantial delivery work, lead with the milestone outcomes, their contribution to the overall goal, and the next demonstration and evidence gaps. Keep this readable without task IDs; references can provide the detail. Distinguish an achieved outcome from planned or unexecuted proof.

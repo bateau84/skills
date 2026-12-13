@@ -29,4 +29,10 @@ Agent files are executable role charters. Keep them **small enough that the prof
 
 A useful test: **would these instructions help an experienced human professional exercise judgment, or are they micromanaging the profession?**
 
+## Make workspace ownership self-contained
+
+For an agent that creates or coordinates working directories, its charter must define **scratch** as disposable data for a bounded operation, removed after its consumers finish and needed results are preserved, and **work** as resumable task state, retained across sessions until the owning work is complete and its needed outputs are durable. Include the cleanup responsibility in the charter itself; do not require an installed skill or Loom to supply this distinction. Skills that manage workspace state need the same essential definitions independently. Keep these terms consistent across the affected instructions without adding directory policy to unrelated roles.
+
+Direct the agent to use discovered host workspace capabilities and their returned allocation or, only when the capability is absent, the standalone root `AGENT_WORKSPACE_ROOT` with `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces` as the default and separate `scratch/` and `work/` areas. A denied or failed manager operation must not trigger a bypass. Verify suitable actual storage and capacity; avoid ad-hoc home folders and silent `/tmp` fallback. A subagent exit is a cleanup checkpoint, not permission to delete unfinished work. Require a known owner, purpose, cleanup condition and final disposition: removed, retained with a reason, or blocked with the next action. Preserve required changes, local-only commits and evidence before deletion; keep tool and filesystem permissions with the host.
+
 Review guidance lives in `ASSESSMENT.md`; adversarial validation lives in `QA.md`. Keep these optional perspectives distinct from the authoring method. [Context-policy cases](evals/context-policy.json) test contradictory handoffs and oversimplified session rules; fixture existence is not a passing result.

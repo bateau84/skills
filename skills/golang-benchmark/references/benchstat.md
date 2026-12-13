@@ -1,5 +1,7 @@
 # benchstat Reference
 
+Before artifact-producing commands, [allocate or restore `WORKSPACE`](../SKILL.md#allocate-and-restore-the-artifact-path) as an owned absolute path. Use scratch for a bounded measurement whose evidence has been preserved; use work for a continuing investigation and retain the path across shells. Managed allocations use their manager for lifecycle operations; no manager denial permits a filesystem fallback. The commands below run from the source checkout and keep generated artifacts in that allocation.
+
 `benchstat` computes statistical summaries and A/B comparisons of Go benchmark results. A single benchmark run tells you nothing about variance — `benchstat` tells you whether the difference between two runs is real or noise.
 
 ## Installation
@@ -27,7 +29,7 @@ Use the standard Go benchmark function signature in `*_test.go`:
 Run benchmarks with `-count=10` or more. Each run produces one data point — you need at least 10 to compute a meaningful confidence interval:
 
 ```bash
-go test -run='^$' -bench=BenchmarkParse -benchmem -count=10 ./pkg/parser | tee old.txt
+go test -run='^$' -bench=BenchmarkParse -benchmem -count=10 ./pkg/parser | tee "$WORKSPACE/old.txt"
 ```
 
 `-run='^$'` skips unit tests so only benchmarks run — avoids wasting time on tests during measurement sessions.
@@ -41,13 +43,13 @@ Edit the code you want to optimize.
 Same command, same flags, same machine, same load conditions:
 
 ```bash
-go test -run='^$' -bench=BenchmarkParse -benchmem -count=10 ./pkg/parser | tee new.txt
+go test -run='^$' -bench=BenchmarkParse -benchmem -count=10 ./pkg/parser | tee "$WORKSPACE/new.txt"
 ```
 
 ### Step 4: Compare
 
 ```bash
-benchstat old.txt new.txt
+benchstat "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 ```
 
 Output:
@@ -152,13 +154,13 @@ Not a flag but a syntax feature — label input files for clearer column headers
 
 ```bash
 # Default: file names become column headers
-benchstat old.txt new.txt
+benchstat "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Custom labels
-benchstat baseline=old.txt optimized=new.txt
+benchstat baseline="$WORKSPACE/old.txt" optimized="$WORKSPACE/new.txt"
 
 # Multiple versions
-benchstat v1=v1.txt v2=v2.txt v3=v3.txt
+benchstat v1="$WORKSPACE/v1.txt" v2="$WORKSPACE/v2.txt" v3="$WORKSPACE/v3.txt"
 ```
 
 The first input is always the **base** for comparison. All subsequent inputs are compared against it.
@@ -205,25 +207,25 @@ Filters select which benchmarks to include before grouping and comparison. The s
 
 ```bash
 # Only Parse benchmarks
-benchstat -filter '.name:Parse' old.txt new.txt
+benchstat -filter '.name:Parse' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Only benchmarks with size=4096 sub-parameter
-benchstat -filter '/size:4096' old.txt new.txt
+benchstat -filter '/size:4096' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Exclude Parallel benchmarks
-benchstat -filter '-.name:/Parallel/' old.txt new.txt
+benchstat -filter '-.name:/Parallel/' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Linux amd64 only
-benchstat -filter 'goos:linux goarch:amd64' old.txt new.txt
+benchstat -filter 'goos:linux goarch:amd64' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Multiple benchmark names
-benchstat -filter '.name:(Parse OR Encode OR Decode)' old.txt new.txt
+benchstat -filter '.name:(Parse OR Encode OR Decode)' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Complex: Linux or Darwin, not internal packages, only sec/op metric
-benchstat -filter '(goos:linux OR goos:darwin) -pkg:/internal/ .unit:sec/op' old.txt new.txt
+benchstat -filter '(goos:linux OR goos:darwin) -pkg:/internal/ .unit:sec/op' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 
 # Regex: all benchmarks starting with Bench
-benchstat -filter '.name:/^Bench/' old.txt new.txt
+benchstat -filter '.name:/^Bench/' "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 ```
 
 ## Projection Examples
@@ -231,9 +233,9 @@ benchstat -filter '.name:/^Bench/' old.txt new.txt
 ### Default: before/after file comparison
 
 ```bash
-benchstat old.txt new.txt
+benchstat "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 # Equivalent to:
-benchstat -table .config -row .fullname -col .file old.txt new.txt
+benchstat -table .config -row .fullname -col .file "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 ```
 
 Creates one row per benchmark, one column per file.
@@ -243,7 +245,7 @@ Creates one row per benchmark, one column per file.
 When a single benchmark file contains multiple sub-benchmarks (e.g., `BenchmarkEncode/format=json` and `BenchmarkEncode/format=gob`):
 
 ```bash
-benchstat -col /format bench.txt
+benchstat -col /format "$WORKSPACE/bench.txt"
 ```
 
 Creates columns for each value of `/format`, comparing them against each other.
@@ -251,7 +253,7 @@ Creates columns for each value of `/format`, comparing them against each other.
 ### Simplify rows to base name only
 
 ```bash
-benchstat -col /format -row .name bench.txt
+benchstat -col /format -row .name "$WORKSPACE/bench.txt"
 ```
 
 Strips sub-benchmark configuration from row names, making the table more compact.
@@ -260,13 +262,13 @@ Strips sub-benchmark configuration from row names, making the table more compact
 
 ```bash
 # Force gob first, then json (instead of alphabetical)
-benchstat -col '/format@(gob json)' bench.txt
+benchstat -col '/format@(gob json)' "$WORKSPACE/bench.txt"
 ```
 
 ### Group by GOMAXPROCS
 
 ```bash
-benchstat -col /gomaxprocs bench.txt
+benchstat -col /gomaxprocs "$WORKSPACE/bench.txt"
 ```
 
 Compares performance across different GOMAXPROCS values within the same file.
@@ -274,7 +276,7 @@ Compares performance across different GOMAXPROCS values within the same file.
 ### Separate tables per package
 
 ```bash
-benchstat -table pkg old.txt new.txt
+benchstat -table pkg "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 ```
 
 Creates one table per package — useful when comparing benchmarks across multiple packages.
@@ -283,13 +285,13 @@ Creates one table per package — useful when comparing benchmarks across multip
 
 ```bash
 # Suppress "benchmarks vary in /gomaxprocs" warning
-benchstat -row .name -ignore /gomaxprocs bench.txt
+benchstat -row .name -ignore /gomaxprocs "$WORKSPACE/bench.txt"
 ```
 
 ### Compare three versions
 
 ```bash
-benchstat v1=v1.txt v2=v2.txt v3=v3.txt
+benchstat v1="$WORKSPACE/v1.txt" v2="$WORKSPACE/v2.txt" v3="$WORKSPACE/v3.txt"
 ```
 
 Shows v2 vs v1 and v3 vs v1 (first input is always the base).
@@ -298,7 +300,7 @@ Shows v2 vs v1 and v3 vs v1 (first input is always the base).
 
 ```bash
 # Rows = benchmark name, columns = OS, separate tables per architecture
-benchstat -row .name -col goos -table goarch results.txt
+benchstat -row .name -col goos -table goarch "$WORKSPACE/results.txt"
 ```
 
 ## Unit Metadata
@@ -328,17 +330,17 @@ Sequential runs (all old, then all new) are vulnerable to **systematic bias** �
 
 ```bash
 # Pre-compile both versions to avoid measuring compilation time
-go test -c -o old.test ./pkg/parser
+go test -c -o "$WORKSPACE/old.test" ./pkg/parser
 # ... make your change ...
-go test -c -o new.test ./pkg/parser
+go test -c -o "$WORKSPACE/new.test" ./pkg/parser
 
 # Interleave runs — alternating reduces systematic bias
 for i in $(seq 1 10); do
-    ./old.test -test.bench=BenchmarkParse -test.benchmem >> old.txt
-    ./new.test -test.bench=BenchmarkParse -test.benchmem >> new.txt
+    "$WORKSPACE/old.test" -test.bench=BenchmarkParse -test.benchmem >> "$WORKSPACE/old.txt"
+    "$WORKSPACE/new.test" -test.bench=BenchmarkParse -test.benchmem >> "$WORKSPACE/new.txt"
 done
 
-benchstat old.txt new.txt
+benchstat "$WORKSPACE/old.txt" "$WORKSPACE/new.txt"
 ```
 
 Pre-compiling with `go test -c` is critical — without it, each `go test -bench` invocation includes compilation time, which varies and contaminates results.
@@ -361,7 +363,7 @@ At α=0.05, expect ~5% of benchmarks to randomly report significance with no rea
 Analyze variance of a single run without comparison:
 
 ```bash
-benchstat bench.txt
+benchstat "$WORKSPACE/bench.txt"
 ```
 
 Shows median and confidence interval for each benchmark. Use to:

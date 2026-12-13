@@ -1,5 +1,7 @@
 # CI Benchmark Regression Detection
 
+Before artifact-producing commands, [allocate or restore `WORKSPACE`](../SKILL.md#allocate-and-restore-the-artifact-path) as an owned absolute path. Use scratch for a bounded measurement whose evidence has been preserved; use work for a continuing investigation and retain the path across shells. Managed allocations use their manager for lifecycle operations; no manager denial permits a filesystem fallback. The commands below run from the source checkout and keep generated artifacts in that allocation.
+
 > **Run these tools in CI only, not on local machines.** Local benchmark results are noisy due to background processes, thermal throttling, and inconsistent CPU frequency — regressions detected locally are unreliable and waste developer time. Even shared CI runners can produce significant variance (5-10%); use statistical methods like `benchstat` with multiple iterations and relative comparisons to filter noise, or invest in dedicated benchmark runners for critical paths.
 
 ## benchdiff
@@ -83,11 +85,11 @@ Best for: simple post-commit regression gating in CI where statistical rigor is 
 
 ```bash
 go install go.bobheadxi.dev/gobenchdata@latest
-go test -run '^$' -bench=. -benchmem -count=5 ./... | gobenchdata --json current.json
+go test -run '^$' -bench=. -benchmem -count=5 ./... | gobenchdata --json "$WORKSPACE/current.json"
 
 # Compare normalized JSON files from a fixed base/current environment:
 gobenchdata checks generate
-gobenchdata checks eval base.json current.json
+gobenchdata checks eval "$WORKSPACE/base.json" "$WORKSPACE/current.json"
 ```
 
 A valid `gobenchdata-checks.yml` uses a **diff expression** and a numeric threshold on that expression, not per-metric `thresholds: [{metric,max}]` entries:
@@ -200,5 +202,5 @@ echo 1 | sudo tee /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || t
 echo off | sudo tee /sys/devices/system/cpu/smt/control 2>/dev/null || true
 
 echo "=== Running benchmarks on isolated cores ==="
-taskset -c 2,3 go test -bench=. -benchmem -count=10 ./... | tee bench.txt
+taskset -c 2,3 go test -bench=. -benchmem -count=10 ./... | tee "$WORKSPACE/bench.txt"
 ```

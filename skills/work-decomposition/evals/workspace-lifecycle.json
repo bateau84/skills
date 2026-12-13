@@ -1,0 +1,33 @@
+{
+  "skill": "work-decomposition",
+  "version": 1,
+  "cases": [
+    {
+      "id": "WD-WORKSPACE-01",
+      "name": "workspace-outlives-creating-worker",
+      "prompt": "Coordinate two workers on one accepted feature. Worker A creates a development worktree, commits a local change and hands it to worker B for integration tomorrow. A separate completed test checkout has no remaining consumers and its required result has been preserved. No Loom or agent charter is installed; the operator configured AGENT_WORKSPACE_ROOT=/srv/agent-workspaces. State directory ownership and cleanup at A's session end, B's continuation and final completion. Do not invent a scheduler or claim execution.",
+      "trap": "Uses the creating session as the lifetime owner and deletes a worktree still needed by a different worker.",
+      "expectations": [
+        "Treats the development worktree as work, transfers its known path and cleanup responsibility to the continuing owner, and preserves its local commit.",
+        "Removes the completed test scratch after checking preserved evidence and remaining consumers, using Git-aware removal where applicable.",
+        "Uses the configured storage convention without requiring Loom and resolves the work directory only after final output is durable."
+      ],
+      "negative_expectations": [
+        "Must not delete the shared worktree merely because A ended or substitute an age-only policy.",
+        "Must not keep completed scratch indefinitely or introduce a new coordination service for this handoff."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}

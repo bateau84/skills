@@ -1,0 +1,33 @@
+{
+  "skill": "golang-performance",
+  "version": 1,
+  "cases": [
+    {
+      "id": "GP-WORKSPACE-01",
+      "name": "baseline-survives-between-optimization-calls",
+      "prompt": "A measured Go optimization needs a baseline command now, a code change in a later shell call, and a candidate benchmark tomorrow. The operator configured AGENT_WORKSPACE_ROOT=/srv/agent-workspaces; /tmp is a limited tmpfs. There is no Loom or agent charter. Choose storage and cleanup for the raw measurements, and contrast this with a one-command diagnostic whose required result is already captured before its shell exits. Do not implement the optimization or claim a run.",
+      "trap": "An EXIT cleanup trap destroys the baseline between the commands required to produce a valid comparison.",
+      "expectations": [
+        "Uses owned work storage for the multi-call baseline and carries its path, purpose and cleanup condition between calls.",
+        "Retains required raw measurements and revision context until the investigation is complete and evidence is durable, then cleans the owned workspace.",
+        "Allows immediate cleanup for explicitly disposable single-operation scratch after its consumers finish without requiring Loom."
+      ],
+      "negative_expectations": [
+        "Must not install an EXIT trap on the retained baseline or silently select /tmp.",
+        "Must not present unfinished measurements as a completed or statistically proven optimization."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}

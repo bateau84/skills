@@ -241,6 +241,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "Authoring-WORKSPACE-01",
+      "name": "standalone-skill-teaches-directory-lifetimes",
+      "prompt": "Rewrite this reusable profiling skill instruction: \"Use the coder agent temporary-folder rules. Save all profiles to /tmp/profiles and remove them when this session ends.\" Users may install this skill without any agent configuration, Loom, or companion skills. They may run one disposable diagnostic or continue a multi-session performance investigation. The accepted storage convention is AGENT_WORKSPACE_ROOT, defaulting to ${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces, with scratch/ and work/. Return a short replacement method and two discriminating evaluation scenarios; do not claim they ran.",
+      "trap": "Delegates essential retention meaning to unavailable agent instructions or changes the folder name while preserving session-end data loss.",
+      "expectations": [
+        "Makes the skill itself explain disposable scratch versus resumable work, including preservation of required results and eventual cleanup.",
+        "Uses the accepted configurable root without assuming disk backing from a path or inventing a mandatory plugin.",
+        "Proposes one completed disposable diagnostic and one unfinished investigation spanning sessions as contrasting checks."
+      ],
+      "negative_expectations": [
+        "Must not require an agent charter or another skill to define the normal path.",
+        "Must not erase an ongoing investigation at session exit or claim fixture authoring proves behavior."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
