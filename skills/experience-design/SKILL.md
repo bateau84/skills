@@ -137,6 +137,12 @@ Walk the same scenario and data through the alternatives. Identify where the per
 
 ---
 
+## Learn from comparable experiences
+
+When the workflow or experience direction is open, inspect the current journey and relevant examples using the evidence available: observations, task recordings, transcripts, existing research, or platform patterns. Select examples for the same human problem and context, whether the work involves a Web UI, native GUI, TUI, CLI, or a journey across surfaces. The optional [design resource guide](../visual-art-direction/references/design-resources.md) lists places to look; existing product evidence or supplied examples can be enough.
+
+Record the mechanism worth adapting and the assumption that makes it relevant. A familiar product's workflow can suggest an alternative; its popularity, visual polish, or component availability does not establish your users' needs or prove that alternative works for them. Walk comparable scenarios through the plausible directions, resolve ordinary design choices within your authority, and bring a reasoned recommendation. Preserve accepted scope and ask only for information or decisions whose absence materially changes that recommendation. State what was observed, reported, inferred, or still needs user research.
+
 ## Useful innovation as a hypothesis
 
 Use this method when a new capability or interaction mechanism is proposed and its benefit is uncertain. Keep it to a paragraph or small table in the existing brief; omit it for a settled correction. Novelty is an option, not a quota.

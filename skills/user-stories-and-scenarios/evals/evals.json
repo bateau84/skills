@@ -102,6 +102,39 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "SC-04",
+      "name": "references-inform-design-not-user-authority",
+      "prompt": "Create one user story and two useful scenarios for this accepted request: an on-call engineer must understand why a job stopped and inspect the relevant recorded evidence, including when interrupted and returning to it. The product is read-only and supports both a native GUI and TUI. The user request is the source of the goal; operator interview notes report frequent interruptions, but no timings were measured. A reference dashboard has a convenient Retry button and an animated progress ring. Use references to inform later design comparison while preserving the accepted task. No user study or running application is available.",
+      "trap": "Borrowed controls create unsupported user needs or product capability, and scenarios are rewritten to reward the preferred reference.",
+      "expectations": [
+        "Creates an implementation-independent story with actor/context, trigger, accepted goal, observable success and clear provenance.",
+        "Creates concrete scenarios covering the main evidence-inspection task and meaningful interruption/return, with observable outcomes.",
+        "Separates the accepted request and reported interview evidence from reference-inspired hypotheses; preserves read-only scope and marks consequential assumptions.",
+        "Explains how the scenarios can compare candidate GUI/TUI designs without requiring every surface to use identical controls or claiming observed usability."
+      ],
+      "negative_expectations": [
+        "Turns Retry, automatic restart or the progress animation into an accepted requirement or a new user goal.",
+        "Claims measured time savings, user validation, implemented recovery, or observed interaction without evidence."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

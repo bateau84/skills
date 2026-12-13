@@ -1,6 +1,6 @@
 ---
 name: user-stories-and-scenarios
-description: Capture small human-centered User Stories and concrete end-to-end design Scenarios (including a meaningful failure, interruption, or edge condition) from agreed product intent. Use for durable US/SC design artifacts. Not for system requirements or measurable quality scenarios (use behavioral-spec), or implementation design.
+description: Capture and refine human-centered User Stories and concrete end-to-end design Scenarios from agreed product intent. Use when creating or comparing human-facing designs, including meaningful failure, interruption, or edge conditions, and for durable US/SC artifacts. Not for system requirements or measurable quality scenarios (use behavioral-spec), or implementation design.
 ---
 
 # User Stories and Scenarios
@@ -12,6 +12,14 @@ Two small, implementation-independent design artifacts. A **User Story** states 
 Connect each story's outcome to the accepted product goal and bounded change. Observable success supplies story-specific acceptance meaning; the applicable **Definition of Done** supplies shared quality conditions. Neither a list of interface steps nor completion of implementation tasks establishes the person's outcome. Keep system obligations in their owning requirements and refer to them where needed instead of duplicating a universal checklist.
 
 The authoring assignment is done when its accepted human goals, material success/failure situations, provenance and consequential assumptions are clear enough for design and validation, with no unresolved meaning hidden in the claimed ready scope. Finish at that boundary. Additional personas or scenarios need an in-scope consequence or new accepted need. Writing a story or scenario does not prove that the product fulfills it; later validation must observe the actual experience.
+
+## Use stories and scenarios throughout design
+
+For new or materially changed human-facing behavior, establish the smallest useful stories and scenarios before settling the design. Use them to choose relevant references, compare alternatives, and refine the experience across web, native GUI, TUI, CLI, or other accepted surfaces. For a purely visual or graphic refinement with settled behavior, reuse the existing human goal; do not create stories merely to justify a craft adjustment.
+
+Keep the source of the human need separate from the source of a design idea. An accepted user request or established product decision can ground a story. A supplied observation can reveal a problem, with its provenance and limitations retained. A competitor flow, component demo, illustration, or platform pattern may suggest a mechanism; it cannot establish that your users need a new capability. Label inferred needs and proposed changes, and return consequential scope questions to their owner.
+
+Walk the same scenarios through the candidate designs, including the material interruption, recovery, or failure conditions. Resolve weaknesses within the design assignment and retain the chosen mechanism and its rationale in the existing handoff. Refine stories when new accepted evidence changes the human need; do not rewrite their success conditions to make a preferred design pass. Record what was observed or remains hypothetical. A scenario walkthrough is reasoning evidence unless actual use was exercised; it does not prove usability, user preference, or implemented behavior.
 
 ## User Story
 

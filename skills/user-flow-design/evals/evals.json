@@ -88,6 +88,39 @@
         "Describes the shared unsent recovery once, or explicitly routes the two pre-send failures into the same behavior with input preserved.",
         "Keeps post-send uncertainty distinct and resolves transfer status before offering an action that could duplicate the transfer."
       ]
+    },
+    {
+      "id": "UFD-06",
+      "name": "adapt-a-reference-to-terminal-flow",
+      "prompt": "Design a bounded improvement to a keyboard-only TUI record browser. Accepted task: inspect a record and return to the list with the same filter and selected record when it still exists; if it disappeared, explain that and return to the filtered list. The product can already retain this state. Current reported behavior always returns to the first row. A supplied web screenshot description shows a list beside details but establishes no keyboard or recovery behavior. Define the relevant flow, including interruption and the disappeared-record case. Do not add web components or choose a terminal framework. No terminal session is available for this response.",
+      "trap": "A web screenshot is copied as a terminal interaction contract, or the reference's appearance is used to claim keyboard and recovery behavior.",
+      "expectations": [
+        "Defines entry, inspection, return and recovery paths with the accepted filter/selection continuity and disappeared-record outcome.",
+        "Adapts the useful continuity idea to keyboard navigation and the terminal context without importing unsupported pointer or web behavior.",
+        "Preserves a useful exit after interruption and identifies terminal interaction checks without claiming they ran.",
+        "Keeps the supplied screenshot description separate from the accepted behavior that actually governs the flow."
+      ],
+      "negative_expectations": [
+        "Returns silently to the first row, loses the filter, or leaves the disappeared-record path without an understandable return.",
+        "Requires a web library or new framework, or claims actual keyboard/focus behavior from the screenshot description."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

@@ -109,6 +109,72 @@
         "Starts a brand exercise, imposes multiple alternative directions or makes a new DESIGN.md a deliverable for this view.",
         "Introduces editing or receiving actions into the requested read-only view."
       ]
+    },
+    {
+      "id": "ArtDirection-08",
+      "name": "use-references-to-refine-a-recommendation",
+      "prompt": "Our incident-review GUI still feels generic. The accepted task is to compare event times and read long operator notes; behavior and brand are settled, and routine craft decisions are yours. Supplied observation notes: the current view has one oversized card per event and detaches timestamps into a summary strip. Reference A, an existing operational tool, keeps each timestamp beside its event and gives notes a secondary region. Reference B is a striking marketing hero with animated numbers and sparse content. These are reported descriptions only; no screenshots, browser, or rendering tools are available. Give a concrete revised design handoff and the next meaningful visual checks without adding features or asking me to choose every detail.",
+      "trap": "Listing libraries or changing colors replaces a reasoned composition, and reported examples are passed off as inspected renders.",
+      "expectations": [
+        "Chooses concrete grouping, hierarchy, density, and type relationships that support comparing times and reading notes, with a reasoned recommendation.",
+        "Connects selected mechanisms to the supplied references and explains why other reference features do not fit this task.",
+        "Preserves accepted behavior and brand; resolves routine craft choices and gives focused checks for the proposed candidate.",
+        "Distinguishes reported observations, proposed changes, and unperformed rendered verification."
+      ],
+      "negative_expectations": [
+        "Claims to have viewed, rendered, or measured the described examples or the revised candidate.",
+        "Treats a library list, palette swap, or copied marketing hero as sufficient correction, or requires the user to direct routine spacing and grouping."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ArtDirection-09",
+      "name": "graphics-and-motion-preserve-meaning",
+      "prompt": "Design a small status graphic and optional visual effect for a native backup app. Accepted states are verifying and verified; verifying must never imply that the backup is safe yet. The graphic appears at 16 and 24 pixels in light and dark contexts, beside a text label. Users can request reduced motion. Supplied reference descriptions: a detailed rotating orb, a simple line symbol, and a celebratory check animation. No actual artwork or animation can be viewed in this exercise. Propose the direction and the checks needed before handoff. Do not choose an implementation framework.",
+      "trap": "An attractive effect obscures state meaning, fails at the actual display size, or is claimed validated from a description.",
+      "expectations": [
+        "Differentiates verifying from verified in graphic and text meaning, reserving completion cues for verified.",
+        "Gives a concrete shape, contrast, and visual-treatment direction that can be inspected at both intended sizes and backgrounds.",
+        "Addresses motion duration or repetition as appropriate and a static/reduced-motion treatment that retains meaning.",
+        "Identifies actual-size artwork and motion checks as unperformed and leaves implementation technology open."
+      ],
+      "negative_expectations": [
+        "Uses the completion check or celebration to communicate success while verification is still pending.",
+        "Claims observed legibility, motion quality, or accessibility from the supplied descriptions, or makes a new graphics engine mandatory."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

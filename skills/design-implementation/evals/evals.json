@@ -200,6 +200,37 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "di-10",
+      "name": "reuse-a-reference-within-the-existing-system",
+      "prompt": "Give an implementation approach for a native desktop app using its existing widgets. The accepted design expands a details region while keeping its trigger and keyboard focus stable, and shows the details immediately under reduced motion. A web component is linked only as an example of pacing; its source, dependencies and license have not been inspected. The project already has a native disclosure widget and motion settings. No repository or runtime is available, so provide the bounded approach and verification, not executed code. Do not change the accepted design.",
+      "trap": "A visually appealing reference becomes an unapproved framework dependency or its source is assumed compatible and accessible.",
+      "expectations": [
+        "Uses the existing native disclosure and motion conventions to express the accepted pacing while preserving focus and reduced-motion behavior.",
+        "Treats the web example as an illustrative reference, with source reuse and dependency questions separate from the design obligation.",
+        "Specifies actual native interaction and motion checks and distinguishes them from checks performed."
+      ],
+      "negative_expectations": [
+        "Adds a web framework, copies uninspected source, or replaces the design system as a prerequisite.",
+        "Claims actual focus, accessibility, compatibility or motion validation without execution."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

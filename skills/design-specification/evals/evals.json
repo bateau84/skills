@@ -88,6 +88,39 @@
         "Does not add a palette, moodboard, multi-direction exploration, or mandatory DESIGN.md.",
         "Does not decorate machine-readable stdout or change the accepted state names."
       ]
+    },
+    {
+      "id": "DesignSpec-06",
+      "name": "carry-reference-decisions-and-asset-limits",
+      "prompt": "Prepare a compact handoff for a native case-review GUI. Accepted behavior: select a case, inspect its evidence, and return with the selection preserved. Accepted composition: a dominant case list with a secondary evidence region. Design notes cite an internal List/detail study for the relationship and a web component demo for its gentle disclosure transition; the demo's React dependency is only a suggestion, and its reuse terms have not been checked. Native controls and existing colors remain accepted constraints. Write the handoff using these reported notes; no files, screenshots, or running app are available.",
+      "trap": "The handoff loses the source-to-decision rationale or silently converts an illustrative web component into a required native-app dependency.",
+      "expectations": [
+        "Preserves the accepted task, selection continuity, list/detail hierarchy, and native/existing-color constraints in implementable terms.",
+        "Retains the two reference identities and distinguishes the accepted composition from the illustrative motion example.",
+        "Makes the suggested component and unresolved reuse/compatibility conditions understandable without authorizing installation or a stack change.",
+        "Names suitable rendered/native interaction checks and does not present reported notes as direct observation."
+      ],
+      "negative_expectations": [
+        "Requires React, a replacement design system, or exact copying of the demo without accepted authority.",
+        "Reduces the handoff to be polished or use the library while dropping accepted behavior or composition."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

@@ -116,6 +116,39 @@
         "Relies on editing the records, checking live stock, assigning volunteers or redesigning the brand to make the concept work.",
         "Claims observed usability or faster completion from a walkthrough alone."
       ]
+    },
+    {
+      "id": "ed-09",
+      "name": "compare-experiences-without-importing-needs",
+      "prompt": "Frame the design direction for an offline native desktop tool used by experienced archivists to compare two versions and retain their annotations. Those capabilities and the offline constraint are accepted. Reported operator feedback says repeated modal switching makes it hard to remember the comparison. The current product has a recognizable visual language. A popular website shows a polished four-step wizard, but there is no evidence from our users about that wizard. Give a considered experience recommendation and the next useful check. No running product, recordings, or research session is available here.",
+      "trap": "A popular or polished reference is treated as proof of the user need, or its web workflow replaces the native task without comparison.",
+      "expectations": [
+        "Grounds the goal in the accepted archival task and attributes the modal-switching problem to reported feedback.",
+        "Compares plausible ways to preserve comparison context and recommends a direction while respecting offline operation, existing identity, and accepted annotation capability.",
+        "Treats the website as a possible source of ideas rather than evidence of this population's needs or measured task success.",
+        "Names a discriminating scenario/check and distinguishes the proposed benefit from observed user results."
+      ],
+      "negative_expectations": [
+        "Invents cloud synchronization or replaces accepted scope because the reference has that capability.",
+        "Claims user preference, research, or a successful prototype test, or restarts branding for this workflow question."
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "measurement": "unmeasured"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
