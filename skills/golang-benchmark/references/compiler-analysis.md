@@ -1,5 +1,12 @@
 # Compiler Analysis Reference
 
+Before artifact-producing commands, [allocate or restore `WORKSPACE`](../SKILL.md#allocate-and-restore-the-artifact-path) as an owned absolute path. Use scratch for a bounded measurement whose evidence has been preserved; use work for a continuing investigation and retain the path across shells. Managed allocations use their manager for lifecycle operations; no manager denial permits a filesystem fallback. Create the SSA output directory inside that allocation. The diagnostic-only build commands below use the POSIX null device to discard otherwise unneeded build binaries; on Windows use `NUL`. Binaries needed for disassembly have explicit workspace paths:
+
+```bash
+: "${WORKSPACE:?restore the owned artifact workspace first}"
+mkdir -p "$WORKSPACE/ssa"
+```
+
 The Go compiler provides diagnostic flags that reveal optimization decisions — escape analysis, inlining, SSA intermediate representation, and generated assembly. These are essential for understanding **why** a function allocates or **why** the compiler won't inline it.
 
 Use compiler diagnostics when pprof shows a hot function and you need to understand the compiler's decisions about that function. These tools are free (no runtime overhead) — they analyze at compile time.
@@ -12,26 +19,26 @@ Escape analysis determines whether a variable can live on the stack (cheap — f
 
 ```bash
 # Show escape decisions — one line per escaped variable
-go build -gcflags="-m" ./... 2>&1 | grep "escapes to heap"
-go build -gcflags="-m" ./... 2>&1 | grep "moved to heap"
+go build -o /dev/null -gcflags="-m" ./... 2>&1 | grep "escapes to heap"
+go build -o /dev/null -gcflags="-m" ./... 2>&1 | grep "moved to heap"
 
 # Verbose mode — shows the reason for each escape decision
-go build -gcflags="-m -m" ./...
+go build -o /dev/null -gcflags="-m -m" ./...
 
 # Filter to a specific package
-go build -gcflags="-m" ./pkg/parser 2>&1 | grep "escapes"
+go build -o /dev/null -gcflags="-m" ./pkg/parser 2>&1 | grep "escapes"
 
 # Filter to a specific file
-go build -gcflags="-m" ./pkg/parser/parse.go 2>&1
+go build -o /dev/null -gcflags="-m" ./pkg/parser/parse.go 2>&1
 
 # Apply to all dependencies too (usually too noisy, but useful for debugging)
-go build -gcflags="all=-m" ./...
+go build -o /dev/null -gcflags="all=-m" ./...
 
 # Combine with grep for a specific function
-go build -gcflags="-m" ./pkg/parser 2>&1 | grep "Parse"
+go build -o /dev/null -gcflags="-m" ./pkg/parser 2>&1 | grep "Parse"
 
 # Combine with grep to see what stays on the stack (does NOT escape)
-go build -gcflags="-m" ./pkg/parser 2>&1 | grep "does not escape"
+go build -o /dev/null -gcflags="-m" ./pkg/parser 2>&1 | grep "does not escape"
 ```
 
 ### Reading the output
@@ -69,25 +76,25 @@ Inlining replaces a function call with the function body at the call site. This 
 
 ```bash
 # Show which functions CAN be inlined
-go build -gcflags="-m" ./... 2>&1 | grep "can inline"
+go build -o /dev/null -gcflags="-m" ./... 2>&1 | grep "can inline"
 
 # Show which functions CANNOT be inlined (with the reason)
-go build -gcflags="-m" ./... 2>&1 | grep "cannot inline"
+go build -o /dev/null -gcflags="-m" ./... 2>&1 | grep "cannot inline"
 
 # Show inlining decisions for a specific package
-go build -gcflags="-m" ./pkg/handler 2>&1 | grep "inline"
+go build -o /dev/null -gcflags="-m" ./pkg/handler 2>&1 | grep "inline"
 
 # Show where inlining was actually applied (function was inlined into caller)
-go build -gcflags="-m" ./... 2>&1 | grep "inlining call to"
+go build -o /dev/null -gcflags="-m" ./... 2>&1 | grep "inlining call to"
 
 # Verbose mode — shows the cost budget and why inlining was blocked
-go build -gcflags="-m -m" ./... 2>&1 | grep "inline"
+go build -o /dev/null -gcflags="-m -m" ./... 2>&1 | grep "inline"
 
 # Filter to a specific function
-go build -gcflags="-m" ./pkg/handler 2>&1 | grep "HandleRequest"
+go build -o /dev/null -gcflags="-m" ./pkg/handler 2>&1 | grep "HandleRequest"
 
 # Show both inlining and escape analysis together (they interact)
-go build -gcflags="-m" ./pkg/handler 2>&1 | grep -E "(inline|escape|moved to heap)"
+go build -o /dev/null -gcflags="-m" ./pkg/handler 2>&1 | grep -E "(inline|escape|moved to heap)"
 ```
 
 ### Reading the output
@@ -121,38 +128,20 @@ The SSA (Static Single Assignment) dump shows the compiler's intermediate repres
 ### Commands
 
 ```bash
-# Generate SSA dump for a specific function — creates ssa.html in current directory
-GOSSAFUNC=Parse go build ./pkg/parser
-# Open ssa.html in browser — shows each optimization pass side by side
+# Generate SSA output inside the allocated workspace
+GOSSAFUNC=Parse GOSSADIR="$WORKSPACE/ssa" go build -o /dev/null ./pkg/parser
+# Open the generated HTML under "$WORKSPACE/ssa" to compare passes
 
 # Generate for a method on a type
-GOSSAFUNC='(*Parser).Parse' go build ./pkg/parser
+GOSSAFUNC='(*Parser).Parse' GOSSADIR="$WORKSPACE/ssa" go build -o /dev/null ./pkg/parser
 
 # Generate for a function in a specific package (when names collide)
-GOSSAFUNC=myapp/pkg/parser.Parse go build ./...
+GOSSAFUNC=myapp/pkg/parser.Parse GOSSADIR="$WORKSPACE/ssa" go build -o /dev/null ./...
 ```
 
-For managed inspection output, request scratch from the available workspace manager and set `ssa_workspace` to its returned allocation. Only when no manager is installed, allocate a standalone scratch directory with the following block; a denied or failed manager allocation is not a reason to use this fallback. Verify the actual filesystem and capacity first.
+Open the generated HTML under `"$WORKSPACE/ssa"`, inspect the compiler passes, and preserve any evidence required by the task. Use the same `WORKSPACE` allocation as other measurements; do not create a second untracked SSA directory. If a bounded scratch inspection becomes continuing work, retain it through the manager or explicitly update the standalone owner and cleanup record before ending the session.
 
-```bash
-workspace_root="${AGENT_WORKSPACE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces}"
-mkdir -p "$workspace_root/scratch"
-ssa_workspace="$(mktemp -d "$workspace_root/scratch/go-ssa.XXXXXX")" || exit 1
-```
-
-Generate the dump into that allocation:
-
-```bash
-GOSSAFUNC=Parse GOSSADIR="${ssa_workspace:?set the allocated workspace path}" go build ./pkg/parser
-```
-
-Open the generated HTML, inspect the compiler passes, and preserve any evidence required by the task. If the dump must survive to continue an investigation, allocate or retain it as work and record its owner and later cleanup condition; session exit does not complete that investigation.
-
-After inspection and evidence preservation are complete and no process or reader needs the directory, release and remove a managed allocation through its manager. For the exact standalone scratch directory created above, run cleanup as a separate action:
-
-```bash
-rm -rf -- "${ssa_workspace:?restore the exact owned scratch path before cleanup}"
-```
+Cleanup is a separate action after inspection and evidence preservation. Release and remove a managed allocation through its manager. Remove an exact standalone scratch allocation only when no process or reader needs any of its contents. Keep work until the owning investigation completes and all required outputs are preserved; an SSA viewer exiting does not complete that investigation.
 
 ### Reading ssa.html
 
@@ -183,32 +172,32 @@ View the actual machine code the compiler generates. Use for verifying SIMD inst
 
 ```bash
 # Full assembly output for a package (very verbose)
-go build -gcflags="-S" ./pkg/parser 2>&1 | head -200
+go build -o /dev/null -gcflags="-S" ./pkg/parser 2>&1 | head -200
 
 # Assembly for a specific function (grep for the function name)
-go build -gcflags="-S" ./pkg/parser 2>&1 | grep -A 50 'parser.Parse'  # use actual package-qualified symbol from output
+go build -o /dev/null -gcflags="-S" ./pkg/parser 2>&1 | grep -A 50 'parser.Parse'  # use actual package-qualified symbol from output
 
 # Assembly for all packages (including dependencies — very verbose)
-go build -gcflags="all=-S" ./... 2>&1 | grep -A 50 'myapp/pkg/parser.Parse'
+go build -o /dev/null -gcflags="all=-S" ./... 2>&1 | grep -A 50 'myapp/pkg/parser.Parse'
 
 # Disassemble a compiled binary (alternative to -gcflags="-S")
-go build -o myapp ./cmd/server
-go tool objdump -s Parse myapp
+go build -o "$WORKSPACE/myapp" ./cmd/server
+go tool objdump -s Parse "$WORKSPACE/myapp"
 
 # Disassemble with source interleaving
-go tool objdump -S -s Parse myapp
+go tool objdump -S -s Parse "$WORKSPACE/myapp"
 
 # Disassemble a specific symbol
-go tool objdump -s 'myapp/pkg/parser.Parse' myapp
+go tool objdump -s 'myapp/pkg/parser.Parse' "$WORKSPACE/myapp"
 
 # Disassemble a specific text range (by address)
-go tool objdump -start 0x4a3b00 -end 0x4a3c00 myapp
+go tool objdump -start 0x4a3b00 -end 0x4a3c00 "$WORKSPACE/myapp"
 
 # List all symbols in a binary
-go tool nm myapp | grep Parse
+go tool nm "$WORKSPACE/myapp" | grep Parse
 
 # Cross-compile and inspect assembly for a different architecture
-GOARCH=arm64 go build -gcflags="-S" ./pkg/parser 2>&1 | head -200
+GOARCH=arm64 go build -o /dev/null -gcflags="-S" ./pkg/parser 2>&1 | head -200
 ```
 
 ### Reading assembly output
@@ -239,11 +228,11 @@ GOARCH=arm64 go build -gcflags="-S" ./pkg/parser 2>&1 | head -200
 
 ```bash
 # Before your change
-go build -gcflags="-S" ./pkg/parser > asm-before.txt 2>&1
+go build -o /dev/null -gcflags="-S" ./pkg/parser > "$WORKSPACE/asm-before.txt" 2>&1
 
 # After your change
-go build -gcflags="-S" ./pkg/parser > asm-after.txt 2>&1
+go build -o /dev/null -gcflags="-S" ./pkg/parser > "$WORKSPACE/asm-after.txt" 2>&1
 
 # Diff the assembly
-diff asm-before.txt asm-after.txt
+diff "$WORKSPACE/asm-before.txt" "$WORKSPACE/asm-after.txt"
 ```

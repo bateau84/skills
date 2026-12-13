@@ -1,5 +1,7 @@
 # Execution Trace Reference
 
+Before artifact-producing commands, [allocate or restore `WORKSPACE`](../SKILL.md#allocate-and-restore-the-artifact-path) as an owned absolute path. Use scratch for a bounded measurement whose evidence has been preserved; use work for a continuing investigation and retain the path across shells. Managed allocations use their manager for lifecycle operations; no manager denial permits a filesystem fallback. The commands below run from the source checkout and keep generated artifacts in that allocation.
+
 `go tool trace` shows what pprof cannot: **scheduling delays**, GC stop-the-world phases, goroutine state transitions, and why goroutines are **not** running. pprof samples what's on-CPU; trace records every state transition at nanosecond precision.
 
 Use the execution tracer when:
@@ -14,8 +16,8 @@ Use the execution tracer when:
 ### From benchmarks
 
 ```bash
-go test -bench=BenchmarkParse -trace=trace.out ./pkg/parser
-go tool trace trace.out
+go test -o "$WORKSPACE/parser.test" -bench=BenchmarkParse -trace="$WORKSPACE/trace.out" ./pkg/parser
+go tool trace "$WORKSPACE/trace.out"
 ```
 
 ### From running service
@@ -24,8 +26,8 @@ Requires `import _ "net/http/pprof"`:
 
 ```bash
 # Capture 5 seconds of trace data (adjust duration as needed)
-curl -o trace.out http://localhost:6060/debug/pprof/trace?seconds=5
-go tool trace trace.out
+curl --fail -o "$WORKSPACE/trace.out" http://localhost:6060/debug/pprof/trace?seconds=5 &&
+  go tool trace "$WORKSPACE/trace.out"
 ```
 
 **Warning:** traces generate data at MB/s. Keep captures short — 5-10 seconds is typical. Longer traces are unwieldy, slow to parse, and may consume significant memory when opened.
@@ -33,16 +35,22 @@ go tool trace trace.out
 ### From tests
 
 ```bash
-go test -trace=trace.out ./pkg/parser
-go tool trace trace.out
+go test -o "$WORKSPACE/parser.test" -trace="$WORKSPACE/trace.out" ./pkg/parser
+go tool trace "$WORKSPACE/trace.out"
 ```
 
 ### From code (programmatic)
 
 ```go
-import "runtime/trace"
+import (
+    "os"
+    "path/filepath"
+    "runtime/trace"
+)
 
-f, _ := os.Create("trace.out")
+// workspace is the caller-supplied, validated absolute allocation path.
+
+f, _ := os.Create(filepath.Join(workspace, "trace.out"))
 trace.Start(f)
 defer trace.Stop()
 ```
@@ -50,10 +58,16 @@ defer trace.Stop()
 Or capture a region of interest:
 
 ```go
-import "runtime/trace"
+import (
+    "os"
+    "path/filepath"
+    "runtime/trace"
+)
+
+// workspace is the caller-supplied, validated absolute allocation path.
 
 // Start tracing only when needed
-f, _ := os.Create("trace.out")
+f, _ := os.Create(filepath.Join(workspace, "trace.out"))
 trace.Start(f)
 
 doExpensiveWork()
@@ -68,13 +82,13 @@ f.Close()
 
 ```bash
 # Open trace in web browser (default — starts HTTP server, opens browser)
-go tool trace trace.out
+go tool trace "$WORKSPACE/trace.out"
 
 # Open on a specific port
-go tool trace -http=:8080 trace.out
+go tool trace -http=:8080 "$WORKSPACE/trace.out"
 
 # Open on a specific host:port (e.g., for remote access)
-go tool trace -http=0.0.0.0:8080 trace.out
+go tool trace -http=0.0.0.0:8080 "$WORKSPACE/trace.out"
 ```
 
 ### Extracting pprof profiles from traces
@@ -83,65 +97,65 @@ go tool trace -http=0.0.0.0:8080 trace.out
 
 ```bash
 # Network blocking profile — where goroutines wait on network I/O
-go tool trace -pprof=net trace.out > net.prof
-go tool pprof -top net.prof
+go tool trace -pprof=net "$WORKSPACE/trace.out" > "$WORKSPACE/net.prof"
+go tool pprof -top "$WORKSPACE/net.prof"
 
 # Synchronization blocking profile — mutexes, channels, wait groups
-go tool trace -pprof=sync trace.out > sync.prof
-go tool pprof -top sync.prof
+go tool trace -pprof=sync "$WORKSPACE/trace.out" > "$WORKSPACE/sync.prof"
+go tool pprof -top "$WORKSPACE/sync.prof"
 
 # Syscall blocking profile — system calls that block goroutines
-go tool trace -pprof=syscall trace.out > syscall.prof
-go tool pprof -top syscall.prof
+go tool trace -pprof=syscall "$WORKSPACE/trace.out" > "$WORKSPACE/syscall.prof"
+go tool pprof -top "$WORKSPACE/syscall.prof"
 
 # Scheduler latency profile — time between becoming runnable and actually running
-go tool trace -pprof=sched trace.out > sched.prof
-go tool pprof -top sched.prof
+go tool trace -pprof=sched "$WORKSPACE/trace.out" > "$WORKSPACE/sched.prof"
+go tool pprof -top "$WORKSPACE/sched.prof"
 ```
 
 You can chain with any pprof command — e.g., annotated source for a blocking function:
 
 ```bash
-go tool trace -pprof=sync trace.out > sync.prof
-go tool pprof -list=handleRequest sync.prof
-go tool pprof -svg sync.prof > sync-blocking.svg
+go tool trace -pprof=sync "$WORKSPACE/trace.out" > "$WORKSPACE/sync.prof"
+go tool pprof -list=handleRequest "$WORKSPACE/sync.prof"
+go tool pprof -svg "$WORKSPACE/sync.prof" > "$WORKSPACE/sync-blocking.svg"
 ```
 
 ### Full capture-to-analysis workflows
 
 ```bash
 # Workflow 1: benchmark trace — capture, view, extract blocking profile
-go test -bench=BenchmarkParse -trace=trace.out ./pkg/parser
-go tool trace trace.out                                         # visual timeline
-go tool trace -pprof=sync trace.out > sync.prof                 # extract sync blocking
-go tool pprof -top -cum sync.prof                               # find worst sync blockers
-go tool pprof -list=processOrder sync.prof                      # annotated source
+go test -o "$WORKSPACE/parser.test" -bench=BenchmarkParse -trace="$WORKSPACE/trace.out" ./pkg/parser
+go tool trace "$WORKSPACE/trace.out"                                         # visual timeline
+go tool trace -pprof=sync "$WORKSPACE/trace.out" > "$WORKSPACE/sync.prof"                 # extract sync blocking
+go tool pprof -top -cum "$WORKSPACE/sync.prof"                               # find worst sync blockers
+go tool pprof -list=processOrder "$WORKSPACE/sync.prof"                      # annotated source
 
 # Workflow 2: production trace — capture from running service, analyze scheduling
-curl -o trace.out http://localhost:6060/debug/pprof/trace?seconds=5
-go tool trace trace.out                                         # visual timeline
-go tool trace -pprof=sched trace.out > sched.prof               # extract scheduling latency
-go tool pprof -top sched.prof                                   # goroutines with worst scheduling delay
-go tool pprof -svg sched.prof > sched.svg                       # graph of scheduling bottlenecks
+curl --fail -o "$WORKSPACE/trace.out" http://localhost:6060/debug/pprof/trace?seconds=5 &&
+  go tool trace "$WORKSPACE/trace.out"                                         # visual timeline
+go tool trace -pprof=sched "$WORKSPACE/trace.out" > "$WORKSPACE/sched.prof"               # extract scheduling latency
+go tool pprof -top "$WORKSPACE/sched.prof"                                   # goroutines with worst scheduling delay
+go tool pprof -svg "$WORKSPACE/sched.prof" > "$WORKSPACE/sched.svg"                       # graph of scheduling bottlenecks
 
 # Workflow 3: test trace — capture during test run
-go test -trace=trace.out -run=TestSlowIntegration ./pkg/api
-go tool trace trace.out                                         # visual timeline
-go tool trace -pprof=net trace.out > net.prof                   # extract network blocking
-go tool pprof -top net.prof                                     # find network wait sites
+go test -o "$WORKSPACE/api.test" -trace="$WORKSPACE/trace.out" -run=TestSlowIntegration ./pkg/api
+go tool trace "$WORKSPACE/trace.out"                                         # visual timeline
+go tool trace -pprof=net "$WORKSPACE/trace.out" > "$WORKSPACE/net.prof"                   # extract network blocking
+go tool pprof -top "$WORKSPACE/net.prof"                                     # find network wait sites
 ```
 
 ### `go tool trace` flags summary
 
 | Flag | Example | Purpose |
 | --- | --- | --- |
-| (none) | `go tool trace trace.out` | Open trace in web browser (default) |
-| `-http=:PORT` | `go tool trace -http=:9090 trace.out` | Set HTTP server address for the web UI |
-| `-pprof=TYPE` | `go tool trace -pprof=net trace.out > net.prof` | Extract pprof profile from trace. Types: `net`, `sync`, `syscall`, `sched` |
+| (none) | `go tool trace "$WORKSPACE/trace.out"` | Open trace in web browser (default) |
+| `-http=:PORT` | `go tool trace -http=:9090 "$WORKSPACE/trace.out"` | Set HTTP server address for the web UI |
+| `-pprof=TYPE` | `go tool trace -pprof=net "$WORKSPACE/trace.out" > "$WORKSPACE/net.prof"` | Extract pprof profile from trace. Types: `net`, `sync`, `syscall`, `sched` |
 
 ### HTTP endpoints served by the web UI
 
-When `go tool trace trace.out` starts its HTTP server, it exposes these pages:
+When `go tool trace "$WORKSPACE/trace.out"` starts its HTTP server, it exposes these pages:
 
 | Endpoint | What it shows |
 | --- | --- |
@@ -156,7 +170,7 @@ From `/goroutines`, click on a goroutine type to see all instances and their exe
 
 ### Main views
 
-The web UI (opened by `go tool trace trace.out`) shows a timeline where each horizontal lane represents a processor (P), goroutine, or system event:
+The web UI (opened by `go tool trace "$WORKSPACE/trace.out"`) shows a timeline where each horizontal lane represents a processor (P), goroutine, or system event:
 
 - **Trace viewer** (`/trace`) — interactive timeline with:
   - **P lanes** — one per logical processor (GOMAXPROCS), showing which goroutine runs on each P at each moment
@@ -264,7 +278,13 @@ Add application-level context to traces so you can correlate runtime events with
 A task represents a logical operation that may span multiple goroutines:
 
 ```go
-import "runtime/trace"
+import (
+    "os"
+    "path/filepath"
+    "runtime/trace"
+)
+
+// workspace is the caller-supplied, validated absolute allocation path.
 
 func processOrder(ctx context.Context, order Order) error {
     ctx, task := trace.NewTask(ctx, "processOrder")
@@ -348,9 +368,9 @@ Capture the trace buffer when something unexpected happens. Use `sync.Once` to p
 ```go
 var snapshotOnce sync.Once
 
-func captureSnapshot(fr *trace.FlightRecorder) {
+func captureSnapshot(fr *trace.FlightRecorder, workspace string) {
     snapshotOnce.Do(func() {
-        f, err := os.Create("snapshot.trace")
+        f, err := os.Create(filepath.Join(workspace, "snapshot.trace"))
         if err != nil {
             log.Printf("snapshot file: %v", err)
             return
@@ -376,13 +396,13 @@ http.HandleFunc("/api/order", func(w http.ResponseWriter, r *http.Request) {
     // ... handler logic ...
 
     if fr.Enabled() && time.Since(start) > 100*time.Millisecond {
-        go captureSnapshot(fr)
+        go captureSnapshot(fr, workspace)
     }
 })
 
 // Pattern 2: health check failure
 if !healthCheck() && fr.Enabled() {
-    go captureSnapshot(fr)
+    go captureSnapshot(fr, workspace)
 }
 
 // Pattern 3: HTTP endpoint for on-demand capture
@@ -400,7 +420,7 @@ http.HandleFunc("/debug/flightrecorder", func(w http.ResponseWriter, r *http.Req
 ### Analyzing a snapshot
 
 ```bash
-go tool trace snapshot.trace
+go tool trace "$WORKSPACE/snapshot.trace"
 ```
 
 The snapshot contains the same data as a regular trace — use all the same analysis techniques (timeline viewer, goroutine analysis, pprof extraction). The flight recorder's flow events are particularly useful for diagnosing lock contention and goroutine stalls that caused the anomaly.

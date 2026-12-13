@@ -79,10 +79,35 @@ func BenchmarkEncode(b *testing.B) {
 
 Keep measurement files and comparison checkouts in an owned workspace. **Scratch** is disposable after the bounded measurement finishes and required results are preserved; **work** holds an unfinished investigation and survives sessions until its findings and needed evidence are durable. A checkout used for one comparison can be scratch, while profiles still needed for a diagnosis are work. Choose by lifetime rather than by clone/worktree format.
 
-Use available host workspace tools and their returned allocation or, only when absent, `AGENT_WORKSPACE_ROOT` with `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces` as the default, under `scratch/` or `work/`. Do not bypass a denied or failed manager operation. Verify the actual filesystem and capacity; do not default large profiles or clones to `/tmp`. Keep an owner and cleanup condition, remove scratch after its processes finish, and resolve retained work when the investigation completes. Before deletion, preserve required raw measurements, commands and revision context; a stopped session does not complete the investigation. Use Git's worktree removal for worktrees and do not discard unrelated caches.
+Use available host workspace tools and their returned allocation or, only when absent, `AGENT_WORKSPACE_ROOT` with `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces` as the default, under `scratch/` or `work/`. Do not bypass a denied or failed manager operation. Verify the actual filesystem and capacity; do not default large profiles or clones to `/tmp`. Keep an owner and cleanup condition, remove scratch after its processes finish, and resolve retained work when the investigation completes. Before deletion, preserve required raw measurements, commands and revision context; a stopped session does not complete the investigation. Use the manager's lifecycle operations for managed allocations, including linked worktrees. For standalone linked worktrees, use Git-aware removal; do not discard unrelated caches.
+
+### Allocate and restore the artifact path
+
+Set `WORKSPACE` to the manager's returned absolute path. Only when no manager exists, use this standalone allocation after checking storage suitability:
 
 ```bash
-go test -bench=BenchmarkEncode -benchmem -count=10 ./pkg/... | tee bench.txt
+workspace_root="${AGENT_WORKSPACE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces}"
+workspace_kind=work  # use scratch only for a measurement whose evidence needs end with this operation
+case "$workspace_root" in /*) ;; *) printf 'Workspace root must be absolute\n' >&2; exit 1 ;; esac
+umask 077
+mkdir -p "$workspace_root/$workspace_kind"
+WORKSPACE="$(mktemp -d "$workspace_root/$workspace_kind/measurement.XXXXXX")" || exit 1
+printf 'Measurement workspace: %s\n' "$WORKSPACE"
+```
+
+For either allocation route, validate and export the returned path before running the examples. Record it with its owner, purpose, revision and cleanup condition. In a later shell, restore this same path from that record; do not allocate over a baseline still needed for comparison.
+
+```bash
+: "${WORKSPACE:?set the owned workspace path from the allocation or task record}"
+case "$WORKSPACE" in /*) ;; *) printf 'Workspace must be absolute\n' >&2; exit 1 ;; esac
+test -d "$WORKSPACE" || exit 1
+export WORKSPACE
+```
+
+Run measurement commands from the source checkout, directing their artifacts to `WORKSPACE`. For profiling, give `go test` an explicit `-o` path too: CPU and memory profile flags also retain a test binary ([Go test flags](https://pkg.go.dev/cmd/go#hdr-Testing_flags)). Keep corresponding binaries and profiles together. The linked references use this same allocation convention.
+
+```bash
+go test -bench=BenchmarkEncode -benchmem -count=10 ./pkg/... | tee "$WORKSPACE/bench.txt"
 ```
 
 | Flag                   | Purpose                                   |
@@ -92,9 +117,9 @@ go test -bench=BenchmarkEncode -benchmem -count=10 ./pkg/... | tee bench.txt
 | `-count=10`            | Run 10 times for statistical significance |
 | `-benchtime=3s`        | Minimum time per benchmark (default 1s)   |
 | `-cpu=1,2,4`           | Run with different GOMAXPROCS values      |
-| `-cpuprofile=cpu.prof` | Write CPU profile                         |
-| `-memprofile=mem.prof` | Write memory profile                      |
-| `-trace=trace.out`     | Write execution trace                     |
+| `-cpuprofile="$WORKSPACE/cpu.prof"` | Write CPU profile in the owned workspace |
+| `-memprofile="$WORKSPACE/mem.prof"` | Write memory profile in the owned workspace |
+| `-trace="$WORKSPACE/trace.out"` | Write execution trace in the owned workspace |
 
 **Output format:** `BenchmarkEncode/size=64-8  5000000  230.5 ns/op  128 B/op  2 allocs/op` — the `-8` suffix is GOMAXPROCS, `ns/op` is time per operation, `B/op` is bytes allocated per op, `allocs/op` is heap allocation count per op.
 
@@ -136,16 +161,16 @@ Generate profiles directly from benchmark runs — no HTTP server needed:
 
 ```bash
 # CPU profile
-go test -bench=BenchmarkParse -cpuprofile=cpu.prof ./pkg/parser
-go tool pprof cpu.prof
+go test -bench=BenchmarkParse -o "$WORKSPACE/parser.test" -cpuprofile="$WORKSPACE/cpu.prof" ./pkg/parser
+go tool pprof "$WORKSPACE/parser.test" "$WORKSPACE/cpu.prof"
 
 # Memory profile (alloc_objects shows GC churn, inuse_space shows leaks)
-go test -bench=BenchmarkParse -memprofile=mem.prof ./pkg/parser
-go tool pprof -alloc_objects mem.prof
+go test -bench=BenchmarkParse -o "$WORKSPACE/parser.test" -memprofile="$WORKSPACE/mem.prof" ./pkg/parser
+go tool pprof -alloc_objects "$WORKSPACE/parser.test" "$WORKSPACE/mem.prof"
 
 # Execution trace
-go test -bench=BenchmarkParse -trace=trace.out ./pkg/parser
-go tool trace trace.out
+go test -bench=BenchmarkParse -o "$WORKSPACE/parser.test" -trace="$WORKSPACE/trace.out" ./pkg/parser
+go tool trace "$WORKSPACE/trace.out"
 ```
 
 For full pprof CLI reference (all commands, non-interactive mode, profile interpretation), see [pprof Reference](./references/pprof.md). For execution trace interpretation, see [Trace Reference](./references/trace.md). For statistical comparison, see [benchstat Reference](./references/benchstat.md).
