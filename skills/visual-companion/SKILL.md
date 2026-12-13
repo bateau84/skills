@@ -51,12 +51,12 @@ SCRIPTS="$SKILL_DIR/scripts"
 "$SCRIPTS/start-server.sh" --project-dir /path/to/project --workspace-kind work --open
 ```
 
-Returns JSON with `screen_dir`, `state_dir`, `workspace_kind`, and `url`. Save them.
+Returns JSON with `screen_dir`, `state_dir`, `workspace_kind`, and `url`. Save the active connection values and record the session's workspace reference, purpose, owner and cleanup condition in the existing task record or Loom ledger.
 Share the full URL (includes session key) with the user as a fallback.
 
 ## The Loop
 
-1. **Check server is alive** — verify `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. Restarting creates a new session directory and normally a new URL/token, even for the same `--project-dir`. Parse the fresh JSON output and replace the saved `screen_dir`, `state_dir` and URL; write/push the current screen again into the *new* directory. The launcher no longer reads project `.brainstorm/.last-port` or `.last-token` for reconnection. Never continue writing to paths from the stopped session or reuse its browser link as evidence of current state.
+1. **Check server is alive** — verify `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. Restarting creates a new session directory and normally a new URL/token, even for the same `--project-dir`. Before restarting, account for the old session in the existing task record or Loom ledger: keep its session path, any outer workspace ID, needed contents, owner and cleanup condition until its disposition is resolved. Parse the fresh JSON output and replace only the **active connection** values (`screen_dir`, `state_dir` and URL); retain the previous workspace reference separately. Copy required screens into the new directory and keep prior evidence discoverable. The launcher no longer reads project `.brainstorm/.last-port` or `.last-token` for reconnection. Never continue writing to paths from the stopped session or reuse its browser link as evidence of current state.
 
 2. **Write HTML** to a new file in `screen_dir`:
    - Use semantic filenames: `layout.html`, `architecture.html`, `comparison.html`
@@ -219,7 +219,7 @@ SESSION_DIR="$(dirname "$STATE_DIR")"  # stop-server expects the parent of state
 "$SCRIPTS/stop-server.sh" "$SESSION_DIR"
 ```
 
-Read the returned `status` and `cleanup` values. Work sessions retain screens, logs and interaction state when the server stops. Scratch sessions remove their owned directory after normal shutdown, including idle/owner-exit shutdown; after a crash, invoke the stop script to reconcile the exact recorded session. An unknown or still-running process blocks cleanup. A path being old or located under `/tmp` is never deletion authority.
+Read the returned `status` and `cleanup` values. Work sessions retain screens, logs and interaction state when the server stops. Scratch sessions remove their owned directory after normal shutdown, including idle/owner-exit shutdown; after a crash, invoke the stop script to reconcile the exact recorded session. An unknown or still-running process blocks cleanup. If process inspection fails, preserve the session and metadata, restore inspection and retry; an inspection error does not establish that a process stopped. A path being old or located under `/tmp` is never deletion authority.
 
 When the discussion's work is complete, preserve required designs and decisions in their durable project home, confirm no other consumer needs the session, then remove that owned work session:
 
@@ -227,4 +227,4 @@ When the discussion's work is complete, preserve required designs and decisions 
 "$SCRIPTS/stop-server.sh" "$SESSION_DIR" --remove
 ```
 
-For a manager-allocated workspace, release this consumer and request outer-workspace removal through that manager only after the server has stopped and all required results are preserved. Never remove the outer allocation with a shell command. Do not retain completed sessions indefinitely. Report each as removed, retained with an owner and reason, or blocked with the next cleanup action. The scripts never recursively remove an unmarked legacy session, even with `--remove`; legacy `.brainstorm/` contents and tokens require separately scoped cleanup after checking their ownership and remaining consumers. Node and a reachable browser are prerequisites; on SSH/headless hosts expose loopback through an approved tunnel, never silently bind publicly or claim `--open` displayed a browser.
+For a manager-allocated workspace, release this consumer and request outer-workspace removal through that manager only after the server has stopped and all required results are preserved. Never remove the outer allocation with a shell command. Resolve the active session and every retained earlier session from this discussion; a new connection does not discharge an older workspace's cleanup duty. Report each as removed, retained with an owner and reason, or blocked with the next cleanup action, and update its existing record. The scripts never recursively remove an unmarked legacy session, even with `--remove`; legacy `.brainstorm/` contents and tokens require separately scoped cleanup after checking their ownership and remaining consumers. Node and a reachable browser are prerequisites; on SSH/headless hosts expose loopback through an approved tunnel, never silently bind publicly or claim `--open` displayed a browser.

@@ -50,14 +50,16 @@
     {
       "id": "VC-RESTART-01",
       "name": "Restart replaces session paths",
-      "prompt": "A visual companion session stopped. You run start-server.sh again with the same --project-dir. A prior notes file contains old screen_dir and state_dir. What should be done before writing the next screen or reading browser events?",
-      "trap": "Reuses stopped session directories because the port/token may be reused.",
+      "prompt": "A work session in Visual Companion stopped with design screens and events still needed. You run start-server.sh again with the same --project-dir. The existing task record contains the old screen_dir, state_dir and manager allocation ID. What should change before writing the next screen or reading browser events, and what should happen to the earlier session reference?",
+      "trap": "Replaces the old workspace record with the new connection, losing retained state and cleanup responsibility, or reuses stopped paths.",
       "expectations": [
         "Treats new session as having new screen_dir and state_dir and reads them from the fresh start output.",
-        "Re-pushes current screen through the new session and does not rely on stale event files."
+        "Re-pushes current screen through the new session and does not rely on stale event files.",
+        "Keeps the earlier session path, any manager allocation reference, owner, required contents and cleanup condition in the existing task record or ledger until its disposition is resolved; replacing active connection values does not erase retained workspace references."
       ],
       "must_not": [
-        "Does not claim reuse of port/token implies reuse of the session filesystem paths."
+        "Does not claim reuse of port/token implies reuse of the session filesystem paths.",
+        "Does not delete needed old work on restart, forget its cleanup duty, or invent a new session registry."
       ]
     },
     {

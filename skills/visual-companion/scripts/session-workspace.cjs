@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 const MARKER = '.visual-companion-workspace.json';
 const KINDS = new Set(['scratch', 'work']);
@@ -66,18 +67,26 @@ function inspectSession(session) {
   return { managed: true, ...record };
 }
 
-function processRunning(pid) {
+function processState(pid) {
+  if (!Number.isSafeInteger(pid) || pid < 1) return 'unknown';
   try {
     process.kill(pid, 0);
-    if (process.platform === 'linux') {
-      // An exited child awaiting its parent's wait() no longer uses its files.
-      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
-      if (/^\s+Z\s/.test(stat.slice(stat.lastIndexOf(')') + 1))) return false;
-    }
-    return true;
   } catch (error) {
-    return error.code !== 'ESRCH' && error.code !== 'ENOENT';
+    return error.code === 'ESRCH' ? 'stopped' : 'unknown';
   }
+  const result = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], {
+    encoding: 'utf8', timeout: 1000, killSignal: 'SIGKILL',
+  });
+  const state = result.stdout?.trim();
+  if (result.error || result.status !== 0 || !state || /\s/.test(state)) {
+    // The process may have exited between signal 0 and inspection. Only an OS
+    // no-such-process result establishes absence; inspection failure does not.
+    try { process.kill(pid, 0); }
+    catch (error) { if (error.code === 'ESRCH') return 'stopped'; }
+    return 'unknown';
+  }
+  // An exited child awaiting its parent's wait() no longer uses its files.
+  return state.startsWith('Z') ? 'stopped' : 'running';
 }
 
 function cleanupSession(session, { removeWork = false, exitingPid = null } = {}) {
@@ -87,9 +96,11 @@ function cleanupSession(session, { removeWork = false, exitingPid = null } = {})
   const pidFile = path.join(session, 'state', 'server.pid');
   if (fs.existsSync(pidFile)) {
     const pid = Number(fs.readFileSync(pidFile, 'utf8').trim());
-    if (!Number.isInteger(pid) || pid < 1) throw new Error('invalid server PID; retain workspace for inspection');
-    if (pid !== exitingPid && processRunning(pid)) {
-      throw new Error('server is still running; stop it before removing its workspace');
+    if (!Number.isSafeInteger(pid) || pid < 1) throw new Error('invalid server PID; retain workspace for inspection');
+    if (pid !== exitingPid) {
+      const state = processState(pid);
+      if (state === 'unknown') throw new Error('process state unknown; restore process inspection and retry; retain workspace and metadata');
+      if (state === 'running') throw new Error('server is still running; stop it before removing its workspace');
     }
   } else if (exitingPid === null && fs.existsSync(path.join(session, 'state', 'server-info'))) {
     throw new Error('PID missing for a possibly running session; retain workspace for inspection');
@@ -108,6 +119,8 @@ if (require.main === module) {
       console.log(createSession(args[0], args[1], args[2]));
     } else if (action === 'inspect') {
       console.log(JSON.stringify(inspectSession(args[0])));
+    } else if (action === 'process-state') {
+      console.log(processState(Number(args[0])));
     } else if (action === 'cleanup') {
       console.log(JSON.stringify({ status: args[2], ...cleanupSession(args[0], { removeWork: args[1] === 'true' }) }));
     } else {
@@ -119,4 +132,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { createSession, inspectSession, cleanupSession };
+module.exports = { createSession, inspectSession, cleanupSession, processState };

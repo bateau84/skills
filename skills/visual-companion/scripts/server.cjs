@@ -583,7 +583,12 @@ function startServer() {
 
   function ownerAlive() {
     if (!ownerPid) return true;
-    try { process.kill(ownerPid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+    try { process.kill(ownerPid, 0); return true; }
+    catch (e) {
+      // Only confirmed absence ends the session. An inspection failure must
+      // not turn uncertain owner state into scratch deletion through shutdown.
+      return e.code !== 'ESRCH';
+    }
   }
 
   const lifecycleCheck = setInterval(() => {
@@ -595,7 +600,7 @@ function startServer() {
   if (ownerPid) {
     try { process.kill(ownerPid, 0); }
     catch (e) {
-      if (e.code !== 'EPERM') {
+      if (e.code === 'ESRCH') {
         console.log(JSON.stringify({ type: 'owner-pid-invalid', pid: ownerPid, reason: 'dead at startup' }));
         ownerPid = null;
       }
