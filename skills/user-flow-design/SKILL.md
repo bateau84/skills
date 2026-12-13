@@ -54,6 +54,8 @@ Before defining any flow, answer these four questions:
 
 4. **What are the realistic alternative starting points?** A flow designed for the canonical entry point will fail when users arrive mid-flow from an email link, a deep URL, a shell script, or an interrupted session. Enumerate these before proceeding.
 
+When the sequence is unsettled or repeatedly fails to serve the task, inspect a relevant existing flow before choosing a replacement. Use the current product, supplied recordings or transcripts, or an accessible analogue; the optional [design resource guide](../visual-art-direction/references/design-resources.md) helps select sources. Follow entry, decisions, interruption, recovery, and exit rather than copying a screen sequence. A static gallery cannot establish focus movement, keyboard navigation, or what survives interruption. Compare alternatives using the same goal and starting conditions, adapt the useful mechanism to the target surface, and retain its source and limitations in the existing flow handoff. When direct interaction is unavailable, distinguish proposed behavior from observations. An accepted local flow correction does not need a new research exercise.
+
 ### Step 2 — Define the happy path first, explicitly
 
 The happy path is the shortest sequence of steps in which everything goes correctly and the user makes the expected choices. It is the starting point — not the output.

@@ -60,6 +60,8 @@ For irreversible actions, distinguish immediate feedback from completed effect. 
 
 Reuse existing components and documented design tokens. If a component catalog is present, load only relevant examples. Add or adjust tokens through project conventions; do not assume append-only themes or mandatory source-file stamps.
 
+Follow the handoff's links from references to accepted decisions. Inspect relevant source and behavior before adopting an external component or effect; check current access, reuse conditions, dependencies, and fit with the project's stack. Preserve the existing language, semantics, states, and accessibility behavior when adapting it. For native GUI and TUI work, use native or terminal evidence and conventions rather than imposing a web component. A catalog entry, optional MCP integration, or suggested asset does not authorize installation, a new dependency, or a design-system replacement.
+
 Use specific action labels and self-contained link text. Errors should state what happened and what the user can do without blaming them. Never fabricate product capabilities or metrics; use agreed content or explicit placeholders.
 
 ## Verify the implemented experience
@@ -69,6 +71,8 @@ Exercise the real interaction path, keyboard navigation, focus transitions, erro
 Where transitions were modeled, check representative event sequences and invariants, including rejected actions and recovery. Checks of pure decisions do not establish that rendered controls, effects, and focus are correctly wired; verify those boundaries through the actual interaction as well.
 
 When the handoff includes a chosen composition, compare the built view or transcript with its representative example using the same content. Check what someone sees first, what stays grouped, and where supporting evidence is available. Matching the tokens can still turn a chronological report into a wall of equally prominent cards. Preserve the specified relationships while adapting the details to the surface and available space.
+
+Inspect graphics at their intended size and background in the real experience. Check effects and transitions through actual motion, including interruption and reduced-motion behavior where relevant. Report unavailable observation separately from confirmed implementation fidelity.
 
 ## Boundary and verification
 
