@@ -39,18 +39,24 @@ This offer MUST be its own message — no other content. Wait for the user's res
 
 ## Starting a Session
 
+**Scratch** is disposable after a bounded operation and its required results are preserved. **Work** is state needed to resume unfinished work; keep it across turns, session exits and restarts until the owning work completes and its needed outputs are durable. Visual discussions normally use work so screens and decisions survive a server stopping. Choose scratch only when all session contents may be discarded as soon as that server exits.
+
+The bundled launcher uses `AGENT_WORKSPACE_ROOT`, or `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces`, with separate `scratch/` and `work/` directories. Override it with `--workspace-root /absolute/disk/path`. Verify capacity; on Linux the launcher refuses a detected memory-backed filesystem and never falls back to `/tmp`. The optional `--project-dir` records which project the session concerns; it does not place new files in that project.
+
+These lifetimes and cleanup duties apply without an agent charter or Loom. When `loom_workspace` or another host workspace capability is available, allocate the intended kind there first and pass its returned path as `--workspace-root`, with the same `--workspace-kind`. The companion creates an owned child session inside that allocation; its stop script never removes the manager-owned outer directory. Keep the outer workspace reference as well as the returned session paths. A denied or failed allocation is not permission to use the standalone fallback. Only when no manager is installed, let the bundled launcher allocate directly under the configured root. Keep the purpose and retention decision in the existing task record or handoff.
+
 ```bash
 SKILL_DIR="/absolute/path/to/installed/visual-companion"  # resolve from the actual loaded SKILL.md location
 SCRIPTS="$SKILL_DIR/scripts"
-$SCRIPTS/start-server.sh --project-dir /path/to/project --open
+"$SCRIPTS/start-server.sh" --project-dir /path/to/project --workspace-kind work --open
 ```
 
-Returns JSON with `screen_dir`, `state_dir`, and `url`. Save all three.
+Returns JSON with `screen_dir`, `state_dir`, `workspace_kind`, and `url`. Save them.
 Share the full URL (includes session key) with the user as a fallback.
 
 ## The Loop
 
-1. **Check server is alive** — verify `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If stopped, restarting with the same `--project-dir` may reuse the port/token, **but it creates a new session directory**. Parse the restart command's JSON output and replace the saved `screen_dir`, `state_dir` and URL; write/push the current screen again into the *new* directory. Never continue writing to paths from the stopped session.
+1. **Check server is alive** — verify `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. Restarting creates a new session directory and normally a new URL/token, even for the same `--project-dir`. Parse the fresh JSON output and replace the saved `screen_dir`, `state_dir` and URL; write/push the current screen again into the *new* directory. The launcher no longer reads project `.brainstorm/.last-port` or `.last-token` for reconnection. Never continue writing to paths from the stopped session or reuse its browser link as evidence of current state.
 
 2. **Write HTML** to a new file in `screen_dir`:
    - Use semantic filenames: `layout.html`, `architecture.html`, `comparison.html`
@@ -213,6 +219,12 @@ SESSION_DIR="$(dirname "$STATE_DIR")"  # stop-server expects the parent of state
 "$SCRIPTS/stop-server.sh" "$SESSION_DIR"
 ```
 
-Project-dir sessions persist in `.brainstorm/` for reference. `/tmp` sessions are deleted on stop.
+Read the returned `status` and `cleanup` values. Work sessions retain screens, logs and interaction state when the server stops. Scratch sessions remove their owned directory after normal shutdown, including idle/owner-exit shutdown; after a crash, invoke the stop script to reconcile the exact recorded session. An unknown or still-running process blocks cleanup. A path being old or located under `/tmp` is never deletion authority.
 
-After stopping, the project may retain `.brainstorm/.last-token` for reconnection. Treat it as session-sensitive data and remove it only within authorized cleanup scope after confirming no session still needs it. Node and a reachable browser are prerequisites; on SSH/headless hosts expose loopback through an approved tunnel, never silently bind publicly or claim `--open` displayed a browser.
+When the discussion's work is complete, preserve required designs and decisions in their durable project home, confirm no other consumer needs the session, then remove that owned work session:
+
+```bash
+"$SCRIPTS/stop-server.sh" "$SESSION_DIR" --remove
+```
+
+For a manager-allocated workspace, release this consumer and request outer-workspace removal through that manager only after the server has stopped and all required results are preserved. Never remove the outer allocation with a shell command. Do not retain completed sessions indefinitely. Report each as removed, retained with an owner and reason, or blocked with the next cleanup action. The scripts never recursively remove an unmarked legacy session, even with `--remove`; legacy `.brainstorm/` contents and tokens require separately scoped cleanup after checking their ownership and remaining consumers. Node and a reachable browser are prerequisites; on SSH/headless hosts expose loopback through an approved tunnel, never silently bind publicly or claim `--open` displayed a browser.

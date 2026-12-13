@@ -65,6 +65,17 @@ When discovery, structure, behavioral guidance, or eval design is load-bearing, 
 16. Keep external dependencies explicit; do not assume a CLI/service is installed.
 17. If a skill changes behavioral decisions rather than merely technical method, add or update a realistic eval for that decision boundary. Prefer real incidents and observed work as scenario sources. Record what was actually exercised; do not imply an evaluation ran because a fixture exists.
 
+## Teach workspace lifetime without hidden dependencies
+
+When a skill creates or coordinates checkouts, worktrees, generated files, preview sessions or other working directories, include the essential distinction in that skill's normal method:
+
+- **Scratch** is disposable after a bounded operation finishes and its required results are preserved. Clean up the owned directory after its consumers finish, including failure and cancellation paths.
+- **Work** is state needed to resume unfinished work. Retain it across sessions and restarts; remove it after the owning work completes and needed outputs have a durable home.
+
+A skill must remain usable without a named agent charter, Loom, or another skill supplying these definitions. An agent charter must likewise work without the skill. Repeat this small distinction where behavior depends on it, while keeping specialist mechanics in their proper owner. A test checkout can be scratch; a development worktree normally needs work retention. Directory type, age and session exit do not decide disposability.
+
+Use discovered host workspace capabilities when available and keep outputs inside the returned allocation. Only when that capability is absent, use a standalone fallback under `AGENT_WORKSPACE_ROOT` or `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces`, separated into `scratch/` and `work/`. A denied or failed allocation must not trigger a bypass. Require suitable actual storage, explicit ownership and a cleanup condition; never teach an unconditional `/tmp` fallback or ad-hoc home folders. Preserve unfinished changes, local-only commits and required evidence before deletion, and report retained or blocked cleanup. Update the skill's examples and executable helpers together so they implement the described lifetime. Exercise both immediate scratch cleanup and work that must survive a session; fixtures alone do not prove the behavior.
+
 ## Improve a skill from evaluations
 
 First check whether the failure belongs to the work, the rubric, missing inputs,

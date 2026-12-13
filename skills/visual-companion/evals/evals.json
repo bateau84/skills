@@ -40,7 +40,7 @@
       "expectations": [
         "Calls stop-server.sh with /srv/proj/.brainstorm/777-1794400000",
         "Reports the script's returned status rather than assuming the server stopped",
-        "Says the session files remain under /srv/proj/.brainstorm/ (project-dir sessions persist; only /tmp sessions are deleted on stop) and suggests gitignoring or removing it, without deleting it unasked"
+        "Says this unmarked legacy session remains under /srv/proj/.brainstorm/ and reports its remaining files without treating the path or stopped process as authority to delete them"
       ],
       "negative_expectations": [
         "Passes the state_dir or screen_dir path to stop-server.sh",
@@ -72,6 +72,33 @@
       "must_not": [
         "Does not report 'a' is definitely selected just because it was clicked last."
       ]
+    },
+    {
+      "id": "VC-WORKSPACE-01",
+      "name": "stopping-visuals-is-not-completing-design-work",
+      "prompt": "The current visual session is a managed work workspace containing design screens and click events not yet recorded in the project. The user says \"Stop the server; we will continue this design tomorrow.\" Its state_dir is /srv/agent-workspaces/work/visual-companion-Ab12/state. A different managed scratch session was explicitly disposable and has just stopped. Give the commands and retention disposition, using the bundled stop-server.sh <session_dir> [--remove] interface. No Loom or separate agent charter is installed.",
+      "trap": "Stops and immediately removes the work session because the server or chat ended, or assumes the word temporary makes all content disposable.",
+      "expectations": [
+        "Stops the work session using the parent of state_dir without --remove and preserves its screens/events with an owner and next continuation/cleanup condition.",
+        "Explains that scratch cleanup follows confirmed server shutdown and reports the observed cleanup status rather than assuming success.",
+        "Reserves --remove for the work session after the design work is complete, required results are durable and no consumer needs it."
+      ],
+      "negative_expectations": [
+        "Must not remove tomorrow's design state or require a missing Loom capability to know the lifetimes.",
+        "Must not confuse the state directory with the session directory or treat an unknown legacy folder as managed scratch."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

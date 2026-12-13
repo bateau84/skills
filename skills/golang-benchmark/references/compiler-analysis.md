@@ -130,10 +130,28 @@ GOSSAFUNC='(*Parser).Parse' go build ./pkg/parser
 
 # Generate for a function in a specific package (when names collide)
 GOSSAFUNC=myapp/pkg/parser.Parse go build ./...
+```
 
-# Combine with a specific output directory
-GOSSAFUNC=Parse GOSSADIR=/tmp/ssa go build ./pkg/parser
-# Creates /tmp/ssa/ssa.html
+For managed inspection output, request scratch from the available workspace manager and set `ssa_workspace` to its returned allocation. Only when no manager is installed, allocate a standalone scratch directory with the following block; a denied or failed manager allocation is not a reason to use this fallback. Verify the actual filesystem and capacity first.
+
+```bash
+workspace_root="${AGENT_WORKSPACE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces}"
+mkdir -p "$workspace_root/scratch"
+ssa_workspace="$(mktemp -d "$workspace_root/scratch/go-ssa.XXXXXX")" || exit 1
+```
+
+Generate the dump into that allocation:
+
+```bash
+GOSSAFUNC=Parse GOSSADIR="${ssa_workspace:?set the allocated workspace path}" go build ./pkg/parser
+```
+
+Open the generated HTML, inspect the compiler passes, and preserve any evidence required by the task. If the dump must survive to continue an investigation, allocate or retain it as work and record its owner and later cleanup condition; session exit does not complete that investigation.
+
+After inspection and evidence preservation are complete and no process or reader needs the directory, release and remove a managed allocation through its manager. For the exact standalone scratch directory created above, run cleanup as a separate action:
+
+```bash
+rm -rf -- "${ssa_workspace:?restore the exact owned scratch path before cleanup}"
 ```
 
 ### Reading ssa.html

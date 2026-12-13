@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { inspectSession, cleanupSession } = require('./session-workspace.cjs');
 
 // ========== WebSocket Protocol (RFC 6455) ==========
 
@@ -99,9 +100,9 @@ function preferredPort() {
 let PORT = preferredPort();
 const HOST = process.env.BRAINSTORM_HOST || '127.0.0.1';
 const URL_HOST = process.env.BRAINSTORM_URL_HOST || (HOST === '127.0.0.1' ? 'localhost' : HOST);
-const SESSION_DIR = process.env.BRAINSTORM_DIR || '/tmp/brainstorm';
-const CONTENT_DIR = path.join(SESSION_DIR, 'content');
-const STATE_DIR = path.join(SESSION_DIR, 'state');
+const SESSION_DIR = process.env.BRAINSTORM_DIR || null;
+const CONTENT_DIR = SESSION_DIR && path.join(SESSION_DIR, 'content');
+const STATE_DIR = SESSION_DIR && path.join(SESSION_DIR, 'state');
 
 let ownerPid = process.env.BRAINSTORM_OWNER_PID ? Number(process.env.BRAINSTORM_OWNER_PID) : null;
 
@@ -517,6 +518,12 @@ const debounceTimers = new Map();
 // ========== Server Startup ==========
 
 function startServer() {
+  if (!SESSION_DIR) throw new Error('Start through start-server.sh or supply an explicit BRAINSTORM_DIR');
+  const workspace = inspectSession(SESSION_DIR);
+  process.once('exit', () => {
+    try { cleanupSession(SESSION_DIR, { exitingPid: process.pid }); }
+    catch (error) { console.error('Workspace cleanup incomplete:', error.message); }
+  });
   if (!fs.existsSync(CONTENT_DIR)) fs.mkdirSync(CONTENT_DIR, { recursive: true });
   if (!fs.existsSync(STATE_DIR)) fs.mkdirSync(STATE_DIR, { recursive: true });
 
@@ -553,7 +560,10 @@ function startServer() {
   });
   watcher.on('error', (err) => console.error('fs.watch error:', err.message));
 
+  let stopping = false;
   function shutdown(reason) {
+    if (stopping) return;
+    stopping = true;
     console.log(JSON.stringify({ type: 'server-stopped', reason }));
     const infoFile = path.join(STATE_DIR, 'server-info');
     if (fs.existsSync(infoFile)) fs.unlinkSync(infoFile);
@@ -568,6 +578,8 @@ function startServer() {
     }
     server.close(() => process.exit(0));
   }
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 
   function ownerAlive() {
     if (!ownerPid) return true;
@@ -606,7 +618,8 @@ function startServer() {
     const info = JSON.stringify({
       type: 'server-started', port: Number(PORT), host: HOST,
       url_host: URL_HOST, url: companionUrl(),
-      screen_dir: CONTENT_DIR, state_dir: STATE_DIR, idle_timeout_ms: IDLE_TIMEOUT_MS
+      screen_dir: CONTENT_DIR, state_dir: STATE_DIR, idle_timeout_ms: IDLE_TIMEOUT_MS,
+      workspace_kind: workspace.managed ? workspace.kind : 'unmanaged'
     });
     console.log(info);
     fs.writeFileSync(path.join(STATE_DIR, 'server-info'), info + '\n', { mode: 0o600 });

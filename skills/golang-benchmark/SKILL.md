@@ -77,6 +77,10 @@ func BenchmarkEncode(b *testing.B) {
 
 ## Running Benchmarks
 
+Keep measurement files and comparison checkouts in an owned workspace. **Scratch** is disposable after the bounded measurement finishes and required results are preserved; **work** holds an unfinished investigation and survives sessions until its findings and needed evidence are durable. A checkout used for one comparison can be scratch, while profiles still needed for a diagnosis are work. Choose by lifetime rather than by clone/worktree format.
+
+Use available host workspace tools and their returned allocation or, only when absent, `AGENT_WORKSPACE_ROOT` with `${XDG_DATA_HOME:-$HOME/.local/share}/agent-workspaces` as the default, under `scratch/` or `work/`. Do not bypass a denied or failed manager operation. Verify the actual filesystem and capacity; do not default large profiles or clones to `/tmp`. Keep an owner and cleanup condition, remove scratch after its processes finish, and resolve retained work when the investigation completes. Before deletion, preserve required raw measurements, commands and revision context; a stopped session does not complete the investigation. Use Git's worktree removal for worktrees and do not discard unrelated caches.
+
 ```bash
 go test -bench=BenchmarkEncode -benchmem -count=10 ./pkg/... | tee bench.txt
 ```

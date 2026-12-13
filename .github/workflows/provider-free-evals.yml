@@ -21,6 +21,11 @@ jobs:
           persist-credentials: false
       - name: Validate evaluation fixtures
         run: python3 -I -B scripts/run_evals.py --validate
+      - name: Set up Node for visual companion lifecycle checks
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.23.4'
+          package-manager-cache: false
       - name: Fetch pinned evaluation runner
         shell: bash
         run: |
@@ -33,4 +38,6 @@ jobs:
           test "$(git -C "$root" rev-parse HEAD)" = dbbbf2a0740aee7a9e9035cc14a785a9467b8fb1
           printf 'SKILLS_EVAL_RUNNER_ROOT=%s\n' "$root" >> "$GITHUB_ENV"
       - name: Run provider-free harness tests
+        env:
+          AGENT_WORKSPACE_ROOT: ${{ runner.temp }}/agent-workspaces
         run: python3 -I -B scripts/run_evals.py --harness-test
