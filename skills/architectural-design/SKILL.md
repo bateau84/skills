@@ -91,21 +91,12 @@ Finish when the acceptance criteria and quality obligations allocated to the des
 
 ## Durable design shape
 
-Use this compact default to present the result. Adapt headings to the system and combine related material where that improves understanding. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required. Use descriptive links to accepted requirements, source decisions and exact contracts.
+Organize the explanation around the decisions the reader needs to make. For a small design, one worked flow can answer all three questions.
 
-When a documentation profile assigns relationship types from headings, retain those configured headings and keep each relationship link under its intended heading. Adapt explanatory headings around those relationship sections.
+- **What changes and why?** Give the problem, chosen approach, constraints and material alternatives. Keep the trade-off and exclusions beside the choice.
+- **Where can it go wrong?** Follow the input through the responsible components. At each important transition, show the relevant input and state, what the component must guarantee, how it enforces that guarantee and what happens on failure. Include security and composition risks where they arise.
+- **How would we know?** Put the observation that would disprove each guarantee beside the transition it checks. When a worked flow already shows the decisive case, add the expected observation there. Avoid retelling the flow in a separate test plan. Preserve feasibility evidence, open premises and the proof still needed for implementation. Work records own execution progress.
 
-```markdown
-## Problem and proposed solution
-## Constraints
-## System structure and responsibilities
-## Main flows
-## Invariants and guarantees
-## Alternatives and trade-offs
-## Failure handling and security
-## Verification and remaining uncertainty
-```
+Keep project-required metadata, status and relationship headings, including `Satisfies` where required. Keep each relationship link under its configured heading. Use descriptive links to accepted requirements, decisions and exact contracts. Use a table or diagram when it clarifies the relationships. Keep decision history in its existing home.
 
-Put input/state coverage beside the relevant flow, and keep a guarantee's preconditions, responsible component, enforcement and falsification together. Use a table or diagram when it makes those relationships easier to follow. Include material consequences and accepted exclusions with the choice they qualify. The final section preserves feasibility evidence, unresolved premises and required implementation proof; work records own the current execution state.
-
-The method defines the work to consider, not a heading for every check performed. Record the conclusions, material reasoning and evidence needed to implement or challenge the design. Keep history in its existing home. A compact structure must still cover applicable failure, security, composition and readiness obligations.
+These questions guide the explanation. Choose headings that suit the system. Omit repeated prose only when the reader can still implement, verify and challenge the design, including its readiness limits.

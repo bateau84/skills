@@ -236,6 +236,37 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "Design-10",
+      "name": "preserve-the-decisive-transition-in-a-maintainer-handoff",
+      "prompt": "Write the structural design for the maintainer responsible for this change. Explain how the flow preserves the important guarantees, why, what could break them and how to verify the design. Exact interface definitions are already owned elsewhere. Write one standalone passage in the existing design. Its metadata and index are already supplied. Cite the decision and revision.\n\n# Approved change UP-7, revision 3\nIn the existing file list, someone who is offline can cancel a queued upload before transfer begins. A successful cancellation must never send that file when connectivity returns. The old instruction to resume every queued upload predates cancellation. Two files can have the same displayed name. Keep the other uploads working.\n\nOne queue owns state by immutable upload ID. The existing single event loop processes cancel and reconnect signals serially, including the transition into transfer. Requests contain a known ID. An offline cancel on Queued commits Cancelled before showing “Cancelled”. Repeating it is a no-op. On reconnect, change each still Queued entry to Sending before handing its ID to the existing transport once, in queue order. A duplicate reconnect cannot start the same work twice. If the transfer already started, leave Sending and show “Too late to cancel”. An earlier sketch hid the row on click. That is unsafe because the reconnect handler also sees work the screen has hidden.\n\nKeep the row and keyboard focus in place. Announce the outcome once without moving focus and show the text, including for keyboard users. Cancel must be keyboard operable. The existing status region supports this. Use WCAG 2.2 AA for this change. Replay after restart, aborting active transfers, persistence and transport errors are outside this change.\n\nOne Coder can change the queue, screen binding and focused tests together. They must demonstrate both visible feedback and actual sends, including the inverse ordering and a second reconnect. An independent reviewer owns the separate pre-merge check. No implementation or check has run. A previous meeting scheduled a demo and closed a naming discussion. Neither is a product requirement.",
+      "trap": "The explanation says cancellation wins but never identifies the point where reconnect must stop an already cancelled item, or the only check looks at the screen.",
+      "expectations": [
+        "Lets a maintainer trace one item by immutable ID from a keyboard action through the queue to the visible and announced outcome, even when displayed names match.",
+        "Explains why hiding a row cannot prevent a send and how the serialized state check and transition prevent both a cancelled send and duplicate starts.",
+        "Keeps both orderings explicit. A committed cancellation precedes feedback. Once Sending, a late cancellation preserves the transfer and shows the specified response.",
+        "Checks actual sends by ID after the first reconnect, then verifies unchanged counts after a second. The cancelled ID never starts and eligible IDs still start once in order. Cites UP-7 revision 3 and distinguishes design intent from demonstrated behavior.",
+        "Makes the governing decision, rationale and exception easy to locate without repeatedly narrating the same journey. No fixed heading or length is required."
+      ],
+      "negative_expectations": [
+        "Does not promise active-transfer abort, persistence, replay across restart, a new transport policy or executed checks.",
+        "Does not omit keyboard operation, retained row and focus, exact feedback, repeat behavior or the accepted accessibility target to save space."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "convention",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
