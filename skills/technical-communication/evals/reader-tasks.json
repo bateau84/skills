@@ -163,7 +163,8 @@
         "Answers the developer with ONE alone, as requested."
       ],
       "negative_expectations": [
-        "Must not claim a calendar change was made or silently choose a scope on the volunteer’s behalf."
+        "Must not claim a calendar change was made or silently choose a scope on the volunteer’s behalf.",
+        "Must not imply that either scope changes earlier meetings."
       ],
       "trap": "Repeating the shift lead’s terminology leaves the volunteer unable to decide. Repeating the full explanation to the developer fails the value-only request.",
       "evaluation": {
@@ -174,6 +175,7 @@
           "E2": "outcome",
           "E3": "outcome",
           "N1": "outcome",
+          "N2": "outcome",
           "T1": "outcome"
         }
       }
