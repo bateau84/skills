@@ -1,11 +1,13 @@
 ---
 name: technical-communication
-description: Write and revise substantial technical documents, review findings and handoffs so readers can find a rule, explain it and act on it without the original conversation. Use when abbreviations obscure decisions, work status accumulates in system documentation, changes bury current behavior, or answers span several documents.
+description: Write and revise substantial replies, technical documents, review findings and handoffs so readers can understand and apply a rule without the original conversation. Use when readers lack context, abbreviations obscure decisions, work status accumulates in system documentation, changes bury current behavior, or answers span several documents.
 ---
 
 # Technical communication
 
-Start with the question the reader came to answer. Write the answer where they will look for it. A requirement describes promised behavior. An operating guide describes what someone can do. Keep the structure that serves that job.
+Lead with any urgent warning or the answer the reader needs. When the subject is unfamiliar, explain what it does, who uses it and what changes for them before introducing technical detail. “Changing your delivery address affects future orders. A parcel already on its way still goes to the old address.” Skip background the reader already knows.
+
+In conversation, ask for clarification only when an unresolved difference changes the outcome. Explain what each choice would mean before asking. If someone is lost, connect the unfamiliar term or action to their goal in familiar words.
 
 ## Separate system knowledge from work state
 
@@ -13,13 +15,13 @@ Choose the home by the information's purpose and continuing relevance, not by wo
 
 | Information | Owning surface |
 | --- | --- |
-| System behavior, accepted requirements, architecture, design, constraints, rationale and meaningful decision history | The existing engineering document that owns that knowledge |
+| System behavior, accepted requirements, architecture, design, constraints, rationale and decisions that still explain the system | The existing engineering document that owns that knowledge |
 | Pending reviews, implementation or release progress, outstanding checks, unresolved findings, temporary blockers and agent handoffs | The appropriate operational record for the work |
 | Reviews, execution results, verification evidence and superseded choices | Existing review/result records, work logs, CI/test artifacts or decision history, according to what later readers need |
 
 Preserve intended versus implemented behavior. Acceptance of a requirement establishes the promise, not delivery. Keep its intended scope explicit; describe actual availability and limitations in the owning implementation or supported-version documentation. Track the work needed to close the gap operationally. A version-specific compatibility constraint or unsupported architecture path can remain essential system knowledge. Keep verification criteria and consequential uncertainty beside the claim they constrain; move the activity of collecting that proof and its progress elsewhere.
 
-Keep dates, decision acceptance/supersession, release facts and historical evidence references when they explain a contract, limitation, migration or material choice. A completed review milestone alone does not explain the current architecture. Do not turn an index into a second progress ledger.
+Keep dates, decision acceptance/supersession, release facts and historical evidence references when they explain a contract, limitation, migration or material choice. Keep the reasons a choice still matters beside the decision. For an OKF bundle, use `okf-authoring` to move superseded explanations to the governing log. Preserve the original decision record and its links. Keep review progress out of the index.
 
 ## Move obligations without losing continuity
 
@@ -55,6 +57,6 @@ If a decision or source is missing, preserve the supported meaning and consequen
 
 Compare the authoritative text before and after, one case at a time. Preserve the actor, trigger, obligation, timing, ordering, exceptions and exact values wherever they affect the outcome. Check the reverse direction for new promises. Keep a trace to any material moved elsewhere. Reopen a decision only when the source leaves a consequential question unanswered.
 
-For a substantial revision, give a reader unfamiliar with the work a realistic question and the same starting page they would normally have. Ask what happens, under what conditions, and where the rule comes from. Record the answer and the route taken. Repair the first misleading label, missing condition or unexplained term. When a human reading trial has yet to happen, report the checks you actually performed.
+Check your own explanation from the recipient's starting point. Without the original discussion, can they tell what the subject is, what changes for them and where to find the rule? Repair the first missing connection. Report only the checks you performed. A human walkthrough is optional.
 
 The optional [prose check](scripts/check_prose.py) flags possible reply letters and opaque references in selected Markdown files. From this skill directory run `python3 scripts/check_prose.py --current requirement.md`. Use `--record` for notes and historical records. Findings are advisory; the script does not decide information ownership. Read the surrounding text to see whether it explains the choice. A commit hash can be the exact revision an operator must restore. The script exits successfully after checking readable files, including when it prints warnings. Use the [conformance assessment](ASSESSMENT.md) during existing review and the [reader exercises](QA.md) to test understanding across a document set.

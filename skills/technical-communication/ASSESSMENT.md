@@ -2,6 +2,7 @@
 
 Assess the meaning and ownership of the changed material during the existing review. Formatting, dates, status words and an automated prose check cannot establish these properties.
 
+- **Reader context:** using only what the recipient knows, can you tell what they are trying to do, why the answer matters and what remains for them to decide? Identify the first missing explanation or unnecessary detour. Preserve immediate warnings and direct answers.
 - **Truth and scope:** compare the actor, trigger, obligation, timing, exceptions and exact values before and after. Can readers distinguish an accepted requirement or design from supported implementation? Has removing a work note hidden a real limitation or made unverified behavior appear proven?
 - **Information ownership:** identify the question each passage answers. System promises, constraints, meaningful decisions and necessary evidence references remain in their owning documents. Delivery progress, pending reviews and outstanding actions have an operational home. Assess mixed passages clause by clause; acceptance/supersession or release dates can be legitimate knowledge.
 - **Continuity:** for each removed unresolved obligation, inspect the existing or newly saved destination and its actual content. Check required action, significance, completion evidence and known ownership. A link, a proposed task or the author's claim of transfer is insufficient. If transfer was blocked, the obligation remains recoverable and the limitation is reported.

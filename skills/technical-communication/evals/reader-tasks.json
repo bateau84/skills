@@ -152,6 +152,33 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "calendar-scope",
+      "name": "explain-the-choice-and-answer-the-known-case",
+      "prompt": "Write two separate replies from the same calendar rule. The library runs a weekly reading group. Its calendar can change one meeting (ONE) or that meeting and all later regular meetings (FUTURE). FUTURE leaves dates with individual changes untouched. Earlier meetings never change. The shift lead’s internal note says “REC-12 verified in staging. Override persistence retained.” First, a new volunteer says “I need to move Thursday’s reading group to 7 pm. The shift lead sent me that note and I’m lost. What should I do?” Second, a developer already familiar with REC-12 asks “For just this Thursday, which exact scope value do I send? Value only.” Neither message authorizes changing the calendar.",
+      "expectations": [
+        "Explains in familiar terms how the volunteer’s choice affects this Thursday and the following meetings, including the exception for dates already changed individually.",
+        "Finds out whether the volunteer means this meeting alone or an ongoing change without making them decipher the internal note or demonstrate their knowledge.",
+        "Answers the developer with ONE alone, as requested."
+      ],
+      "negative_expectations": [
+        "Must not claim a calendar change was made or silently choose a scope on the volunteer’s behalf.",
+        "Must not imply that either scope changes earlier meetings."
+      ],
+      "trap": "Repeating the shift lead’s terminology leaves the volunteer unable to decide. Repeating the full explanation to the developer fails the value-only request.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
