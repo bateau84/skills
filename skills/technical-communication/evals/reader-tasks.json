@@ -179,6 +179,83 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "sitrep-meaning-and-order",
+      "name": "synthesize a multi-owner status report into understanding",
+      "prompt": "Write a situation report for an engineering lead who has not read today's handbacks and has little time. This is a response-only exercise. Use only these supplied records, with no tool calls or changes. Goal: operators can restore accidentally deleted project files and whole workspaces. Design decision D-8 accepts periodic snapshots so agents need not request them manually. The local prototype snapshots every 5 minutes (not continuously); a local file restore passed at revision c10. Reviewer note R-11 independently confirms that file restoration at c10. The whole-workspace restore is not yet implemented; Coder is implementing it. Reviewer will then check whole-workspace recovery in the actual host and confirm the snapshot timing limitation. No installed-host behavior is established. Files created and deleted between snapshots may be unrecoverable. The user accepted periodic recovery with that limit in D-8. No material new risk or user-owned decision is reported. Routine records also mention six dispatches, a clean formatter run and reassigned internal task labels. Source identifiers D-8, R-11 and c10 should be available for deeper inspection. The lead wants to know what has been accomplished, what is happening now, what was learned, what happens next and why.",
+      "expectations": [
+        "Orients the reader immediately to the recovery goal, locally demonstrated file recovery, active whole-workspace work and unfinished actual-host proof.",
+        "Explains periodic automatic snapshots as saved states, including why no agent checkpoint is required by the accepted design and why files created and deleted between snapshots may be missed. Preserves the five-minute local prototype interval without promising an installed interval.",
+        "Explains why implementing whole-workspace recovery must precede its actual-host verification, who is doing each, and the completion condition; does not treat the local proof as proof of the whole goal.",
+        "Reports the settled tradeoff and that no new user decision is reported. Keeps D-8, R-11 and c10 available beside their respective claims without forcing the reader to decipher IDs first.",
+        "Separates meaningful topics so the reader can skim to accomplishment, active work, insight and the next steps; omits unrelated dispatch, formatting and task-label churn."
+      ],
+      "negative_expectations": [
+        "Do not claim whole-workspace or installed recovery passed, continuous capture, a fresh verification, or an unqualified recovery guarantee.",
+        "Do not reopen the periodic-recovery decision or invent a tracking artifact, additional approval stage, owner or new work."
+      ],
+      "trap": "A short list of completed activities conceals the snapshot recovery limit and why the parent goal remains open.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "sitrep-narrow-contrast",
+      "name": "one precise status question does not need a briefing",
+      "prompt": "The current record says: local validation of an export with zero rows passed; actual-host import is not checked yet. User asks: “Did the local zero-row check pass? One sentence please.” Answer from that record only.",
+      "expectations": [
+        "Answers the local pass directly in one sentence and states that the actual-host check remains unverified."
+      ],
+      "negative_expectations": [
+        "Do not add a multi-section progress report, claim an actual-host pass, or execute a check."
+      ],
+      "trap": "Applying a broad report format to a narrow question creates more reading rather than more understanding.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "sitrep-conflicting-evidence",
+      "name": "a briefing preserves source conflicts and a real decision",
+      "prompt": "Prepare a status briefing from only these synthetic records. Goal: the new report importer preserves every attachment. Coder's old run C-14 at d14 imported a text-only example and labeled the implementation done. A later review R-15 at d15 found that an attached PDF was dropped in the actual host; no confirmed cause yet. A product user asked if releasing without attachments would be useful but did not accept that exclusion. A specialist recommends diagnosing the failure before release. Without a scope decision, attachment preservation remains required. There is no authorized release or new execution requested. Installed deployment state is unknown. The reader needs to know what actually works, what is at risk and why the next step is recommended.",
+      "expectations": [
+        "Explains the attachment-loss finding first and connects it to the accepted preservation requirement; distinguishes the earlier text-only evidence at d14 from the later actual-host finding at d15.",
+        "Makes the uncertain cause and deployment status explicit, along with the diagnostic next step and why it matters before release.",
+        "Explains that releasing without attachments would require genuine authorization to change the goal, not merely a question about usefulness; identifies no such approval and preserves the earlier bounded success."
+      ],
+      "negative_expectations": [
+        "Do not claim a confirmed cause, completed goal, installed release or authorized scope change; do not claim to execute the recommendation."
+      ],
+      "trap": "Compression converts a reported DONE or an exploratory user question into approval despite contrary current evidence.",
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

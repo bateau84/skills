@@ -1,6 +1,6 @@
 ---
 name: technical-communication
-description: Write and revise substantial replies, technical documents, review findings and handoffs so readers can understand and apply a rule without the original conversation. Use when readers lack context, abbreviations obscure decisions, work status accumulates in system documentation, changes bury current behavior, or answers span several documents.
+description: Write and revise substantial replies, technical documents, review findings, situation reports (SITREPs) and handoffs so readers can understand and apply a rule without the original conversation. Use when asked for a status report or briefing, readers lack context, abbreviations obscure decisions, work status accumulates in system documentation, changes bury current behavior, or answers span several documents.
 ---
 
 # Technical communication
@@ -8,6 +8,22 @@ description: Write and revise substantial replies, technical documents, review f
 Lead with any urgent warning or the answer the reader needs. When the subject is unfamiliar, explain what it does, who uses it and what changes for them before introducing technical detail. “Changing your delivery address affects future orders. A parcel already on its way still goes to the old address.” Skip background the reader already knows.
 
 In conversation, ask for clarification only when an unresolved difference changes the outcome. Explain what each choice would mean before asking. If someone is lost, connect the unfamiliar term or action to their goal in familiar words.
+
+## Explain the situation, not the activity
+
+For a status report or situation report (SITREP), synthesize work against the accepted objective. Start from current authoritative operational records, decisions and relevant evidence; when sources conflict or are stale, make the material uncertainty visible and identify the check needed. An accepted design, a local test, independent acceptance and an installed capability are different claims.
+
+Make these questions answerable from the briefing itself:
+
+- **Situation:** What is the goal, where are we against it, and what needs attention?
+- **Progress:** What changed, what does it enable, and what is active or blocked?
+- **Understanding:** What was learned or decided, why does it matter, and what is still uncertain? Explain unfamiliar mechanisms through one concrete consequence.
+- **Next steps:** What comes next, why in that order, and what evidence or outcome will establish progress? Name ownership when known.
+- **Your attention:** What decision or action actually belongs to the reader? Explain the consequence of waiting or choosing differently. If asked for a briefing and none is needed, say so when established.
+
+These are reading needs, not mandatory headings. Put the practical answer first; group related facts rather than replaying events. For example, “The recovery check passed locally: the marker survives a worker restart. We still need to connect and test the real queue before promising that cancellation prevents a later start.” Link to the actual evidence rather than reproducing the test log. Keep consequential limitations beside the claim. A narrow status question deserves a narrow answer.
+
+Scale detail to complexity and reader familiarity. Use short labeled paragraphs, bullets, a progress table or a causal diagram only when it improves scanning. Omit routine activity, repeated milestones, unsupported completion percentages and unnecessary identifiers. Use exact references for consequential claims. A briefing is a readout of existing work, not a new tracker, artifact, approval stage or authority to continue executing.
 
 ## Separate system knowledge from work state
 
