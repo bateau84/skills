@@ -20,3 +20,9 @@ than merely describing valid data. This perspective adds no decision authority.
   authority? Do evidence links preserve origin and the scope of verification?
 - Is the conclusion bounded by executed checks, model assumptions and unresolved
   product decisions? Is additional formalism justified by a concrete question?
+- For a formal claim, independently trace the property to accepted intent. Check
+  the model's permitted behavior, assumptions, proof completeness and actual
+  checker result, including dependencies. Does the claimed implementation
+  assurance have evidence connecting the checked theorem to the relevant code?
+  Missing evidence limits the verdict to the established scope. See
+  [Formal verification](references/formal-verification.md) when applicable.

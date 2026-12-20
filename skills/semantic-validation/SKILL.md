@@ -1,6 +1,6 @@
 ---
 name: semantic-validation
-description: Check whether well-typed, schema-valid operations and records satisfy accepted domain meaning. Use when correctness depends on relationships, identity, lifecycle, current authority, provenance, cross-record invariants, or state at an effect boundary despite passing validation or tests. Not for deciding product behavior (behavioral-spec), choosing architecture (architectural-design or architectural-decision), or ordinary identifier style.
+description: Check whether well-typed, schema-valid operations and records satisfy accepted domain meaning. Use when correctness depends on relationships, identity, lifecycle, current authority, provenance, cross-record invariants, or state at an effect boundary despite passing validation or tests. Also use for model checking, formal specifications, and machine-checked correctness claims. Not for deciding product behavior (behavioral-spec), choosing architecture (architectural-design or architectural-decision), or ordinary identifier style.
 ---
 
 # Semantic Validation
@@ -130,7 +130,8 @@ Begin with domain examples, a relationship or transition table, and ordinary
 executable checks. Use stronger representation or analysis when a named question
 requires it: graph constraints for graph data, a policy language for independently
 managed authorization rules, property testing for broad input/sequence spaces,
-or model checking for consequential interactions difficult to enumerate by hand.
+model checking for consequential interactions difficult to enumerate by hand, or
+machine-checked proofs when an important property warrants mathematical assurance.
 Use `architectural-decision` for a material tool or realization choice.
 
 Distinguish logical consistency, data conformance, authorization and runtime
@@ -145,6 +146,14 @@ the result, and remaining assumptions or paths. A link to a test is not a test
 pass; a passing model establishes only the checked properties within its model
 and search bounds. Do not infer implementation conformance, independent review,
 product acceptance or a causal explanation from that result alone.
+
+When stronger assurance is justified, use [Formal verification](references/formal-verification.md).
+Derive the formal property from accepted intent; check its scope, assumptions
+and permitted behavior independently of the proof. Distinguish bounded search,
+proof about a model, and proof about the implementation. Use an appropriate
+verifier and preserve the actual result with the checked revisions and limits.
+An unavailable checker, incomplete proof or unverified implementation link leaves
+that stronger claim unestablished. Ordinary work needs no new proof obligation.
 
 ## References
 

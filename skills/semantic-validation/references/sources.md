@@ -27,6 +27,11 @@ measured improvement from this skill or a universal tool recommendation.
 - **FoundationDB, [Simulation and Testing](https://apple.github.io/foundationdb/testing.html) and [Client Testing](https://apple.github.io/foundationdb/client-testing.html).** Repeatable fault simulation is complemented by API/client tests outside the simulator's scope. Match the evidence to the failure surface rather than claiming one test technique establishes every boundary.
 - **Alloy, [Language specification](https://alloytools.org/spec.html), commands and scopes.** Counterexample searches use explicit scope, including finite bounds on modeled sets. Record the actual analysis mode and bounds; do not present a bounded absence of counterexamples as an unqualified proof.
 
+## Machine-checked verification
+
+- **Lean, [Validating a Lean Proof](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).** A checked theorem has a specific formal meaning and depends on definitions and assumptions. The reference distinguishes levels of proof validation, including independent checking for untrusted artifacts. Use this to assess proof validity separately from the intended property and implementation correspondence.
+- **Google DeepMind, [Introducing AlphaProof Code](https://deepmind.google/blog/introducing-alphaproof-code/), 2026.** The research team reports expert-reviewed specifications, AI-generated proofs and machine checking tied to compiled code for selected Signal properties. This motivates separable specification, proof construction and verification responsibilities. It does not establish turnkey verification of arbitrary repositories or a measured benefit for this skill.
+
 ## Inspiration and retrieval limit
 
 The requested inspiration was Frank Coyle's

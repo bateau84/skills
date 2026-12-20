@@ -77,8 +77,10 @@ with explicit links can suffice; a graph database is not required.
 | Ontology inference | Explicit relationships and ordinary queries | Classification or logical entailment is itself a requirement | OWL consistency does not establish required-data completeness or source truth |
 | Broad values and lifecycle sequences | Examples plus generated properties against a small oracle | Manual cases miss relevant combinations | Exercise forbidden operations too; preserve reproducible counterexamples |
 | Difficult relationships or concurrency/recovery | A small explicit model and scenario traces | Consequences and interacting states justify Alloy, TLA+ or similar analysis | Record scope, assumptions and checked properties; verify implementation conformance |
+| Mathematical guarantee | An explicit property and adequate ordinary checks | Consequences justify a machine-checked proof, such as with Lean | Validate theorem meaning, assumptions, proof dependencies and the link to the implementation |
 
 No tool makes a wrong product model correct. Distinguish a finite search with no
 counterexample, an unbounded proof under assumptions, and real implementation
 tests. Evaluate maintenance, integration, diagnostics and model drift alongside
 expressiveness. Remove modeling machinery that no longer answers a useful question.
+See [Formal verification](formal-verification.md) for the specialized workflow.
