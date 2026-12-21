@@ -316,14 +316,22 @@ found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
   at `a6981619797496040dd3550b6c2d74a67985f1ab`.
-- Resolution: `--runner-root /path/to/opencode-eval-runner`, then
-  `SKILLS_EVAL_RUNNER_ROOT`, then the local sibling `../opencode-eval-runner`
-  relative to this repository (not the current shell directory). In nested
-  worktree layouts, pass `--runner-root` or set `SKILLS_EVAL_RUNNER_ROOT`
-  explicitly; default resolution is intentionally not broadened.
-- The checkout must have no modified, untracked, or ignored files, including
-  bytecode. Imports do not write bytecode there. Use a dedicated clean checkout
-  rather than a dependency tree carrying unrelated experiments or cache files.
+- Resolution: an explicit `--runner-root` or `SKILLS_EVAL_RUNNER_ROOT`
+  still selects an exact clean checkout. Otherwise the wrapper uses the local
+  sibling `../opencode-eval-runner` relative to this repository as a source of
+  Git objects and creates/reuses a detached worktree at the pinned revision in
+  `${XDG_CACHE_HOME:-$HOME/.cache}/portable-skills/runner-worktrees/`
+  (keyed by the source Git directory and revision). The source checkout may
+  stay on main or contain unrelated changes; it is never switched, reset or
+  cleaned. No fetch, clone, installation or image acquisition is performed.
+  If the pinned commit is missing locally, fetch it explicitly in the source
+  repository or supply a dedicated exact checkout.
+- The resolved execution checkout must have no modified, untracked, or ignored
+  files, including bytecode. Imports do not write bytecode there. The wrapper
+  verifies the revision and cleanliness on each load, including cache hits;
+  it does not repair or remove a dirty or interrupted worktree automatically.
+  Use Git's worktree management from the source repository to inspect/remove
+  an unused cache, or set an exact `--runner-root` for unusual layouts.
 - Its pinned Containerfile specifies OpenCode **2.2.2** and Copilot **1.0.83** in
   separate transport images. This metrics-only runner revision changes host
   Python and documentation/tests, not the container adapter or Containerfile.

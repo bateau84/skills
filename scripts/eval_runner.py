@@ -32,6 +32,54 @@ def git(root: Path, *args: str) -> str:
         raise ValueError("git could not inspect runner checkout; verify --runner-root points to a valid checkout") from exc
 
 
+
+def cached_runner_checkout(source: Path, *, cache_root: Path | None = None) -> Path:
+    """Create/reuse a local pinned worktree without touching the source HEAD.
+
+    Only the already-present local Git objects are used. The normal strict
+    checkout validation in load_runner still applies to every cached use.
+    """
+    try:
+        source = source.expanduser().resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError("local runner repository unavailable; provide --runner-root for an exact clean checkout") from exc
+    if git(source, "rev-parse", "--show-toplevel") != str(source):
+        raise ValueError("local runner repository must be a checkout root")
+    try:
+        git(source, "-c", "protocol.allow=never", "cat-file", "-e", RUNNER_REVISION + "^{commit}")
+    except ValueError as exc:
+        raise ValueError(f"pinned runner commit {RUNNER_REVISION} is not present locally; fetch it explicitly in the local runner repository") from exc
+    common = Path(git(source, "rev-parse", "--git-common-dir"))
+    common = (source / common).resolve()
+    if cache_root is None:
+        cache_root = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "portable-skills" / "runner-worktrees"
+    destination = cache_root.expanduser().resolve() / digest(os.fsencode(common))[:20] / RUNNER_REVISION
+    if destination.exists():
+        return destination
+    # Checkout is local only. Disable checkout hooks and any protocol fallback
+    # (including lazy-fetch attempts from partial clones). Never remove caches,
+    # alter the source HEAD, fetch, or retry with an unpinned revision.
+    command = ["git", "-C", str(source), "-c", "protocol.allow=never", "-c",
+               "core.hooksPath=/dev/null", "worktree", "add", "--detach", str(destination), RUNNER_REVISION]
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=120, env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"})
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("could not prepare pinned local runner worktree; inspect Git worktrees and retry or use --runner-root") from exc
+    return destination
+
+
+def resolve_runner_root(default: Path, explicit: Path | None = None) -> Path:
+    """Explicit roots stay strict; only default sibling discovery is cached."""
+    if explicit is not None:
+        return explicit
+    configured = os.environ.get("SKILLS_EVAL_RUNNER_ROOT")
+    if configured:
+        return Path(configured)
+    return cached_runner_checkout(default)
+
+
 def load_runner(root: Path):
     try:
         root = root.expanduser().resolve(strict=True)
