@@ -719,7 +719,7 @@ def reader_command(root, options, catalog_lifetime):
         from runner.eval_cli import run_eval
         args = runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE", "--all",
             "--transport-retries", str(options.transport_retries), "--artifact-dir", str(reader_run)])
-        code = run_eval(args)
+        code = run_eval(args, invoker=reader.ACTIVE_PROFILE.observe_invoker(runner.eval_execute.invoke_once))
         if code not in (0, 1):
             return code
         destination = reader_run.parent / (reader_run.name + "-report-" + uuid.uuid4().hex[:12])

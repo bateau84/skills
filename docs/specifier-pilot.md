@@ -11,10 +11,11 @@ bash scripts/specifier_pilot.sh "$RUN" --live
 ```
 
 Live execution uses exported IMAGE, TARGET_MODEL and JUDGE_MODEL, Podman,
-low reader/target and medium judge/report reasoning. The local model catalog
-defaults to $HOME/.cache/opencode/models.json (override with MODELS_CATALOG).
-It is copied into the fresh private pilot directory to pin the catalog across
-stages; it is not included in the shareable archive. The pinned runner checkout
+low reader/target and medium judge/report reasoning. One validated model catalog is acquired through the runner's normal source
+precedence (explicit MODELS_CATALOG override, OPENCODE_EVAL_RUNNER_MODELS,
+or a fresh fetch from models.opencode.ai). The pilot no longer implicitly
+forces the local OpenCode cache; it pins the acquired bytes across stages
+in its private directory. The catalog is excluded from review archives. The pinned runner checkout
 follows normal Skills runner resolution.
 
 For a complete eight-cell producer repetition, the provider-free plan shows:
@@ -32,8 +33,8 @@ repetition with no retries (not a token or cost estimate). The chained plan
 is computed from verified specification evidence after spec-as completes;
 non-evidence can reduce calls. Additional producer repetitions add 48 target
 and 48 judge invocations per full repetition. Execution is sequential
-and can take considerable time. A behavioral fail continues the batch; an
-operational error stops it and preserves the directory. Control failures
+and can take considerable time. A behavioral fail continues the batch; non-evidence or an operational
+error stops it and preserves the directory. Control failures
 remain observations, not a verdict about the author of producer instructions.
 
 The four specification recipient arms use new v5 packet semantics, while v3
@@ -68,3 +69,39 @@ uv run --no-project python -I -B scripts/package_handoff.py "$OUT" --specifier-f
 
 Here OUT is the directory printed by the pilot, not the original producer
 directory. Existing archives are never overwritten.
+
+## Recover from an incomplete run
+
+A non-evidence classification means an invocation, evidence check or judge
+contract did not establish a behavioral verdict. It must not be counted as
+an agent failing a qualification. The pilot now verifies each finished stage
+before starting the next one and stops with exit 2 if any planned cell lacks
+a pass/fail verdict. Behavioral failures still continue. The initial
+calibration bounds a systemic failure to at most three reader and judge
+attempts instead of the entire pilot. This is a stage-level gate, not an
+in-flight cancellation of the generic runner.
+
+On operational failure, the helper attempts to publish a separate
+`OUT-diagnostics.tar.gz` containing verified per-job attempt categories,
+bounded runner-redacted errors, and any matching published stage reports.
+It excludes raw logs, provider configuration, catalog and unverified
+artifacts. Missing stages are explicitly marked; the diagnostic bundle
+is not a completed review archive.
+
+To package a previously stopped pilot without model calls:
+
+```sh
+uv run --no-project python -I -B scripts/pilot_diagnostics.py "$OUT"
+```
+
+After correcting provider or judge settings, run the calibration only:
+
+```sh
+bash scripts/specifier_pilot.sh "$RUN" --calibrate
+```
+
+This uses at most three reader and three judge calls and creates a diagnostic
+archive even if it succeeds. No later stages or producer calls run. Exit 1
+with verified behavioral failures is a useful control observation; exit 2
+means evidence is unavailable. Do not start the full pilot until all three
+control cells have behavioral verdicts.

@@ -2,8 +2,8 @@
 # All downstream stages reuse the explicitly selected sealed producer run.
 set -eu
 umask 077
-if [[ $# -lt 1 || $# -gt 2 || ( ${2:-} != "" && ${2:-} != --live ) ]]; then
-  echo 'Usage: bash scripts/specifier_pilot.sh PRODUCER_RUN [--live]' >&2
+if [[ $# -lt 1 || $# -gt 2 || ( ${2:-} != "" && ${2:-} != --live && ${2:-} != --calibrate ) ]]; then
+  echo 'Usage: bash scripts/specifier_pilot.sh PRODUCER_RUN [--live|--calibrate]' >&2
   exit 2
 fi
 source_dir=$(realpath -e -- "$1")
@@ -43,44 +43,67 @@ interview() {
 
 # Offline plans for the fixed inputs; the chained plan requires the not-yet-existing sealed spec-as run.
 "${runner[@]}" "${assessment[@]}" --assessment-focus AST#1
-for task in "${tasks[@]}"; do
-  if [[ $task != test-handoff ]]; then run_reader "$task" --reader-plan; fi
-done
-for level in "${levels[@]}"; do interview "$level" --qualification-plan; done
-echo "Chained test-design upper bound: same number of target + judge calls as test-direct."
-echo "Plus up to 2 interview analysts and 4 independent assessment calls. No producer reruns."
-if [[ ${2:-} != --live ]]; then exit 0; fi
+if [[ ${2:-} == --calibrate ]]; then
+  run_reader spec-calibration --reader-plan
+  echo "Calibration only: at most three reader and three judge attempts. No other live stages."
+else
+  for task in "${tasks[@]}"; do
+    if [[ $task != test-handoff ]]; then run_reader "$task" --reader-plan; fi
+  done
+  for level in "${levels[@]}"; do interview "$level" --qualification-plan; done
+  echo "Chained test-design upper bound: same number of target + judge calls as test-direct."
+  echo "Plus up to 2 interview analysts and 4 independent assessment calls. No producer reruns."
+fi
+if [[ ${2:-} != --live && ${2:-} != --calibrate ]]; then exit 0; fi
 
 live=(--engine podman --image "${IMAGE:?Export IMAGE for live execution}" --model "${TARGET_MODEL:?Export TARGET_MODEL}" --reasoning low
       --judge-model "${JUDGE_MODEL:?Export JUDGE_MODEL}" --judge-reasoning medium)
 out=$(mktemp -d -- "$source_dir-specifier-XXXXXXXX")
 echo "Specifier pilot directory: $out"
-catalog=${MODELS_CATALOG:-"$HOME/.cache/opencode/models.json"}
-if [[ ! -f $catalog ]]; then echo "Set MODELS_CATALOG to a readable model catalog: $catalog" >&2; exit 2; fi
-cp -- "$catalog" "$out/models.json"
+# A failed or calibration-only run must still produce something shareable.
+archive_complete=0
+diagnostics=(uv run --no-project python -I -B scripts/pilot_diagnostics.py)
+on_exit() {
+  local rc=$?
+  trap - EXIT
+  if [[ $archive_complete == 0 ]]; then
+    "${diagnostics[@]}" "$out" || echo "Diagnostic archive unavailable; retained directory: $out" >&2
+  fi
+  exit "$rc"
+}
+trap on_exit EXIT
+# Do not force a possibly stale OpenCode cache. Acquire through the same
+# precedence as successful standalone runs, unless explicitly overridden.
+catalog_args=()
+if [[ -n ${MODELS_CATALOG:-} ]]; then catalog_args+=(--source "$MODELS_CATALOG"); fi
+uv run --no-project python -I -B scripts/pin_eval_catalog.py "$out/models.json" "${catalog_args[@]}"
 live+=(--models-catalog "$out/models.json")
 status=0
 run_stage() {
-  if "$@"; then return 0; else
-    local code=$?
-    if [[ $code != 1 ]]; then
-      echo "Pilot stopped on operational error; retained directory: $out" >&2
-      exit "$code"
-    fi
-    status=1
+  local stage=$1 code=0
+  shift
+  "$@" || code=$?
+  if [[ $code != 0 && $code != 1 ]]; then
+    echo "Pilot stopped on operational error; retained directory: $out" >&2
+    exit "$code"
   fi
+  # The generic runner returns 1 for both behavioral failures and non-evidence.
+  # Only verified pass/fail responses can advance a costly sequential pilot.
+  "${diagnostics[@]}" "$out/$stage" --check-stage || exit 2
+  if [[ $code == 1 ]]; then status=1; fi
 }
-run_stage run_reader spec-calibration --artifact-dir "$out/spec-calibration" "${live[@]}"
+run_stage spec-calibration run_reader spec-calibration --artifact-dir "$out/spec-calibration" "${live[@]}"
+if [[ ${2:-} == --calibrate ]]; then exit "$status"; fi
 assessment+=(--assessment-reader spec-calibration "$out/spec-calibration")
 for level in "${levels[@]}"; do
-  run_stage interview "$level" --artifact-dir "$out/qual-$level" "${live[@]}"
+  run_stage "qual-$level" interview "$level" --artifact-dir "$out/qual-$level" "${live[@]}"
   assessment+=(--assessment-qualification "$level" "$out/qual-$level")
 done
 for task in "${tasks[@]:1}"; do
   if [[ $task == test-handoff ]]; then
     run_reader "$task" --reader-plan
   fi
-  run_stage run_reader "$task" --artifact-dir "$out/$task" "${live[@]}"
+  run_stage "$task" run_reader "$task" --artifact-dir "$out/$task" "${live[@]}"
   assessment+=(--assessment-reader "$task" "$out/$task")
 done
 "${runner[@]}" "${assessment[@]}" --assessment-export "$out/originals"
@@ -94,5 +117,6 @@ if [[ $assessment_status != 0 && ! -f "$out/assessment/results.md" ]]; then
   exit "$assessment_status"
 fi
 uv run --no-project python -I -B scripts/package_handoff.py "$out" --specifier-followup
+archive_complete=1
 if [[ $assessment_status != 0 ]]; then exit "$assessment_status"; fi
 exit "$status"

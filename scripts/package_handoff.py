@@ -152,11 +152,15 @@ def package(directory, *, followup=False):
     require_directory(directory)
     directory = directory.resolve(strict=True)
     destination = directory.with_name(directory.name + ".tar.gz")
+    files = collect(directory, followup=followup)
+    return write_archive(destination, files)
+
+
+def write_archive(destination, files):
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Archive already exists: {destination}")
-    files = collect(directory, followup=followup)
     # Build privately and publish only the complete archive, without overwriting.
-    with tempfile.NamedTemporaryFile(dir=directory.parent, prefix=".handoff-", delete=False) as temp:
+    with tempfile.NamedTemporaryFile(dir=destination.parent, prefix=".handoff-", delete=False) as temp:
         temporary = Path(temp.name)
     try:
         with tarfile.open(temporary, "w:gz") as archive:

@@ -8,11 +8,13 @@ import tempfile
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
+from time import perf_counter
 
 from eval_cases import digest, strict_json
 from eval_content_matrix import document_body, system_probe
 from eval_matrix_report import answer_size, load_cases, prose
 from eval_profile import SkillsProfile, effective_config, parse_grade
+from eval_reporting import invocation_return_state
 
 SCHEMA = "idea/downstream-reader/v1"
 METADATA = "portable-skills/downstream-reader/v1"
@@ -336,6 +338,8 @@ class ReaderProfile(SkillsProfile):
         super().__init__(root, runner, options, "baseline", providers)
         self.packet, self.plan, self.probe = packet, plan, probe
         self.progress = progress
+        self._progress_cell = None
+        self._progress_attempts = {}
         self.records = {r["id"]: r for r in plan["records"] if r["eligible"]}
         self.cases = tuple(self.api.NormalizedCase(r["id"], (r["id"],), "runtime", r.get("rubric", plan["rubric"]),
                            {"reader": r["metadata"]}) for r in self.records.values())
@@ -351,6 +355,8 @@ class ReaderProfile(SkillsProfile):
             label = "Reader control " + record["metadata"]["input"]
         if "reader_trial" in record["metadata"]:
             label = f"Reader trial {record['metadata']['reader_trial']}/{record['metadata']['input']}"
+        self._progress_cell = label
+        self._progress_attempts = {}
         if self.progress:
             self.progress(label + " effective-system preflight ...")
         with tempfile.TemporaryDirectory(prefix="idea-downstream-reader-") as name:
@@ -378,6 +384,27 @@ class ReaderProfile(SkillsProfile):
                 configs[phase] = (path, digest(raw))
             yield {"target": target, "judge": judge, "config_root": config_root, "configs": configs,
                    "proof": proof, "response": record["response"]}
+
+    def observe_invoker(self, invoke):
+        """Show live attempt boundaries without reading unverified result text."""
+        if self.progress is None:
+            return invoke
+
+        def observed(spec):
+            phase = {"eval-target": "target", "eval-judge": "judge"}.get(spec.agent, "invocation")
+            self._progress_attempts[phase] = self._progress_attempts.get(phase, 0) + 1
+            label = f"{self._progress_cell} {phase} attempt {self._progress_attempts[phase]}"
+            self.progress(f"{label} ...")
+            started = perf_counter()
+            try:
+                reply = invoke(spec)
+            except Exception:
+                self.progress(f"{label} raised (host error) after {perf_counter() - started:.1f}s; verification pending.")
+                raise
+            self.progress(f"{label} {invocation_return_state(reply)} in {perf_counter() - started:.1f}s; verification pending.")
+            return reply
+
+        return observed
 
     def target_spec(self, case, prepared):
         spec = self._spec(prepared["target"], prepared["configs"]["baseline"][0], judge=False,
