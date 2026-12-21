@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 from eval_cases import digest
 
-RUNNER_REVISION = "dbbbf2a0740aee7a9e9035cc14a785a9467b8fb1"
+RUNNER_REVISION = "885ae79ef6a3741b4b88d531ab7332d6824d21d4"
 LOOM_METHOD_REVISION = "c16e2c793b8faa8d21cf2ca9833606676e461e79"
 PROFILE_API = "opencode-eval-runner/eval-profile/v1"
 
@@ -48,7 +48,7 @@ def load_runner(root: Path):
     sys.path.insert(0, str(root))
     modules = {}
     try:
-        for name in ("eval_api", "eval_plan", "eval_paired", "eval_artifacts", "eval_execute", "eval_evidence", "model_catalog", "cli"):
+        for name in ("eval_api", "eval_plan", "eval_paired", "eval_artifacts", "eval_execute", "eval_evidence", "model_catalog", "cli", "eval_metrics"):
             mod = importlib.import_module(f"runner.{name}")
             if Path(mod.__file__).resolve() != root / "runner" / f"{name}.py":
                 raise ValueError("runner import resolved outside pinned checkout; use the clean runner root and remove conflicting Python imports")
