@@ -353,6 +353,53 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.chain_specification(self.runner, direct, action, run, plans["A"])
 
+    def test_verified_judge_failures_packaged_and_stop_stage(self):
+        from runner.eval_cli import run_eval
+        from contextlib import redirect_stdout, redirect_stderr
+        import tarfile
+        import pilot_diagnostics as diagnostics
+        source = self.producer_run(non_evidence=False)
+        plan = reader.plan_readers(self.runner, source, self.fixtures, self.packet)
+        progress = []
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, self.packet, plan,
+                                       probe=self.probe, progress=progress.append)
+        out = self.root / "partial-pilot"
+        out.mkdir()
+        run = out / "spec-calibration"
+        def invoke(spec):
+            code, result = self.result(spec, "PRIVATE_TARGET_ANSWER")
+            if spec.agent == "eval-judge":
+                result.update(exit_code=1, stderr="PRIVATE_RAW_LOG", stdout=json.dumps({
+                    "type": "error", "error": {"type": "provider.no-route",
+                    "message": "Model unavailable: provider/judge"}}))
+            return code, result
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+                                                    "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=profile.observe_invoker(invoke), stdout=io.StringIO()), 1)
+        self.assertTrue(any("judge attempt 1 reported-error" in line for line in progress))
+        self.assertNotIn("PRIVATE_RAW_LOG", "\n".join(progress))
+        metrics, observations, controls = reader.verified_readers(self.runner, run, plan)
+        reader.publish_reader_report(source, run, out / "spec-calibration-report-1",
+                                     plan, metrics, observations, controls, self.packet)
+        before = {p: p.read_bytes() for p in run.rglob("*.json")}
+        console = io.StringIO()
+        with redirect_stdout(console), redirect_stderr(console):
+            self.assertEqual(diagnostics.check_stage(self.runner, run), 2)
+        self.assertIn("Model unavailable: provider/judge", console.getvalue())
+        self.assertIn("judge product_no_route", console.getvalue())
+        path = diagnostics.package_diagnostics(self.runner, out)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        with tarfile.open(path) as archive:
+            payload = archive.extractfile("diagnostics.json").read().decode()
+            self.assertIn("product_no_route", payload)
+            self.assertIn("not-available", payload)
+            self.assertNotIn("PRIVATE_TARGET_ANSWER", payload)
+            self.assertNotIn("PRIVATE_RAW_LOG", payload)
+            self.assertIn("spec-calibration/results.md", archive.getnames())
+            self.assertFalse(any("iteration-1.json" in n for n in archive.getnames()))
+        self.assertEqual(before, {p: p.read_bytes() for p in run.rglob("*.json")})
+
     def test_independent_assessment(self):
         import eval_independent as audit
         agents = self.root / "agents"
