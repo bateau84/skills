@@ -28,7 +28,31 @@ With a pinned Elyx CLI and actual OKF/code-index tools, demonstrate one declared
 
 ### Run the focused probe
 
-Run `node skills/elyx-design/evals/trace.mjs` from a writable checkout with Node 24+ and the Elyx CLI on PATH. It creates and removes a disposable project under the working directory. The default uses real Elyx and fixed OKF and code-index replies. Add `--live` to use local `okf-mcp` and `code-intel-mcp` binaries over stdio with the v1 `@modelcontextprotocol/sdk` package available to the script. Check binary provenance and versions separately. The output label identifies the transport only.
+Run `bun skills/elyx-design/evals/trace.mjs` or `node skills/elyx-design/evals/trace.mjs` from a writable checkout with the Elyx CLI available. It creates and removes a disposable project under the working directory. The default uses real Elyx and fixed OKF and code-index replies. Add `--live` to use local `okf-mcp` and `code-intel-mcp` binaries over stdio with the v1 `@modelcontextprotocol/sdk` package available to the script. Check binary provenance and versions separately. The output label identifies the transport only.
+
+#### Bun on Linux x64 without Node
+
+From the skills checkout, use a temporary directory to keep dependencies out of the repository. The npm launcher normally needs Node. This example directly invokes its bundled native executable on glibc Linux with Fontconfig and libcurl. The package layout is version-specific.
+
+```sh
+(
+  set -e
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  cp skills/elyx-design/evals/trace.mjs "$work/"
+  cd "$work"
+  echo '{"private":true}' > package.json
+  bun add --ignore-scripts @elyx-design/cli@1.0.2 @modelcontextprotocol/sdk@1.32.3
+  export ELYX_BIN="$PWD/node_modules/@elyx-design/cli-linux-x64/bin/elyx"
+  "$ELYX_BIN" -V
+  bun ./trace.mjs
+  bun ./trace.mjs --live
+)
+```
+
+If the servers are only configured inside your host, export `OKF_MCP_BIN` and `CODE_INTEL_MCP_BIN` with absolute paths to their executables before running the block. The probe starts its own stdio processes in the disposable project. It does not reuse host sessions or their launch arguments. Omit the last command for a fixture-only check.
+
+Bun 1.4.5 passed the fixture check and stdio transport with test doubles without Node on PATH. Actual server compatibility remains unverified.
 
 The probe follows a document declaration through its file and symbol, checks inverse lookup, reads the resolved instance and token, then matches the linked JS definition and its reverse comment to the shared component. It tests a scoped height override, partial index (injected in both modes), lost metadata and a rename. The caller supplies tool access. The exercise covers one known fixture and uses exact expected values. It does not implement general discovery, browser instrumentation or an OpenCode extension.
 
