@@ -104,7 +104,7 @@ def complete_iterations(group):
 
 def evidence_markdown(group):
     complete = complete_iterations(group)
-    lines = [f"# {prose(group['skill'])} — {prose(group['case'])}", "",
+    lines = [f"# {prose(group['skill'])} — {prose(group['rubric']['source_id'])}", "",
              "**Scenario:** " + prose(group["rubric"]["prompt"]), "",
              f"Observed {len(complete)} complete matched repetition(s) out of "
              f"{len({c['iteration'] for c in group['cells']})}. "
@@ -221,6 +221,7 @@ def publish(source, destination, metrics, groups, *, analyst=None):
         if path.exists():
             path = folder / (key + "-" + digest(group["case"].encode())[:16] + ".md")
         body = evidence_markdown(group)
+        analysis = None
         if analyst is not None:
             print(f"  Analyzing {group['case']} ...", flush=True)
             analysis, provenance = analyst(group)
@@ -249,7 +250,22 @@ def publish(source, destination, metrics, groups, *, analyst=None):
                         "role_sha256": sorted({c["role_sha256"] for c in group["cells"]}),
                         "skill_sha256": sorted({c["skill_sha256"] for c in group["cells"]}),
                         "analysis_text": analysis if analyst is not None else None})
-        index.append(f"- [{prose(group['case'])}]({relative}) — {len(complete_iterations(group))} complete matched repetition(s)")
+        index.extend([f"## {prose(group['skill'])} — {prose(group['rubric']['source_id'])}", "",
+                      f"{len(complete_iterations(group))} complete matched repetition(s).", ""])
+        if analysis is not None:
+            index.extend([report, ""])
+        else:
+            if analyst is not None:
+                index.extend(["Analytical synthesis unavailable; the following are recorded judge assessments.", ""])
+            else:
+                index.extend(["Recorded judge assessments (no separate analyst inference).", ""])
+            for cell in group["cells"]:
+                assessment = (cell["grade"]["summary"] if cell["grade"] is not None
+                              else cell["reason"])
+                index.append(f"**Repetition {cell['iteration']} · {LABELS[cell['treatment']]}:** "
+                             + prose(assessment))
+                index.append("")
+        index.extend([f"[Full case report and supporting evidence]({relative})", ""])
     write(destination / "results.md", "\n".join(index) + "\n")
     write(destination / "provenance.json", json.dumps(
         {"schema": "portable-skills/matrix-report/v1", "source_run": metrics["run_id"],
