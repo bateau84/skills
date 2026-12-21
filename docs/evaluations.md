@@ -60,7 +60,7 @@ Markdown bodies (excluding frontmatter) are supplied through the effective
 target system instructions. It **does not** test installed-role metadata,
 native skill loading/discovery, practitioner reference files, or actual
 workspace execution. Existing native skill paired evals remain unchanged.
-Role-only results can legitimately identify unavailable mandatory guidance; the
+The unrelated stock browser plugin is disabled in this content-only profile so its skill and appended permissions cannot contaminate the treatments. Role-only results can legitimately identify unavailable mandatory guidance; the
 common outcome rubric still records incomplete outcomes. Do not confuse this
 with a contaminated treatment or change requirements to make A pass.
 
@@ -119,6 +119,31 @@ matrix contrasts include each judge criterion, rubric satisfaction and available
 outcome/convention axes, as well as operational measures. Non-evidence and
 missing telemetry do not produce numerical contrasts. Unclassified rubric rules
 stay unclassified. No automatic skill or charter modification follows.
+
+### Professional role response packets
+
+An explicit `--matrix-packet` path accepts only a curated
+`idea/response-matrix-packet/v1` document with mode `response`, one selected
+skill, explicit source revision and case ID, common target instruction,
+positive and negative rules, trap, and fully classified rubric. The original
+agent runtime catalogs are deliberately not interpreted as response-only
+inputs. The agent repository's
+`evaluations/matrix-pilot/architect-response.v1.json` contains two such
+Architect professional-methodology adaptations. After the corresponding
+agent packet PR lands, plan the first case with:
+
+```sh
+bun run eval:live -- --matrix-role ../agents/agents/architect.md \
+  --matrix-packet ../agents/evaluations/matrix-pilot/architect-response.v1.json \
+  --cases architectural-decision:Architect-Local-Scope --matrix-plan
+```
+
+Use the same packet/selector in the provider-free probe and bounded live
+command above. The four-cell result gives the pure charter contrast A−B,
+the skill-only contrast S−B, and the combined contrast AS−B on that
+professional decision. The packet hash and original case provenance are
+retained. This is not evidence of actual repository changes, dispatches or
+installed native skill usage.
 
 ## Dependency and image identity
 

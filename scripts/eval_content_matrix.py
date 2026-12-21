@@ -24,6 +24,14 @@ COMMON = TARGET_SYSTEM + (
 ACTIVE_PROFILE = None
 
 
+def content_config(phase, skill, providers):
+    config = effective_config(phase, skill, providers, {})
+    # OpenCode 2.2.2's browser plugin registers browser skill access and
+    # appends permissions. It is unrelated to a no-tool content experiment.
+    config["plugins"].append("-opencode.browser")
+    return config
+
+
 def document_body(path: Path):
     if path.is_symlink() or not path.is_file():
         raise ValueError("matrix content must be a regular Markdown file, not a symlink")
@@ -71,15 +79,19 @@ def system_probe(runner, options, workspace, config, scratch, expected):
         raise ValueError(f"matrix effective-system probe failed ({failure}); no provider inference")
     result = json.loads(proc.stdout)
     agent = next((a for a in result["agents"] if a["id"] == "eval-target"), None)
+    if agent is None:
+        raise ValueError("matrix effective-system agent absent")
+    if agent.get("system") != expected["system"]:
+        raise ValueError("matrix effective-system system text mismatch")
     if not effective_agent_matches(agent, expected, result["plugins"]):
-        raise ValueError("matrix effective-system agent mismatch")
+        raise ValueError("matrix effective-system permission mismatch")
     if result["skills"]:
         raise ValueError("matrix effective-system skill catalog not empty")
     if result["workspace_files"] or result["workspace_symlinks"] or result["workspace_evals"]:
         raise ValueError("matrix effective-system workspace not empty")
     if result["loom_seed_exists"] or not result["workspace_read_only"]:
         raise ValueError("matrix effective-system isolation mismatch")
-    if any(not (p.startswith("opencode.") or p == "eval-runtime-observer") for p in result["plugins"]):
+    if "opencode.browser" in result["plugins"] or any(not (p.startswith("opencode.") or p == "eval-runtime-observer") for p in result["plugins"]):
         raise ValueError("matrix effective-system unexpected plugin")
     protocol = runner.cli.validate_container_result(result["runner_protocol"])
     readiness = runner.eval_evidence.check_evidence_readiness(
@@ -108,7 +120,8 @@ class ContentMatrixProfile(SkillsProfile):
         self.skill, self.skill_source_digest = document_body(root / "skills" / self.skill_name / "SKILL.md")
         self.cases = tuple(self.api.NormalizedCase(
             case.id, case.selectors, "runtime", case.data(),
-            {"source": case.source, "source_sha256": case.source_sha256}
+            {"source": case.source, "source_sha256": case.source_sha256,
+             **({"source_origin": case.source_origin} if case.source_origin is not None else {})}
         ) for case in selected)
 
     def discover_cases(self):
@@ -124,7 +137,7 @@ class ContentMatrixProfile(SkillsProfile):
         prompt = data["prompt"] + ("\n\n" + data["common_instruction"] if data["common_instruction"] else "")
         fixture_hash = digest(prompt.encode())
         rubric_hash = digest(json.dumps(data, sort_keys=True, ensure_ascii=False).encode())
-        policy_hash = digest(json.dumps(effective_config("baseline", self.skill_name, {}, {}),
+        policy_hash = digest(json.dumps(content_config("baseline", self.skill_name, {}),
                                         sort_keys=True).encode() + COMMON.encode())
         with tempfile.TemporaryDirectory(prefix="skills-content-matrix-") as temp:
             root = Path(temp)
@@ -135,7 +148,7 @@ class ContentMatrixProfile(SkillsProfile):
                 for path in (target, judge, config_root, probe_dir):
                     path.mkdir(parents=True)
                 system = matrix_system(self.role, self.skill, treatment)
-                probe_config = effective_config("baseline", self.skill_name, {}, {})
+                probe_config = content_config("baseline", self.skill_name, {})
                 probe_config["agents"]["eval-target"]["system"] = system
                 probe_seed = probe_dir / "config.json"
                 probe_seed.write_text(json.dumps(probe_config, ensure_ascii=False))
@@ -146,7 +159,7 @@ class ContentMatrixProfile(SkillsProfile):
                 # Provider settings are kept in the live seed only. They were
                 # compiled by the same restricted provider-settings boundary.
                 target_config = dict(probe_config) | self.providers
-                judge_config = effective_config("judge", self.skill_name, self.providers, {})
+                judge_config = content_config("judge", self.skill_name, self.providers)
                 configs = {}
                 for phase, config in (("baseline", target_config), ("judge", judge_config)):
                     path = base / (phase + ".json")

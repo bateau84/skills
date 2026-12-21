@@ -17,7 +17,7 @@ from time import perf_counter
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from eval_cases import discover, digest, strict_json
+from eval_cases import discover, digest, strict_json, load_response_matrix_packet
 from eval_profile import METADATA_SCHEMA, SkillsComparison, SkillsProfile, compile_provider_settings, reasoning_control, sanitized_environment
 from eval_quality import judge_relationship, public_axes
 from eval_runner import RUNNER_REVISION, load_runner, verify_image
@@ -38,6 +38,7 @@ def parser():
     output = p.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Live JSONL events with artifact/report locations; human notices on stderr")
     output.add_argument("--verbose", action="store_true", help="Live human results plus bounded attempt timing/exit diagnostics (no payload dumps)")
+    p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
     p.add_argument("--runner-root", type=Path, help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling opencode-eval-runner")
     p.add_argument("--cases", help="Comma-separated canonical IDs or skill:source-id selectors")
@@ -468,6 +469,8 @@ def main(argv=None, *, report_root=None):
             suite = unittest.defaultTestLoader.discover(str(ROOT / "scripts" / "tests"))
             return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
         matrix = options.matrix_role is not None
+        if options.matrix_packet is not None and not matrix:
+            raise ValueError("--matrix-packet requires --matrix-role")
         if options.matrix_plan and not matrix:
             raise ValueError("--matrix-plan requires --matrix-role")
         if matrix and (options.validate or options.list or options.comparison != "skill"
@@ -478,7 +481,8 @@ def main(argv=None, *, report_root=None):
         if matrix and options.probe and (options.provider_config or options.auth or options.database
                                          or options.env or options.artifact_dir):
             raise ValueError("matrix --probe does not accept credentials, provider settings or artifact-dir; redirect JSON to a private file")
-        cases = discover(ROOT)
+        cases = (load_response_matrix_packet(ROOT, options.matrix_packet) if options.matrix_packet
+                 else discover(ROOT))
         if options.validate:
             if options.target is not None or options.cases is not None or options.all:
                 cases = select(cases, options)

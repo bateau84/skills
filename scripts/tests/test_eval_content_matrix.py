@@ -117,6 +117,33 @@ class ContentMatrixTests(unittest.TestCase):
         self.assertEqual(plan["nominal_target_calls"], 16)
         self.assertEqual(plan["maximum_judge_attempts"], 16)
 
+    def test_curated_response_packet_preserves_negative_rules_and_provenance(self):
+        from eval_cases import load_response_matrix_packet
+        from run_evals import main
+        source = {"revision": "a" * 40, "path": "evals/profession.json", "case": "x"}
+        packet = {"schema": "idea/response-matrix-packet/v1", "mode": "response",
+            "skill": "architectural-decision", "common_instruction": "Respond only.",
+            "cases": [{"id": "professional", "name": "professional decision", "source": source,
+                "prompt": "Choose a bounded architecture.", "expectations": ["Preserve given requirements"],
+                "negative_expectations": ["No false claim of implementation"],
+                "trap": "speculative design", "evaluation": {"mode": "response", "purpose": "boundary",
+                    "criterion_types": {"E1": "outcome", "N1": "outcome", "T1": "outcome"}}}]}
+        path = self.root / "packet.json"
+        path.write_text(json.dumps(packet))
+        case, = load_response_matrix_packet(ROOT, path)
+        self.assertTrue(case.id.startswith("AGENT-RESPONSE-"))
+        self.assertEqual(case.negative, ("No false claim of implementation",))
+        self.assertEqual(case.source_origin, source)
+        out, err = io.StringIO(), io.StringIO()
+        with patch("run_evals.load_runner", return_value=self.runner), redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(main(["--matrix-role", str(self.options.matrix_role), "--matrix-packet",
+                str(path), "--matrix-plan", "--cases", "architectural-decision:professional"]), 0, err.getvalue())
+        self.assertEqual(json.loads(out.getvalue())["nominal_target_calls"], 4)
+        packet["mode"] = "runtime"
+        path.write_text(json.dumps(packet))
+        with self.assertRaisesRegex(ValueError, "explicit response"):
+            load_response_matrix_packet(ROOT, path)
+
     def test_failed_effective_system_proof_prevents_block(self):
         self.probe.side_effect = None
         self.probe.return_value = {"system_sha256": "wrong"}
