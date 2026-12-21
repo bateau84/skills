@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 from eval_cases import digest
 
-RUNNER_REVISION = "145b3fa71b5c820836ac92b43191aa354df466f6"
+RUNNER_REVISION = "b422b64c9ddc5176ed4adc7593525dff4075ccba"
 LOOM_METHOD_REVISION = "c16e2c793b8faa8d21cf2ca9833606676e461e79"
 PROFILE_API = "opencode-eval-runner/eval-profile/v1"
 
@@ -71,6 +71,12 @@ def load_runner(root: Path):
 
         def local_only(*args, **kwargs):
             command, result_path = original(*args, **kwargs)
+            # The runner already includes its local-engine prefix and no-pull
+            # guard for explicit immutable-image invocations.
+            if args and getattr(args[0], "require_local_opencode_image", False):
+                if "--pull=never" not in command:
+                    raise ValueError("pinned runner local image contract changed")
+                return command, result_path
             if command[1] != "run":
                 raise ValueError("pinned runner OCI command contract changed")
             return command[:2] + ["--pull=never"] + command[2:], result_path
@@ -158,3 +164,4 @@ def verify_image(runner, engine: str, image: str, transport: str) -> dict:
     return {"image_id": identity, "requested_identity": image, "transport": transport,
             "platform": inspected.get("Os", "unknown") + "/" + inspected.get("Architecture", "unknown"),
             "cli_version": observed["version"], "container_sha256": observed["files"]}
+
