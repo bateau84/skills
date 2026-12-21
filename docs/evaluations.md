@@ -495,6 +495,61 @@ dimension separately across treatments and inspect the explanations and
 document lengths. Avoid combining counts across tasks. One full repetition
 with both tasks budgets up to 49 invocations without retries (17 + 16 + 16).
 
+### Calibrating Architect → Specifier against reader baselines
+
+Use a finalized Architect v2 matrix as RUN. The v3 reader packets reuse its
+exact producer answers. Each invocation includes three fresh controls once
+per run, plus one reader per eligible generated document unless
+`--reader-controls-only` is set. Controls use the original scenario as data,
+a proposed sufficient decision, and the same decision with one material
+sentence removed. The reader receives no control labels or answer key.
+The judge's incomplete-input rules require clarification of the omitted
+decision. A lucky guess fails. Each report separates gap handling from
+overall grades, excludes controls from matched producer counts, and warns
+when the reference fails. Review the evidence before attributing a failure.
+
+From Skills with Bash or zsh, set RUN to the producer artifact directory.
+The helper below uses --reader-plan for a provider-free budget.
+
+```sh
+PILOT=../agents/evaluations/matrix-pilot
+handoff_eval() {
+  local task="$1"
+  shift
+  uv run --no-project python -I -B scripts/run_evals.py \
+    --matrix-reader-run "$RUN" --matrix-packet "$PILOT/architect-idea-work-sample.v2.json" \
+    --reader-packet "$PILOT/architect-idea-$task.v3.json" "$@"
+}
+ROLE=../agents/agents/specifier.md
+handoff_eval actionability --reader-controls-only --reader-plan
+handoff_eval specification --reader-plan
+handoff_eval specification --reader-role "$ROLE" --reader-plan
+
+LIVE=(--engine podman --image "$IMAGE" --model "$TARGET_MODEL" --reasoning low
+      --judge-model "$JUDGE_MODEL" --judge-reasoning medium)
+handoff_eval actionability --reader-controls-only "${LIVE[@]}"
+handoff_eval specification "${LIVE[@]}"
+handoff_eval specification --reader-role "$ROLE" "${LIVE[@]}"
+```
+
+Run live lines individually. Exit 1 can mean a recorded failure. Each live
+line receives a new directory by default. For offline reconstruction, replace
+the LIVE array expansion with `--reader-report PATH` retaining role and
+control selection. The first live line costs up to six invocations without
+retries. Each of the next two budgets 22 with eight eligible producers.
+Omit --reader-controls-only for a fresh 22-invocation actionability comparison.
+The existing v2 three-check task has an additional gap criterion in v3.
+
+The two specification runs compare identical input documents and questions.
+--reader-role supplies the explicit role body together with behavioral-spec
+from Skills. This tests combined instructions, without native loading or
+repository access. Keep reader model, reasoning, judge, catalog and image
+fixed. Inspect each report's provenance before comparing. Assess false
+alarms on the intact control and detection on the omission. Compare the
+same generated treatment across recipients. Keep the verification-plan
+task separate from requirements quality. A single authored control pair
+provides a diagnostic and needs further validation before promotion use.
+
 ## Dependency and image identity
 
 The execution dependency is the **clean checkout**, not an arbitrary executable

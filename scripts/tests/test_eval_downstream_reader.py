@@ -243,6 +243,55 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.verified_readers(self.runner, self.root / "comprehension", plans["actionability"])
 
+    def test_calibrated_handoff(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        doc = json.loads(self.reader_path.read_text())
+        doc.update(schema=reader.V3, dimension="specification", reference="Rule. No resume.",
+                   omission=" No resume.", incomplete_expectations={"gaps": "PRIVATE GAP ANCHOR"})
+        doc["questions"][0]["id"] = "gaps"
+        self.reader_path.write_text(json.dumps(doc))
+        packet = reader.load_packet(self.reader_path)
+        def make(**kw):
+            return reader.plan_readers(self.runner, source, self.fixtures, packet, root=ROOT, **kw)
+        neutral = make()
+        plan = make(role=self.options.matrix_role)
+        self.assertEqual(len(plan["records"]), 11)
+        self.assertEqual(len(make(controls_only=True)["records"]), 3)
+        self.assertEqual([x["response"] for x in plan["records"][:3]],
+                         ["PRIVATE ORIGINAL SCENARIO", "Rule. No resume.", "Rule."])
+        self.assertIn("Private role body", plan["system"])
+        self.assertIn("behavioral-spec", plan["system"])
+        self.assertNotIn("Private role body", neutral["system"])
+        self.assertEqual([r["response"] for r in plan["records"]], [r["response"] for r in neutral["records"]])
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, packet, plan, probe=self.probe)
+        run = self.root / "handoff"
+        seen = []
+        def invoke(spec):
+            if spec.agent == "eval-target":
+                self.assertNotIn("PRIVATE GAP ANCHOR", spec.prompt)
+                seen.append(json.loads(spec.prompt.split("\n", 1)[1])["document"])
+                return self.result(spec, "Reader answer")
+            self.assertEqual("PRIVATE GAP ANCHOR" in spec.prompt, seen[-1] == "Rule.")
+            return self.result(spec, self.grade(met=seen[-1] != "Rule. No resume."))
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+            "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO(), stderr=io.StringIO()), 1)
+        with self.assertRaises(ValueError):
+            reader.verified_readers(self.runner, run, neutral)
+        dest = self.root / "handoff-report"
+        reader.publish_reader_report(source, run, dest, plan, *reader.verified_readers(self.runner, run, plan), packet)
+        report = (dest / "results.md").read_text()
+        self.assertIn("failed on the authored reference", report)
+        self.assertIn("Missing-information detection", report)
+        self.assertIn("1 complete matched", report)
+        self.assertNotIn("| 0 |", report)
+        doc["omission"] = "absent"
+        self.reader_path.write_text(json.dumps(doc))
+        with self.assertRaises(ValueError):
+            reader.load_packet(self.reader_path)
+
     def test_invalid_supplemental_and_matrix_plan(self):
         original = self.options.matrix_supplemental
         for invalid in ("../technical-communication", "architectural-decision", "missing-skill"):
