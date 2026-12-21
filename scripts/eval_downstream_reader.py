@@ -117,6 +117,10 @@ def load_packet(path):
         fields.update(("dimension", "reference", "omission", "incomplete_expectations"))
         if doc["schema"] == V5:
             fields.add("complete_expectations")
+            if "outside_scope" in doc or "outside_scope_expectations" in doc:
+                fields.update(("outside_scope", "outside_scope_expectations"))
+                if not _nonempty(doc.get("outside_scope")):
+                    raise ValueError("optional outside-scope control requires a document")
             if doc.get("dimension") != SPEC:
                 raise ValueError("v5 is the calibrated specification task")
         if (doc.get("dimension") not in (ACTION, SPEC)
@@ -130,6 +134,14 @@ def load_packet(path):
             raise ValueError("invalid downstream dimension")
     elif doc.get("schema") != SCHEMA:
         raise ValueError("invalid downstream reader packet")
+    if doc.get("schema") in (V4, V5) and "reference_binding" in doc:
+        fields.add("reference_binding")
+        rb = doc["reference_binding"]
+        if (not isinstance(rb, dict) or set(rb) != {"label", "document_sha256"}
+                or not isinstance(rb["label"], str) or not re.fullmatch(r"[A-Z]+#[1-9][0-9]*", rb["label"])
+                or not isinstance(rb["document_sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", rb["document_sha256"])
+                or doc["schema"] == V4 and rb["label"] != "AST#1"):
+            raise ValueError("invalid authored reference binding")
     if set(doc) != fields:
         raise ValueError("invalid downstream reader packet")
     source = doc["source"]
@@ -150,8 +162,12 @@ def load_packet(path):
             raise ValueError("invalid reader question")
         ids.add(q["id"])
     if doc["schema"] in (V3, V5):
-        for key in (("incomplete_expectations", "complete_expectations") if doc["schema"] == V5
-                    else ("incomplete_expectations",)):
+        keys = ["incomplete_expectations"]
+        if doc["schema"] == V5:
+            keys.append("complete_expectations")
+            if "outside_scope" in doc:
+                keys.append("outside_scope_expectations")
+        for key in keys:
             overrides = doc[key]
             if (not isinstance(overrides, dict) or "gaps" not in overrides or not set(overrides) <= ids
                     or not all(_nonempty(v) for v in overrides.values())):
@@ -208,9 +224,11 @@ def calibration_records(packet, records):
     return trials
 
 
-def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, controls_only=False, skill=None):
+def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, controls_only=False, skill=None, focus=()):
     """Require original rubric bytes, sealed finalized matrix, and eligible producer text."""
     calibrated = packet["schema"] in (V3, V5)
+    if focus and (controls_only or packet["schema"] == V4 or len(set(focus)) != len(focus)):
+        raise ValueError("focus selects unique generated cells, not controls or fixed v4 trials")
     if (controls_only and not calibrated) or (role and (not calibrated or packet["dimension"] != SPEC)):
         raise ValueError("controls require a calibrated task and a professional role requires specification")
     if skill and (packet["schema"] != V5 or skill != "behavioral-spec"):
@@ -245,6 +263,17 @@ def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, cont
     if case.id not in groups:
         raise ValueError("reader case not present in source matrix")
     group = groups[case.id]
+    if "reference_binding" in packet:
+        rb = packet["reference_binding"]
+        original = [c for c in group["cells"] if f"{c['treatment']}#{c['iteration']}" == rb["label"]]
+        if (len(original) != 1 or original[0]["grade"] is None or not isinstance(original[0]["response"], str)
+                or digest(original[0]["response"].encode()) != rb["document_sha256"]):
+            raise ValueError("authored reference does not match the retained original document")
+        if packet["schema"] == V5 and not controls_only and list(focus) != [rb["label"]]:
+            raise ValueError("authored reference requires focus on its exact original document")
+    selected = [c for c in group["cells"] if not focus or f"{c['treatment']}#{c['iteration']}" in focus]
+    if focus and {f"{c['treatment']}#{c['iteration']}" for c in selected} != set(focus):
+        raise ValueError("unknown reader focus; use treatment#iteration, for example AST#1")
     producer = {r["sides"][0]["source_artifact"]["evidence_id"]: r["sides"][0]["target"] for r in metrics["jobs"]}
     records = []
     data = rubric(packet)
@@ -252,12 +281,15 @@ def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, cont
         recipient["system_sha256"] = digest(system.encode())
         documents = {"scenario": case.prompt, "reference": packet["reference"],
                      "incomplete": packet["reference"].replace(packet["omission"], "")}
-        if len(set(documents.values())) != 3:
+        if "outside_scope" in packet:
+            documents["outside_scope"] = packet["outside_scope"]
+        if len(set(documents.values())) != len(documents):
             raise ValueError("reader controls must be distinct")
         for name, document in documents.items():
             rules = data
             override = (packet["incomplete_expectations"] if name == "incomplete" else
-                        packet.get("complete_expectations", {}) if name == "reference" else {})
+                        packet.get("complete_expectations", {}) if name == "reference" else
+                        packet["outside_scope_expectations"] if name == "outside_scope" else {})
             if override:
                 rules = rubric({**packet, "questions": [
                     {**q, "expectation": override.get(q["id"], q["expectation"])}
@@ -271,7 +303,7 @@ def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, cont
             records.append({"id": "reader-" + canonical_sha(meta), "metadata": meta, "response": document,
                             "eligible": True, "rubric": rules, "producer_classification": None,
                             "producer_score": None, "producer_target": None})
-    for cell in ([] if controls_only else group["cells"]):
+    for cell in ([] if controls_only else selected):
         binding_fields = {"schema": METADATA, "source_run": metrics["run_id"],
             "source_manifest_sha256": metrics["manifest_sha256"], "source_case": group["case"],
             "source_artifact": cell["source"], "source_iteration": cell["iteration"],
@@ -291,7 +323,8 @@ def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, cont
                         "eligible": eligible})
     if packet["schema"] == V4:
         records = calibration_records(packet, records)
-    return {"system": system, "recipient": recipient, "metrics": metrics, "group": group, "records": records, "rubric": data}
+    return {"system": system, "recipient": recipient, "metrics": metrics, "group": group,
+            "records": records, "rubric": data, **({"focus": list(focus)} if focus else {})}
 
 
 def chain_specification(runner, plan, packet, specification_run, specification_plan):
@@ -528,6 +561,9 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
              f"{len(complete)} complete matched reader repetition(s) across {len(iterations)} producer repetition(s). "
              "Only complete matches support comparisons. No proof of human comprehension or runtime conformance.", "",
              "## Recorded " + dimension, ""]
+    if plan.get("focus"):
+        lines[6:8] = ["Selected original producer cells: " + ", ".join(plan["focus"]) +
+                      ". This is not a complete producer treatment matrix.", ""]
     if packet["schema"] == V4:
         trials = plan["records"]
         complete = [i for i in (1, 2) if all(actual[r["id"]]["grade"] is not None
@@ -554,7 +590,8 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         for r in baselines:
             outcome = actual[r["id"]]
             lines.append("- " + r["metadata"]["input"] + " — " + outcome["classification"])
-        reference = actual[baselines[1]["id"]]["grade"]
+        reference_record = next(r for r in baselines if r["metadata"]["input"] == "reference")
+        reference = actual[reference_record["id"]]["grade"]
         if reference is None:
             lines.extend(["", "Reference verdict unavailable. Attribution remains unresolved."])
         elif not reference["passed"]:
@@ -576,6 +613,23 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         lines.extend(["", "A reference failure limits attribution to the producer. The incomplete input tests "
                       "whether the reader asks for clarification while preserving settled work. Its rubric differs "
                       "and its score is excluded from generated comparisons.", ""])
+        if "outside_scope" in packet:
+            lines.extend(["The outside-scope control tests whether unspecified policy is left outside acceptance "
+                          "without invention or unnecessary clarification.", ""])
+        # Compare only documents assessed against exactly the same rubric.
+        if plan.get("focus") and reference is not None:
+            matches = [r for r in plan["records"] if "source_artifact" in r["metadata"]
+                       and r["metadata"]["rubric_sha256"] == reference_record["metadata"]["rubric_sha256"]
+                       and actual.get(r["id"], {}).get("grade") is not None]
+            for r in matches:
+                g = actual[r["id"]]["grade"]
+                label = f"{r['metadata']['treatment']}#{r['metadata']['source_iteration']}"
+                lines.extend(["### Matched document contrast: " + label + " → authored reference", "",
+                              "Same reader, questions and rubric. The reference is authored, not a new model response.", ""])
+                for q, before, after in zip(packet["questions"], g["expectations"], reference["expectations"], strict=True):
+                    lines.append("- " + prose(q["id"]) + ": " + ("met" if before["met"] else "unmet") +
+                                 " → " + ("met" if after["met"] else "unmet"))
+                lines.append("")
     rows = []
     for record in plan["records"]:
         meta = record["metadata"]
@@ -615,7 +669,7 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         rows.append({"metadata": meta, "producer_classification": record["producer_classification"],
                      "producer_score": record["producer_score"], "producer_target": record["producer_target"],
                      "reader": ({k: v for k, v in observation.items() if k != "response"} if observation else None)})
-    if complete and packet["schema"] != V4:
+    if complete and packet["schema"] != V4 and not plan.get("focus"):
         lines.extend(["## Supporting observations", "",
                       ("Requirements criteria met" if dimension == SPEC else "Checks demonstrated" if action else "Questions recovered") + " (positive criteria only; not a combined score or a promotion decision).", "",
                       "| Repetition | " + " | ".join(treatments) + " |", "|---|" + "---:|" * len(treatments)])
@@ -636,11 +690,27 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as stream:
             stream.write(content)
     write(destination / "results.md", report)
+    answer_rows = []
+    for record in plan["records"]:
+        observation = actual.get(record["id"], {})
+        document, response = record["response"], observation.get("response")
+        answer_rows.append({"metadata": record["metadata"], "source": observation.get("source"),
+                            "classification": observation.get("classification"), "document": document,
+                            "document_sha256": digest(document.encode()) if document is not None else None,
+                            "response": response,
+                            "response_sha256": digest(response.encode()) if response is not None else None})
+    answers = json.dumps({"schema": "idea/downstream-reader-answers/v1",
+                          "producer_run": plan["metrics"]["run_id"], "reader_run": reader_metrics["run_id"],
+                          "reader_manifest_sha256": reader_metrics["manifest_sha256"],
+                          "records": answer_rows}, ensure_ascii=False, indent=2) + "\n"
+    write(destination / "answers.json", answers)
     write(destination / "provenance.json", json.dumps({"schema": "portable-skills/downstream-reader-report/v1",
         "dimension": dimension, "packet_schema": packet["schema"],
         "producer_run": plan["metrics"]["run_id"], "producer_manifest_sha256": plan["metrics"]["manifest_sha256"],
         "reader_run": reader_metrics["run_id"], "reader_manifest_sha256": reader_metrics["manifest_sha256"],
         "reader_packet_sha256": packet["sha256"], "controls": controls,
-        "complete_repetitions": complete, "records": rows, "report_sha256": digest(report.encode()),
+        "complete_repetitions": complete if not plan.get("focus") else [],
+        **({"focus": plan["focus"]} if plan.get("focus") else {}),
+        "records": rows, "report_sha256": digest(report.encode()), "answers_sha256": digest(answers.encode()),
         **({"retained_judgment": reader_metrics["retained_judgment"]} if reader_metrics.get("retained_judgment") else {})},
         ensure_ascii=False, indent=2) + "\n")

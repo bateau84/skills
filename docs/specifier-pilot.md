@@ -157,3 +157,42 @@ It includes all nine reports and original answers but makes no progression
 verdict. Live finalization also prints the path to `results.tar.gz` if the
 assessment report is publishable. Existing runs and previous archives are
 not overwritten. The normal pilot uses this same finalizer automatically.
+
+## Controlled document repair (after the independent assessment)
+
+The original AST#1 has a real ambiguity: SQLite is authoritative for durable
+outcomes, but a stale Running row does not establish current execution.
+The authored correction keeps the same accepted behavior and adds a local
+execution slot, explicit non-overlap and behavioral confirmation. This is an
+artifact revision, not an instruction revision.
+
+The earlier missing-information control could reasonably be read as leaving
+resumption outside acceptance scope. Its recorded grades remain unchanged;
+do not treat them as proof of deficient professional judgment. The new
+packet explicitly distinguishes a settled policy, an unresolved **in-scope**
+policy, and an unspecified **outside-scope** policy.
+
+From the same original producer run, with the new packets in the agents
+checkout:
+
+```sh
+bash scripts/architect_repair.sh "$RUN"         # offline, verified plan
+bash scripts/architect_repair.sh "$RUN" --live  # explicit provider execution
+```
+
+The default is two recipient arms (neutral and full Specifier) with five
+inputs each, plus six neutral test-design trials: 16 target reader and
+16 judge attempts, no producer reruns. Add `--all-recipients` to include
+role-only and skill-only (26 each). An authored reference is bound to the
+exact retained original document SHA-256; a different original is rejected.
+The original and corrected documents use the same rubric. The neutral
+actionability calibration uses original, corrected, and corrected plus
+proposed procedures (two reverse-order trials). No runtime behavior is
+tested. The later chained test-design comparison should be driven by these
+results; it is deliberately not included in this first bounded experiment.
+
+The helper publishes a private tar.gz containing report prose, checked
+provenance, exact documents and reader responses, and bounded diagnostics;
+the local sealed evidence is retained separately. Behavioral FAIL does
+not stop the experiment. Non-evidence stops later stages, with available
+reports packaged. No agent or skill instructions are changed by the pilot.
