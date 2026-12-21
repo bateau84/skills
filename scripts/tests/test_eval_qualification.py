@@ -80,10 +80,13 @@ class QualificationTests(unittest.TestCase):
         from runner.eval_cli import run_eval
         probe = Mock(side_effect=lambda runner, options, workspace, config, scratch, expected: {
             "system_sha256": digest(expected["system"].encode()), "scope": "synthetic-test-only"})
+        progress = []
         profile = qual.QualificationProfile(ROOT, self.runner, self.options, {}, self.packet,
-            qual.select_questions(self.packet, ["development"], False), qual.read_roles(self.role, self.candidate), probe)
+            qual.select_questions(self.packet, ["development"], False), qual.read_roles(self.role, self.candidate), probe, progress=progress.append)
         target_prompts, target_systems, judge_prompts = [], [], []
         def invoke(spec):
+            phase = "target" if spec.agent == "eval-target" else "judge"
+            self.assertTrue(progress[-1].endswith(f"{phase} attempt 1 ..."))
             self.assertTrue(spec.require_local_image)
             self.assertEqual(spec.workspace_mode, "ro")
             self.assertIsNone(spec.skill)
@@ -117,7 +120,12 @@ class QualificationTests(unittest.TestCase):
                                                    "--iterations", "2", "--artifact-dir", str(artifacts)])
         out, err = io.StringIO(), io.StringIO()
         with patch.object(qual, "ACTIVE_PROFILE", profile):
-            self.assertEqual(run_eval(args, stdout=out, stderr=err, invoker=invoke), 0, err.getvalue())
+            self.assertEqual(run_eval(args, stdout=out, stderr=err, invoker=profile.observe_invoker(invoke)), 0, err.getvalue())
+        self.assertEqual(sum("effective-system preflight verified" in line for line in progress), 6)
+        self.assertEqual(sum("verification pending" in line for line in progress), 12)
+        self.assertIn("q1#1/B target attempt 1 ...", progress)
+        self.assertNotIn("Private grade anchor", "\n".join(progress))
+        self.assertNotIn("Current professional instincts", "\n".join(progress))
         self.assertEqual(probe.call_count, 6)
         self.assertEqual(len(target_prompts), 6)
         self.assertEqual(len(set(target_prompts)), 1)
@@ -154,3 +162,23 @@ class QualificationTests(unittest.TestCase):
         first.write_text(json.dumps(altered))
         with self.assertRaises(ValueError):
             qual.verified_interview(self.runner, artifacts, self.packet)
+
+
+    def test_attempt_progress_does_not_change_raw_return_or_expose_content(self):
+        profile = object.__new__(qual.QualificationProfile)
+        progress = []
+        profile.progress = progress.append
+        profile._progress_cell = "q1#1/B"
+        profile._progress_attempts = {}
+        spec = Mock(agent="eval-target")
+        reply = (0, {"exit_code": 1, "text": "private provider output"})
+        invoke = Mock(side_effect=[reply, RuntimeError("private host exception")])
+        observed = profile.observe_invoker(invoke)
+        self.assertIs(observed(spec), reply)
+        with self.assertRaisesRegex(RuntimeError, "private host exception"):
+            observed(spec)
+        self.assertIn("q1#1/B target attempt 1 ...", progress)
+        self.assertIn("q1#1/B target attempt 2 ...", progress)
+        self.assertTrue(any("reported-error" in line for line in progress))
+        self.assertTrue(any("raised (host error)" in line for line in progress))
+        self.assertNotIn("private", "\n".join(progress))

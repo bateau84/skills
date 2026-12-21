@@ -8,11 +8,13 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from time import perf_counter
 
 from eval_cases import digest, strict_json
 from eval_content_matrix import document_body, system_probe
 from eval_profile import SkillsProfile, effective_config, parse_grade
 from eval_matrix_report import prose, analyze_evidence
+from eval_reporting import invocation_return_state, terminal_text
 
 SCHEMA = "idea/professional-qualification/v1"
 METADATA = "portable-skills/professional-qualification/v1"
@@ -123,9 +125,12 @@ def read_roles(current, candidate):
 
 class QualificationProfile(SkillsProfile):
     """Generic runner profile. No skill loading and no interview-specific runner API."""
-    def __init__(self, root, runner, options, providers, packet, questions, roles, probe=system_probe):
+    def __init__(self, root, runner, options, providers, packet, questions, roles, probe=system_probe, *, progress=None):
         super().__init__(root, runner, options, "baseline", providers)
         self.packet, self.roles, self.probe = packet, roles, probe
+        self.progress = progress
+        self._progress_cell = None
+        self._progress_attempts = {}
         self.cases = []
         for index, question in enumerate(questions):
             # Rotate the first treatment by question. The generic runner expands
@@ -150,6 +155,9 @@ class QualificationProfile(SkillsProfile):
     @contextmanager
     def prepare(self, case, iteration):
         meta = case.metadata["qualification"]
+        label = f"{terminal_text(meta['question'], 180)}#{iteration}/{meta['treatment']}"
+        if self.progress is not None:
+            self.progress(f"{label} effective-system preflight ...")
         role, _ = self.roles[meta["treatment"]]
         system = INTERVIEW + ("\n\n" + role if role else "")
         with tempfile.TemporaryDirectory(prefix="idea-qualification-") as name:
@@ -172,8 +180,37 @@ class QualificationProfile(SkillsProfile):
                 path.write_bytes(raw)
                 path.chmod(0o600)
                 configs[phase] = (path, digest(raw))
-            yield {"target": target, "judge": judge, "config_root": config_root,
-                   "configs": configs, "proof": proof, "system_sha256": digest(system.encode())}
+            if self.progress is not None:
+                self.progress(f"{label} effective-system preflight verified.")
+            self._progress_cell = label
+            self._progress_attempts = {}
+            try:
+                yield {"target": target, "judge": judge, "config_root": config_root,
+                       "configs": configs, "proof": proof, "system_sha256": digest(system.encode())}
+            finally:
+                self._progress_cell = None
+
+    def observe_invoker(self, invoke):
+        """Report attempt boundaries, never infer a verdict from a raw return."""
+        if self.progress is None:
+            return invoke
+
+        def observed(spec):
+            phase = {"eval-target": "target", "eval-judge": "judge"}.get(spec.agent, "invocation")
+            self._progress_attempts[phase] = self._progress_attempts.get(phase, 0) + 1
+            label = f"{self._progress_cell} {phase} attempt {self._progress_attempts[phase]}"
+            self.progress(f"{label} ...")
+            started = perf_counter()
+            try:
+                reply = invoke(spec)
+            except Exception:
+                self.progress(f"{label} raised (host error) after {perf_counter() - started:.1f}s; verification pending.")
+                raise
+            state = invocation_return_state(reply)
+            self.progress(f"{label} {state} in {perf_counter() - started:.1f}s; verification pending.")
+            return reply
+
+        return observed
 
     def target_spec(self, case, prepared):
         data = case.project_data
