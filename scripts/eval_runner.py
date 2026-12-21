@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 from eval_cases import digest
 
-RUNNER_REVISION = "7ebe37e456baf9a0db362e6151d59297fba33d2d"
+RUNNER_REVISION = "a2bbf812cfd8453a726fd544d1b584b2e0897fa7"
 LOOM_METHOD_REVISION = "c16e2c793b8faa8d21cf2ca9833606676e461e79"
 PROFILE_API = "opencode-eval-runner/eval-profile/v1"
 
