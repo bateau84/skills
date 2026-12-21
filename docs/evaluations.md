@@ -131,6 +131,30 @@ explicit operator decision. Preserve the completed artifacts when a judge fails;
 judge-only recovery is tracked separately and is not yet supported. Unclassified rubric rules
 stay unclassified. No automatic skill or charter modification follows.
 
+### Matrix diagnostics
+
+Append `--debug` (an alias of `--verbose`) to a live matrix or provider-free
+probe for stderr progress and bounded diagnostics: runner/catalog/image
+preflight, treatment configuration probes, target/judge attempt timing, and
+durably verified failure categories and rubric IDs. Normal result output is
+unchanged. No credential values, prompts, configs, full logs, or judge evidence
+quotes are printed. Runtime error detail is selected from verified,
+runner-redacted results; unrecognized host diagnostics remain private.
+
+To diagnose an already completed run without rerunning inference, use:
+
+```sh
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-debug-run .skill-evals/<run-id>
+```
+
+This re-reads verified per-cell artifacts with the pinned runner, shows
+readiness, check counts, attempts, rubric score and unmet/violated criterion
+IDs, and reports unresolved cells separately. It does not mutate the run or
+load provider configuration. For detailed textual judge evidence inspect the
+private artifacts locally. A behavioral FAIL with complete evidence is a
+valid experimental observation, not an invocation failure.
+
 ### Professional role response packets
 
 An explicit `--matrix-packet` path accepts only a curated

@@ -22,6 +22,7 @@ from eval_profile import METADATA_SCHEMA, SkillsComparison, SkillsProfile, compi
 from eval_quality import judge_relationship, public_axes
 from eval_runner import RUNNER_REVISION, load_runner, verify_image
 from eval_reporting import EvalReporter, boundary_error, invocation_return_state, terminal_text
+from eval_matrix_debug import MatrixDebug, host_detail
 from eval_markdown import LATEST_NAME, ReportPublicationError, publish_report, read_report_evidence, validate_latest_destination
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,9 +36,10 @@ def parser():
     mode.add_argument("--harness-test", action="store_true", help="Run provider-free stdlib tests (including pinned API integration)")
     mode.add_argument("--matrix-plan", action="store_true", help="Plan an explicit role/skill content matrix without preparation or inference")
     mode.add_argument("--probe", action="store_true", help="Check existing immutable images without provider inference or acquisition")
+    mode.add_argument("--matrix-debug-run", type=Path, help="Read-only bounded diagnostics from an existing finalized matrix run; no inference")
     output = p.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Live JSONL events with artifact/report locations; human notices on stderr")
-    output.add_argument("--verbose", action="store_true", help="Live human results plus bounded attempt timing/exit diagnostics (no payload dumps)")
+    output.add_argument("--verbose", "--debug", action="store_true", help="Live human results plus bounded attempt/preflight diagnostics (no payload dumps)")
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
     p.add_argument("--runner-root", type=Path, help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling opencode-eval-runner")
@@ -468,14 +470,25 @@ def main(argv=None, *, report_root=None):
             os.environ["SKILLS_EVAL_RUNNER_ROOT"] = str(runner_root(options))
             suite = unittest.defaultTestLoader.discover(str(ROOT / "scripts" / "tests"))
             return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+        if options.matrix_debug_run is not None:
+            if options.matrix_role or options.matrix_packet or options.cases or options.target or options.all or options.artifact_dir:
+                raise ValueError("--matrix-debug-run reads an existing run; do not supply live selection or output options")
+            runner = load_runner(runner_root(options))
+            try:
+                MatrixDebug().replay(runner, options.matrix_debug_run)
+            except Exception:
+                print("matrix debug: cannot read verified finalized matrix artifacts; no inference performed", file=sys.stderr)
+                return 2
+            return 0
         matrix = options.matrix_role is not None
+        debug = MatrixDebug() if matrix and options.verbose else None
         if options.matrix_packet is not None and not matrix:
             raise ValueError("--matrix-packet requires --matrix-role")
         if options.matrix_plan and not matrix:
             raise ValueError("--matrix-plan requires --matrix-role")
         if matrix and (options.validate or options.list or options.comparison != "skill"
                        or options.baseline_skill_root is not None or options.judge_transport != "opencode"
-                       or options.parallel != 1 or options.json or options.verbose
+                       or options.parallel != 1 or options.json
                        or not options.cases or options.all):
             raise ValueError("content matrix requires explicit --cases, one skill, OpenCode judge, sequential execution and no paired/report options")
         if matrix and options.probe and (options.provider_config or options.auth or options.database
@@ -524,8 +537,20 @@ def main(argv=None, *, report_root=None):
             else:
                 reporter.budget(budget)
         provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
+        if debug:
+            debug.event("configuration-start", mode="probe" if options.probe else "live",
+                        runner_revision=RUNNER_REVISION,
+                        catalog_source=("none" if options.probe else "explicit" if options.models_catalog
+                                        else "environment" if os.environ.get("OPENCODE_EVAL_RUNNER_MODELS") else "public"),
+                        target=terminal_text(options.model or "", 160),
+                        judge=terminal_text(options.judge_model or options.model or "", 160),
+                        target_reasoning=terminal_text(options.target_reasoning or options.reasoning or "provider-default", 80),
+                        judge_reasoning=terminal_text(options.judge_reasoning or options.reasoning or "provider-default", 80))
         freeze_environment(options)  # once, before any runner imports or parallel work
         runner = load_runner(root)
+        if debug:
+            debug.event("runner-loaded")
+
         if not options.probe:
             try:
                 options.models_catalog = catalog_lifetime.enter_context(
@@ -533,17 +558,30 @@ def main(argv=None, *, report_root=None):
                 )
             except Exception:
                 raise ValueError("model catalog acquisition or validation failed") from None
+        if debug and not options.probe:
+            debug.event("catalog-pinned", sha256=digest(options.models_catalog.read_bytes()))
         providers = compile_provider_settings(provider_doc, runner, os.environ, options.env)
         options.engine = runner.cli.resolve_engine(options.engine)
+        if debug:
+            debug.event("image-preflight-start", engine=options.engine,
+                        image=terminal_text(options.opencode_image or "", 200))
+
         options.target_image_proof = verify_image(runner, options.engine, options.opencode_image, "opencode")
         options.target_image_id = options.target_image_proof["image_id"]
+        if debug:
+            debug.event("image-adapter-verified", image=options.target_image_id,
+                        cli_version=terminal_text(options.target_image_proof.get("cli_version", ""), 80))
         if matrix:
             # Match the live matrix invoker's stricter local-image contract
             # before any effective-config probes, artifact claims or inference.
             try:
                 runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
             except runner.cli.ImageSelectionError as exc:
+                if debug:
+                    debug.event("image-metadata-failed", detail=host_detail(str(exc)))
                 raise ValueError("matrix image compatibility preflight failed; verify the immutable local image identity and runtime-version/adapter labels") from exc
+            if debug:
+                debug.event("image-metadata-verified")
         if options.judge_transport == "opencode":
             options.judge_image_proof = options.target_image_proof
         else:
@@ -562,6 +600,8 @@ def main(argv=None, *, report_root=None):
                 catalog.write_text("{}")
                 options.models_catalog = catalog
                 profile = ContentMatrixProfile(ROOT, runner, options, {}, selected)
+                if debug:
+                    profile.probe = debug.observe_probe(profile.probe)
                 block = plan_matrix_blocks(profile.discover_cases(), select_all=True)[0]
                 with profile.prepare_matrix(block.case, block.iteration, block.order) as cells:
                     validate_matrix_cells(block, cells)
@@ -596,13 +636,22 @@ def main(argv=None, *, report_root=None):
             options.matrix_runner_revision = RUNNER_REVISION
             options.matrix_judge_relationship = judge_relationship(options.model, options.judge_model or options.model)
             module.ACTIVE_PROFILE = module.ContentMatrixProfile(ROOT, runner, options, providers, selected)
+            if debug:
+                module.ACTIVE_PROFILE.probe = debug.observe_probe(module.ACTIVE_PROFILE.probe)
             os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
             args = runner.cli.parser().parse_args([
                 "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--all",
                 "--target-model", options.model, "--iterations", str(options.iterations),
                 "--transport-retries", str(options.transport_retries),
                 "--artifact-dir", str(options.artifact_dir)])
-            return run_eval(args)
+            if not debug:
+                return run_eval(args)
+            code = run_eval(args, invoker=debug.observe_invoker(runner.eval_execute.invoke_once))
+            try:
+                debug.replay(runner, options.artifact_dir)
+            except Exception:
+                debug.event("retained-diagnostics-unavailable")
+            return code
         normalized = SkillsProfile(ROOT, runner, options, "candidate", providers).discover_cases()
         plan = runner.eval_plan.build_run_plan(run_id, normalized, selectors=tuple(c.id for c in selected),
                                                iterations=options.iterations, runtime_parallelism=options.parallel)
