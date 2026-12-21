@@ -27,6 +27,8 @@ Agent files are executable role charters. Keep them **small enough that the prof
 13. Do not weaken a realistic eval merely because the current model fails it.
 14. Search for contradictory old wording, validate deterministic CI, and run the smallest relevant live eval set before merge. State explicitly which checks did not run.
 
+When assessing a role itself rather than a specialist method, use the [professional qualification interview](references/professional-qualification.md): compare observable professional judgment with the same model and no skills, then check the role with applicable methods and real work. Interview results complement, never replace, behavioral/runtime evaluations.
+
 A useful test: **would these instructions help an experienced human professional exercise judgment, or are they micromanaging the profession?**
 
 ## Make workspace ownership self-contained
