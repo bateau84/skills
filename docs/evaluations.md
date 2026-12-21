@@ -50,6 +50,87 @@ reports. It does not classify skill benefit or run a new experiment. Older
 complete runs using the verified artifact contracts can be exported without
 rerunning inference; incompatible or incomplete records fail closed.
 
+## Professional qualification interview (experimental)
+
+A role charter defines professional judgment and authority; a skill provides a
+reusable specialist method. The [qualification methodology](../skills/agent-file-authoring/references/professional-qualification.md)
+is a separate response-only evaluation, not a change to the isolated skill,
+revision, companion or four-treatment matrix profiles. Keep behavioral/runtime
+tests to establish work, skill activation and artifact correctness.
+
+The [Architect pilot packet](https://github.com/bateau84/agents/blob/main/evals/qualification/architect.v1.json)
+contains six development and two reserved confirmation questions. Its criteria
+test concrete judgment, not preferred phrasing or an artifact template.
+
+From the skills repository, with a current agents checkout:
+
+```sh
+PACKET=../agents/evals/qualification/architect.v1.json
+ROLE=../agents/agents/architect.md
+
+# Provider-free catalogue and selected invocation plan.
+uv run --no-project python -I -B scripts/run_evals.py \
+  --qualification-packet "$PACKET" --list
+uv run --no-project python -I -B scripts/run_evals.py \
+  --qualification-packet "$PACKET" --qualification-role "$ROLE" \
+  --cases development --qualification-plan
+
+# One-question smoke, then select development for the full interview.
+uv run --no-project python -I -B scripts/run_evals.py \
+  --qualification-packet "$PACKET" --qualification-role "$ROLE" \
+  --cases economy-small --engine podman --image "$IMAGE" \
+  --model "$TARGET_MODEL" --reasoning low \
+  --judge-model "$JUDGE_MODEL" --judge-reasoning medium --iterations 1
+```
+
+Use comma-separated question IDs, `--cases development` or
+`--cases reserve`. Explicit `--all` selects both sets; reserve cases are not
+for tuning. The optional `--qualification-candidate path/to/revised-role.md`
+adds C beside B (no role or skill body) and A (current role body). All use a
+neutral interview instruction, identical question, isolated read-only empty
+workspace and denied tools; the effective-system probe and complete no-tool
+record establish treatment integrity, not the actual provider payload. Only
+the evaluator sees the private rubric; the model might reveal its own role in
+its answer. The stock OpenCode judge assesses each response independently.
+The generic runner runs fresh cases sequentially, rotating the first
+treatment by question, not balancing positions across repetitions. Contrasted
+questions test decisions under different facts, not stateful multi-turn
+adaptation.
+
+A full development run with B/A and one repetition has 12 target and up to
+12 judge calls plus at most one analyst call. B/A/C increases those counts to
+18 and 18 plus one. The invocation plan accounts for retries and the analyst;
+it does not estimate provider requests, actual billed tokens or cost.
+
+The live qualification run writes sealed generic runner artifacts and a
+separate private `results.md` organized by qualification/question. The
+synthesis defaults to the judge model, or use explicit `--report-model` and
+`--report-reasoning`. `--no-report-inference` leaves recorded judge prose
+without an extra model call. No hiring score or automatic promotion is
+computed. Code 1 means a completed run with one or more recorded negative
+or non-evidence classifications, including the unmodified baseline; it is
+not an overall qualification rejection. Code 2 is an orchestration/report
+failure. An incomplete or tampered run is not reportable as a completed trial.
+
+To regenerate a report without rerunning questions or judges, use:
+
+```sh
+uv run --no-project python -I -B scripts/run_evals.py \
+  --qualification-packet "$PACKET" \
+  --qualification-report .skill-evals/<qualification-artifact-directory>
+```
+
+For separate model-written analysis of retained evidence supply
+`--report-model "$JUDGE_MODEL" --report-reasoning medium --engine podman
+--image "$IMAGE"`. The new report directory is independent of the original
+run; matching original packet bytes are required. The analyst receives
+recorded responses and rubric evidence (new provider call), and cannot regrade
+or alter the source. A failed optional synthesis preserves the recorded
+observations. The pilot is not yet provider-qualified; synthetic harness tests
+verify the plumbing. Use the existing four-treatment matrix after the interview
+and isolated skill trials to test composition rather than infer skill value
+from role-only answers.
+
 ## Explicit role × skill content matrix (experimental)
 
 Test the charter and specialist methodology on the same model and same response

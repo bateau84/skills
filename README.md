@@ -54,6 +54,11 @@ gitignored operational output, not automatically committed.
 Relative `--artifact-dir`/`--output` paths are repository-rooted, independent of
 the caller's working directory. Report delivery failures remain exit 2 but show
 any independently verified evaluation aggregate and retained manifest location.
+Professional qualification interviews compare the same model with no role,
+the current charter and optionally a candidate charter, independently of
+specialist skills. See the [qualification run and report instructions](docs/evaluations.md#professional-qualification-interview-experimental).
+Use existing skill evaluations and role × skill matrices separately.
+
 Explicit role × skill matrix runs also generate a separate analytical Markdown
 report per skill and case. The analyst defaults to the judge model (one additional
 invocation per case), and `--no-report-inference` disables that extra call.

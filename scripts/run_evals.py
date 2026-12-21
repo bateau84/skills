@@ -35,6 +35,8 @@ def parser():
     mode.add_argument("--list", action="store_true", help="List fixtures; never invokes models")
     mode.add_argument("--validate", action="store_true", help="Validate fixture corpus; never invokes models")
     mode.add_argument("--harness-test", action="store_true", help="Run provider-free stdlib tests (including pinned API integration)")
+    mode.add_argument("--qualification-plan", action="store_true", help="Plan selected professional interview questions without inference")
+    mode.add_argument("--qualification-report", type=Path, help="Read a finalized qualification run and generate a report")
     mode.add_argument("--matrix-plan", action="store_true", help="Plan an explicit role/skill content matrix without preparation or inference")
     mode.add_argument("--probe", action="store_true", help="Check existing immutable images without provider inference or acquisition")
     mode.add_argument("--matrix-debug-run", type=Path, help="Read-only bounded diagnostics from an existing finalized matrix run; no inference")
@@ -46,6 +48,9 @@ def parser():
     output = p.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Live JSONL events with artifact/report locations; human notices on stderr")
     output.add_argument("--verbose", "--debug", action="store_true", help="Live human results plus bounded attempt/preflight diagnostics (no payload dumps)")
+    p.add_argument("--qualification-packet", type=Path, help="Explicit professional qualification interview JSON")
+    p.add_argument("--qualification-role", type=Path, help="Current role Markdown body for qualification")
+    p.add_argument("--qualification-candidate", type=Path, help="Optional revised role Markdown body for qualification")
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
     p.add_argument("--runner-root", type=Path, help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling opencode-eval-runner")
@@ -491,6 +496,105 @@ def validate_report_options(options):
             raise ValueError("outer timeout must be >=300 and at least inner timeout +60 seconds")
 
 
+def qualification_command(root, options, catalog_lifetime):
+    """Separate from skill evaluation; share provider setup and generic runner."""
+    import eval_qualification as qual
+    if (not options.qualification_packet or options.matrix_role or options.matrix_packet
+            or options.matrix_plan or options.matrix_report or options.matrix_debug_run or options.probe
+            or options.harness_test or options.json or options.verbose or options.target or options.baseline_skill_root
+            or options.comparison != "skill" or options.judge_transport != "opencode" or options.parallel != 1):
+        raise ValueError("qualification requires an explicit packet, OpenCode judge and sequential execution; no skill/matrix options")
+    packet = qual.load_packet(options.qualification_packet)
+    if options.list or options.validate:
+        if options.qualification_role or options.qualification_candidate or options.report_model or options.artifact_dir:
+            raise ValueError("qualification list and validation accept packet and selection only")
+        questions = (qual.select_questions(packet, csv(options.cases, "--cases"), options.all)
+                     if options.cases or options.all else packet["questions"])
+        if options.list:
+            for q in questions:
+                print(f"{q['id']}\t{q['qualification']}\t{q['set']}")
+        else:
+            print(json.dumps({"status": "valid", "role": packet["role"], "questions": len(questions), "provider_calls": 0}))
+        return 0
+
+    if options.qualification_report:
+        if (options.qualification_role or options.qualification_candidate or options.cases or options.all
+                or options.model or options.judge_model):
+            raise ValueError("qualification report reads an existing run; no target selection or role files")
+        questions = roles = None
+    else:
+        if options.qualification_role is None:
+            raise ValueError("qualification requires --qualification-role")
+        questions = qual.select_questions(packet, csv(options.cases, "--cases"), options.all)
+        roles = qual.read_roles(options.qualification_role, options.qualification_candidate)
+        if options.iterations < 1 or not 0 <= options.transport_retries <= 5:
+            raise ValueError("qualification iterations must be positive and transport retries 0–5")
+        cells = len(questions) * len(roles) * options.iterations
+        budget = {"questions": len(questions), "treatments": list(roles), "repetitions": options.iterations,
+                  "nominal_target_calls": cells, "nominal_judge_calls": cells,
+                  "maximum_target_attempts": cells * (1 + options.transport_retries),
+                  "maximum_judge_attempts": cells * (1 + options.transport_retries),
+                  "maximum_report_attempts": 0 if options.no_report_inference else 1}
+        if options.qualification_plan:
+            if options.artifact_dir:
+                raise ValueError("qualification plan does not write artifacts")
+            print(json.dumps({**budget, "selected_questions": [q["id"] for q in questions]}, indent=2))
+            return 0
+        validate_live(options, questions)
+        if not options.no_report_inference and not options.report_model:
+            options.report_model = options.judge_model or options.model
+            if options.report_reasoning is None:
+                options.report_reasoning = options.judge_reasoning or options.reasoning
+        print(json.dumps({"qualification_budget": budget}), flush=True)
+    validate_report_options(options)
+    live = not options.qualification_report or bool(options.report_model)
+    providers = {}
+    if live:
+        provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
+        freeze_environment(options)
+    runner = load_runner(runner_root(options))
+    if options.qualification_report:
+        metrics, interview = qual.verified_interview(runner, options.qualification_report, packet)
+    if live:
+        try:
+            options.models_catalog = catalog_lifetime.enter_context(runner.model_catalog.pinned_model_catalog(options.models_catalog))
+        except Exception:
+            raise ValueError("model catalog acquisition or validation failed") from None
+        providers = compile_provider_settings(provider_doc, runner, os.environ, options.env)
+        options.engine = runner.cli.resolve_engine(options.engine)
+        options.target_image_proof = verify_image(runner, options.engine, options.opencode_image, "opencode")
+        options.target_image_id = options.judge_image_id = options.target_image_proof["image_id"]
+        options.judge_image_proof = options.target_image_proof
+        runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
+        os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
+        print("Live network/provider execution; not an offline evaluation.", flush=True)
+        if options.network == "host":
+            print("WARNING: --network host shares the host network namespace and weakens isolation.", file=sys.stderr)
+    if options.qualification_report:
+        source = options.qualification_report
+        destination = artifact_directory(root, options, "qualification-report-" + uuid.uuid4().hex)
+        code = 0
+    else:
+        from runner.eval_cli import run_eval
+        options.qualification_runner_revision = RUNNER_REVISION
+        source = artifact_directory(root, options, "qualification-" + uuid.uuid4().hex)
+        qual.ACTIVE_PROFILE = qual.QualificationProfile(root, runner, options, providers, packet, questions, roles)
+        args = runner.cli.parser().parse_args(["eval", "--profile", "eval_qualification:ACTIVE_PROFILE", "--all",
+            "--iterations", str(options.iterations), "--transport-retries", str(options.transport_retries),
+            "--artifact-dir", str(source)])
+        code = run_eval(args)
+        if code not in (0, 1):
+            return code
+        metrics, interview = qual.verified_interview(runner, source, packet)
+        destination = source.parent / (source.name + "-report-" + uuid.uuid4().hex[:12])
+    analyst = (lambda evidence: qual.analyze_interview(runner, options, providers, evidence)) if options.report_model else None
+    report_code = qual.publish_interview(source, destination, metrics, interview, analyst)
+    print(f"Qualification report: {destination / 'results.md'}", flush=True)
+    if report_code:
+        print("Analytical synthesis unavailable; recorded observations retained.", file=sys.stderr)
+    return report_code or code
+
+
 def main(argv=None, *, report_root=None):
     options = parser().parse_args(argv)
     reporter = EvalReporter(json_output=options.json, verbose=options.verbose)
@@ -498,6 +602,9 @@ def main(argv=None, *, report_root=None):
     try:
         if not sys.flags.isolated:
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
+        if (options.qualification_packet or options.qualification_role or options.qualification_candidate
+                or options.qualification_plan or options.qualification_report):
+            return qualification_command(ROOT, options, catalog_lifetime)
         if options.harness_test:
             import unittest
             # Pin default resolution for integration tests; tests inject the
