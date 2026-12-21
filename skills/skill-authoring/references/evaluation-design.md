@@ -89,6 +89,10 @@ order, not just explicit expected labels. Use opaque IDs and shuffled order,
 keep the packet-bound ID map privately, and test that changing source names or
 expected verdicts cannot change any public judge-input field.
 
+## Separate the practitioner from the method
+
+A role qualification interview examines professional judgment without task-specialist guidance; it is not evidence of the effectiveness of a skill. Keep the role instructions and model fixed when comparing a skill with its absence or its prior revision. For composition, compare the same outcome rubric with neither, role only, skill only and both. Use actual exposure and artifact evidence when the claim requires native loading or execution. A method may complement a sound practitioner, compensate for a particular weakness, add no benefit, or interfere with judgment; distinguish these possibilities rather than silently crediting the assembled result to one instruction. See the [professional qualification interview](../../agent-file-authoring/references/professional-qualification.md) for the complementary role-focused method.
+
 ## Compare revisions without optimizing to a known answer
 
 Freeze a small set of task-local prompts and accepted outcome criteria before
