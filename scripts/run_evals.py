@@ -41,6 +41,7 @@ def parser():
     mode.add_argument("--probe", action="store_true", help="Check existing immutable images without provider inference or acquisition")
     mode.add_argument("--matrix-debug-run", type=Path, help="Read-only bounded diagnostics from an existing finalized matrix run; no inference")
     mode.add_argument("--matrix-report", type=Path, help="Generate a prose report from an existing finalized matrix run; optional analyst inference")
+    mode.add_argument("--matrix-reader-run", type=Path, help="Assess comprehension of answers in an existing finalized matrix run")
     analysis = p.add_mutually_exclusive_group()
     analysis.add_argument("--report-model", help="Analyst provider/model; defaults to judge model for live matrices; explicit for retained-run inference")
     analysis.add_argument("--no-report-inference", action="store_true", help="Write recorded observations only, without a separate analyst invocation")
@@ -52,7 +53,12 @@ def parser():
     p.add_argument("--qualification-role", type=Path, help="Current role Markdown body for qualification")
     p.add_argument("--qualification-candidate", type=Path, help="Optional revised role Markdown body for qualification")
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
-    p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
+    p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for response-only content matrix")
+    p.add_argument("--matrix-supplemental", help="One distinct installed supplemental skill for eight-treatment content matrix")
+    p.add_argument("--reader-packet", type=Path, help="Fixed question/rubric packet bound to the source matrix packet")
+    reader = p.add_mutually_exclusive_group()
+    reader.add_argument("--reader-plan", action="store_true", help="Verify source and plan downstream reader calls without provider inference")
+    reader.add_argument("--reader-report", type=Path, help="Rebuild report from an existing verified reader run without new inference")
     p.add_argument("--runner-root", type=Path, help="Exact clean checkout; default SKILLS_EVAL_RUNNER_ROOT or pinned worktree from local sibling")
     p.add_argument("--cases", help="Comma-separated canonical IDs or skill:source-id selectors")
     p.add_argument("--target", "--skills", dest="target", help="Comma-separated skill names; optionally intersect --cases")
@@ -499,7 +505,7 @@ def validate_report_options(options):
 def qualification_command(root, options, catalog_lifetime):
     """Separate from skill evaluation; share provider setup and generic runner."""
     import eval_qualification as qual
-    if (not options.qualification_packet or options.matrix_role or options.matrix_packet
+    if (not options.qualification_packet or options.matrix_role or options.matrix_packet or options.matrix_supplemental
             or options.matrix_plan or options.matrix_report or options.matrix_debug_run or options.probe
             or options.harness_test or options.json or options.verbose or options.target or options.baseline_skill_root
             or options.comparison != "skill" or options.judge_transport != "opencode" or options.parallel != 1):
@@ -608,6 +614,87 @@ def qualification_command(root, options, catalog_lifetime):
     return report_code or code
 
 
+def reader_command(root, options, catalog_lifetime):
+    import eval_downstream_reader as reader
+    if (not options.reader_packet or not options.matrix_packet or options.matrix_role or options.matrix_supplemental
+            or options.qualification_packet or options.qualification_role or options.qualification_candidate
+            or options.cases or options.target or options.all or options.baseline_skill_root
+            or options.comparison != "skill" or options.judge_transport != "opencode"
+            or options.parallel != 1 or options.iterations != 1 or options.json
+            or options.report_model or options.report_reasoning or options.no_report_inference):
+        raise ValueError("reader evaluation requires explicit source matrix and reader packets; no producer selection or analyst options")
+    if not 0 <= options.transport_retries <= 5:
+        raise ValueError("reader transport retries must be 0–5")
+    if (options.reader_plan or options.reader_report) and (
+            options.model or options.judge_model or options.provider_config or options.auth or options.database
+            or options.env or options.opencode_image or options.models_catalog):
+        raise ValueError("reader plan/report are provider-free; omit live configuration")
+    if options.reader_plan and options.artifact_dir:
+        raise ValueError("reader plan does not write artifacts")
+    source = options.matrix_reader_run
+    packet = reader.load_packet(options.reader_packet)
+    fixtures = load_response_matrix_packet(root, options.matrix_packet)
+    runner = load_runner(runner_root(options))
+    plan = reader.plan_readers(runner, source, fixtures, packet)
+    count = sum(r["eligible"] for r in plan["records"])
+    budget = {"producer_cells": len(plan["records"]), "eligible_reader_cells": count,
+              "skipped_non_evidence": len(plan["records"]) - count, "nominal_reader_calls": count,
+              "maximum_reader_attempts": count * (1 + options.transport_retries),
+              "maximum_judge_attempts": count * (1 + options.transport_retries)}
+    if options.reader_plan:
+        print(json.dumps({"reader_budget": budget, "provider_calls": 0}, indent=2))
+        return 0
+    if not count:
+        raise ValueError("source matrix has no eligible producer answers")
+    if options.reader_report:
+        reader_run = options.reader_report
+        destination = artifact_directory(root, options, "reader-report-" + uuid.uuid4().hex)
+        code = 0
+    else:
+        validate_live(options, plan["records"])
+        if not options.judge_model:
+            raise ValueError("reader evaluation requires explicit --judge-model")
+        print(json.dumps({"reader_budget": budget}), flush=True)
+        # Fail before provider setup or artifact claims if the destination would
+        # modify producer evidence.
+        reader_run = artifact_directory(root, options, "reader-" + uuid.uuid4().hex)
+        source_root, reader_root = source.resolve(), reader_run.resolve()
+        if reader_root.is_relative_to(source_root) or source_root.is_relative_to(reader_root):
+            raise ValueError("reader run must be separate from the producer run")
+        print("Preparing isolated downstream reader configuration ...", flush=True)
+        provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
+        freeze_environment(options)
+        try:
+            options.models_catalog = catalog_lifetime.enter_context(runner.model_catalog.pinned_model_catalog(options.models_catalog))
+        except Exception:
+            raise ValueError("model catalog acquisition or validation failed") from None
+        providers = compile_provider_settings(provider_doc, runner, os.environ, options.env)
+        options.engine = runner.cli.resolve_engine(options.engine)
+        options.target_image_proof = verify_image(runner, options.engine, options.opencode_image, "opencode")
+        options.target_image_id = options.judge_image_id = options.target_image_proof["image_id"]
+        options.judge_image_proof = options.target_image_proof
+        runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
+        os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
+        print("Live downstream reader and judge calls; original producer answers are not rerun.", flush=True)
+        if options.network == "host":
+            print("WARNING: --network host shares the host network namespace and weakens isolation.", file=sys.stderr)
+        print(f"Reader artifacts: {terminal_text(reader_run, 800)}", flush=True)
+        options.reader_runner_revision = RUNNER_REVISION
+        reader.ACTIVE_PROFILE = reader.ReaderProfile(root, runner, options, providers, packet, plan,
+                                                   progress=lambda message: print(message, flush=True))
+        from runner.eval_cli import run_eval
+        args = runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE", "--all",
+            "--transport-retries", str(options.transport_retries), "--artifact-dir", str(reader_run)])
+        code = run_eval(args)
+        if code not in (0, 1):
+            return code
+        destination = reader_run.parent / (reader_run.name + "-report-" + uuid.uuid4().hex[:12])
+    metrics, observations, controls = reader.verified_readers(runner, reader_run, plan)
+    reader.publish_reader_report(source, reader_run, destination, plan, metrics, observations, controls, packet)
+    print(f"Reader report: {destination / 'results.md'}", flush=True)
+    return code
+
+
 def main(argv=None, *, report_root=None):
     options = parser().parse_args(argv)
     # Preserve an intentional explicit root before provider environment filtering.
@@ -618,9 +705,15 @@ def main(argv=None, *, report_root=None):
     try:
         if not sys.flags.isolated:
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
+        if options.matrix_reader_run is not None:
+            return reader_command(ROOT, options, catalog_lifetime)
+        if options.reader_packet or options.reader_plan or options.reader_report:
+            raise ValueError("--reader-packet, --reader-plan and --reader-report require --matrix-reader-run")
         if (options.qualification_packet or options.qualification_role or options.qualification_candidate
                 or options.qualification_plan or options.qualification_report):
             return qualification_command(ROOT, options, catalog_lifetime)
+        if options.matrix_supplemental is not None and not options.matrix_role:
+            raise ValueError("--matrix-supplemental requires --matrix-role")
         if options.harness_test:
             import unittest
             # Pin default resolution for integration tests; tests inject the
@@ -719,7 +812,8 @@ def main(argv=None, *, report_root=None):
             args = runner.cli.parser().parse_args([
                 "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--matrix-plan",
                 "--all", "--iterations", str(options.iterations),
-                "--transport-retries", str(options.transport_retries)])
+                "--transport-retries", str(options.transport_retries),
+                *(["--matrix-three-factor"] if options.matrix_supplemental else [])])
             import io
             output = io.StringIO()
             code = run_eval(args, stdout=output)
@@ -737,7 +831,7 @@ def main(argv=None, *, report_root=None):
             budget = call_budget(len(selected), options)
             if matrix:
                 blocks = budget.pop("pairs")
-                budget = {"blocks": blocks, **{key: 2 * value for key, value in budget.items()}}
+                budget = {"blocks": blocks, **{key: (4 if options.matrix_supplemental else 2) * value for key, value in budget.items()}}
                 budget["maximum_report_calls"] = len(selected) if options.report_model else 0
                 print(json.dumps({"matrix_budget": budget}), flush=True)
             else:
@@ -808,11 +902,11 @@ def main(argv=None, *, report_root=None):
                 profile = ContentMatrixProfile(ROOT, runner, options, {}, selected)
                 if debug:
                     profile.probe = debug.observe_probe(profile.probe)
-                block = plan_matrix_blocks(profile.discover_cases(), select_all=True)[0]
+                block = plan_matrix_blocks(profile.discover_cases(), select_all=True, three_factor=bool(options.matrix_supplemental))[0]
                 with profile.prepare_matrix(block.case, block.iteration, block.order) as cells:
                     validate_matrix_cells(block, cells)
                     print(json.dumps({"status": "effective-content-config-verified",
-                                      "schema": "portable-skills/content-matrix-probe/v1",
+                                      "schema": "portable-skills/content-matrix-probe/v2" if options.matrix_supplemental else "portable-skills/content-matrix-probe/v1",
                                       "provider_calls": 0, "network": "none",
                                       "credential_mounts": False,
                                       "case": block.case.id, "order": list(block.order),
@@ -849,7 +943,8 @@ def main(argv=None, *, report_root=None):
                 "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--all",
                 "--target-model", options.model, "--iterations", str(options.iterations),
                 "--transport-retries", str(options.transport_retries),
-                "--artifact-dir", str(options.artifact_dir)])
+                "--artifact-dir", str(options.artifact_dir),
+                *(["--matrix-three-factor"] if options.matrix_supplemental else [])])
             code = (run_eval(args, invoker=debug.observe_invoker(runner.eval_execute.invoke_once))
                     if debug else run_eval(args))
             if debug:

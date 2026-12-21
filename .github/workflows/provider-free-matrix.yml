@@ -7,6 +7,7 @@ on:
       - 'scripts/eval_*.py'
       - 'scripts/run_evals.py'
       - 'skills/architectural-decision/SKILL.md'
+      - 'skills/technical-communication/SKILL.md'
       - 'skills/architectural-decision/evals/**'
       - '.github/workflows/provider-free-matrix.yml'
   push:
@@ -15,6 +16,7 @@ on:
       - 'scripts/eval_*.py'
       - 'scripts/run_evals.py'
       - 'skills/architectural-decision/SKILL.md'
+      - 'skills/technical-communication/SKILL.md'
       - 'skills/architectural-decision/evals/**'
       - '.github/workflows/provider-free-matrix.yml'
 
@@ -23,7 +25,7 @@ permissions:
 
 jobs:
   effective-content:
-    name: Verify stock four-treatment effective systems
+    name: Verify stock four- and eight-treatment effective systems
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -77,6 +79,31 @@ jobs:
               assert proof["runtime_evidence"]["observations"] == []
           print("PASS: four distinct effective systems; credential-free, zero model calls")
           PY
+      - name: Probe all eight effective systems (no credentials or inference)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(docker image inspect skills-matrix-probe --format '{{.Id}}')"
+          python3 -I -B scripts/run_evals.py --matrix-role "$MATRIX_ROLE" \
+            --matrix-supplemental technical-communication \
+            --cases architectural-decision:Decision-02 --probe --image "$image" \
+            --engine docker --runner-root "$MATRIX_RUNNER" > matrix-eight-probe.json
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("matrix-eight-probe.json").read_text())
+          assert result["status"] == "effective-content-config-verified"
+          assert result["provider_calls"] == 0 and result["credential_mounts"] is False
+          cells = result["treatments"]
+          assert set(cells) == {"B", "A", "S", "AS", "T", "AT", "ST", "AST"}
+          assert len({cell["effective_system_sha256"] for cell in cells.values()}) == 8
+          for cell in cells.values():
+              assert cell["supplemental"] == "technical-communication"
+              assert cell["effective_probe"]["system_sha256"] == cell["effective_system_sha256"]
+              assert cell["effective_probe"]["provider_calls"] == 0
+              assert cell["effective_probe"]["runtime_evidence"]["observations"] == []
+          print("PASS: eight distinct effective systems; credential-free, zero model calls")
+          PYCODE
       - name: Probe isolated native skill catalog (no credentials or inference)
         shell: bash
         run: |
@@ -103,6 +130,7 @@ jobs:
           name: matrix-config-probe
           path: |
             matrix-probe.json
+            matrix-eight-probe.json
             native-skill-probe.json
             ${{ runner.temp }}/native-probe-proof/run.json
           if-no-files-found: ignore

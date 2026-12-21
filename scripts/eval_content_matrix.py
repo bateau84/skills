@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 from contextlib import contextmanager
@@ -43,12 +44,15 @@ def document_body(path: Path):
     return body, digest(raw)
 
 
-def matrix_system(role: str, skill: str, treatment: str) -> str:
-    if treatment not in ("B", "A", "S", "AS"):
+def matrix_system(role: str, skill: str, treatment: str, supplemental: str | None = None) -> str:
+    allowed = ("B", "A", "S", "AS") if supplemental is None else ("B", "A", "S", "AS", "T", "AT", "ST", "AST")
+    if treatment not in allowed:
         raise ValueError("unknown matrix treatment")
-    # The role/skill payloads are byte-identical wherever included.
-    return COMMON + ("\n\n" + role if treatment in ("A", "AS") else "") + (
-        "\n\n" + skill if treatment in ("S", "AS") else "")
+    # Fixed inclusion order; every body is byte-identical wherever included.
+    return COMMON + "".join("\n\n" + body for factor, body in
+                            (("A", role), ("S", skill), ("T", supplemental))
+                            if factor in treatment)
+
 
 
 def system_probe(runner, options, workspace, config, scratch, expected):
@@ -110,6 +114,16 @@ class ContentMatrixProfile(SkillsProfile):
             raise ValueError("select exactly one skill for a content matrix")
         self.skill_name = next(iter(skill_names))
         self.skill, self.skill_source_digest = document_body(root / "skills" / self.skill_name / "SKILL.md")
+        self.supplemental_name = getattr(options, "matrix_supplemental", None)
+        self.supplemental = self.supplemental_source_digest = None
+        if self.supplemental_name is not None:
+            if (not re.fullmatch(r"[a-z0-9][a-z0-9-]*", self.supplemental_name)
+                    or self.supplemental_name == self.skill_name):
+                raise ValueError("matrix supplemental must be one distinct installed skill name")
+            self.supplemental, self.supplemental_source_digest = document_body(
+                root / "skills" / self.supplemental_name / "SKILL.md")
+            if self.supplemental == self.skill:
+                raise ValueError("matrix supplemental and primary skill bodies must differ")
         self.cases = tuple(self.api.NormalizedCase(
             case.id, case.selectors, "runtime", case.data(),
             {"source": case.source, "source_sha256": case.source_sha256,
@@ -139,7 +153,7 @@ class ContentMatrixProfile(SkillsProfile):
                 target, judge, config_root, probe_dir = (base / name for name in ("target", "judge", "empty-root", "probe"))
                 for path in (target, judge, config_root, probe_dir):
                     path.mkdir(parents=True)
-                system = matrix_system(self.role, self.skill, treatment)
+                system = matrix_system(self.role, self.skill, treatment, self.supplemental)
                 probe_config = effective_config("baseline", self.skill_name, {}, {})
                 probe_config["agents"]["eval-target"]["system"] = system
                 probe_seed = probe_dir / "config.json"
@@ -165,7 +179,10 @@ class ContentMatrixProfile(SkillsProfile):
                 spec = replace(self._spec(target, configs["baseline"][0], judge=False, prompt=prompt),
                                require_local_image=True, config_root=config_root)
                 metadata = {**case.metadata, "content_matrix": {
-                    "schema": "portable-skills/content-matrix/v1", "runner_revision": self.options.matrix_runner_revision,
+                    "schema": "portable-skills/content-matrix/v2" if self.supplemental else "portable-skills/content-matrix/v1",
+                    "runner_revision": self.options.matrix_runner_revision,
+                    **({"supplemental": self.supplemental_name, "supplemental_source_sha256": self.supplemental_source_digest}
+                       if self.supplemental is not None else {}),
                     "role_source_sha256": self.role_source_digest,
                     "skill_source_sha256": self.skill_source_digest, "skill": self.skill_name,
                     "delivery": "explicit-effective-system-body", "effective_system_sha256": digest(system.encode()),
@@ -184,8 +201,9 @@ class ContentMatrixProfile(SkillsProfile):
                 cells[treatment] = MatrixCell(
                     prepared, spec, self.target_evidence_requirement(case, prepared),
                     MatrixProvenance(fixture_hash, policy_hash, rubric_hash,
-                                     digest(self.role.encode()) if treatment in ("A", "AS") else None,
-                                     digest(self.skill.encode()) if treatment in ("S", "AS") else None),
+                                     digest(self.role.encode()) if "A" in treatment else None,
+                                     digest(self.skill.encode()) if "S" in treatment else None,
+                                     digest(self.supplemental.encode()) if "T" in treatment else None),
                     metadata)
             yield cells
 

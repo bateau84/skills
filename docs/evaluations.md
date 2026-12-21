@@ -330,13 +330,117 @@ and findings. A separate blinded downstream reader exercise is still needed
 to measure comprehension directly. This is not evidence of actual repository
 changes, dispatches or installed native skill usage.
 
+### Professional and supplemental skill composition
+
+A skill's category describes its intended use, not its loading permissions.
+Professional/domain skills supply the method for the work itself (for
+example `architectural-decision` or `golang-testing`). Supplemental or
+cross-cutting skills support how work is elicited, communicated, organized,
+taught or handed back (for example `technical-communication`,
+`intent-grilling` and `teach-me`). The same skill can be a primary method
+in one assignment and supplemental in another; documentation and information
+architecture are examples. Keep the existing skill identifiers and paths.
+Do not load every supplemental skill by default. Match a skill's scope and
+trigger to the task; evaluate it independently as well as in useful
+combinations. Conversational methods may require multi-turn cases rather
+than written decision responses.
+
+The opt-in three-factor matrix adds a single distinct supplemental skill
+(T), leaving the original four-cell protocol unchanged. For the Architect
+IDEA work sample, A is the charter, S is `architectural-decision` and T is
+`technical-communication`. The eight treatments are B, A, S, AS, T, AT, ST
+and AST. All hold the task, rubric, model, judge and configuration fixed
+except for the supplied instruction bodies, in A/S/T order. Report
+conditional contrasts (including adding T to AS) and interactions only
+for complete matched repetitions. This tests explicit instruction content,
+not native skill selection or reference traversal. Do not attach skills to
+the personal and organizational qualification interviews.
+
+From the Skills checkout, with the Agents and runner repositories updated:
+
+```sh
+PACKET=../agents/evaluations/matrix-pilot/architect-idea-work-sample.v1.json
+READER_PACKET=../agents/evaluations/matrix-pilot/architect-idea-reader.v1.json
+
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-role ../agents/agents/architect.md \
+  --matrix-supplemental technical-communication \
+  --matrix-packet "$PACKET" \
+  --cases architectural-decision:Architect-Readable-Decision --matrix-plan
+
+# One live producer repetition. Always choose a fresh artifact directory.
+RUN=".skill-evals/architect-idea-$(date +%Y%m%d-%H%M%S)"
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-role ../agents/agents/architect.md \
+  --matrix-supplemental technical-communication \
+  --matrix-packet "$PACKET" \
+  --cases architectural-decision:Architect-Readable-Decision \
+  --engine podman --image "$IMAGE" --model "$TARGET_MODEL" \
+  --reasoning low --judge-model "$JUDGE_MODEL" --judge-reasoning medium \
+  --iterations 1 --artifact-dir "$RUN"
+```
+
+Use the same selection with `--probe --engine podman --image "$IMAGE"`
+instead of `--matrix-plan` for credential-free effective-system verification.
+The default live report may add one analyst invocation for this case.
+One complete repetition budgets eight producer, eight producer-judge and
+one analyst invocation (no retries); provider request counts and monetary
+cost are not inferred from that budget.
+
+### Separate downstream reader evaluation
+
+The reader packet binds the original matrix packet byte digest and exact
+case. The original producer run must be finalized and verified. The fresh
+reader receives only each retained producer answer and the same numbered
+questions. A separate judge sees the reader's answer, the producer answer,
+and the private accepted-meaning anchors. A fact must be correct and
+recoverable from the document, not a lucky guess. Report omissions or
+ambiguities separately from mistaken interpretations. A failed producer
+rubric is still eligible; a non-evidence producer is skipped. The reader
+uses no role, skills or tools and cannot inspect the original task or rubric.
+This is model-reader comprehension evidence, not human-subject testing or
+runtime correctness.
+
+```sh
+# Inspect the bounded reader budget without any model calls.
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-reader-run "$RUN" --matrix-packet "$PACKET" \
+  --reader-packet "$READER_PACKET" --reader-plan
+
+# One fresh reader per eligible producer cell, followed by its judge.
+# You may substitute a fixed, explicitly selected reader model for TARGET_MODEL.
+READER_RUN="$RUN-reader"
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-reader-run "$RUN" --matrix-packet "$PACKET" \
+  --reader-packet "$READER_PACKET" \
+  --engine podman --image "$IMAGE" --model "$TARGET_MODEL" \
+  --reasoning low --judge-model "$JUDGE_MODEL" --judge-reasoning medium \
+  --artifact-dir "$READER_RUN"
+
+# Regenerate a separate report from the finalized runs, without inference.
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-reader-run "$RUN" --matrix-packet "$PACKET" \
+  --reader-packet "$READER_PACKET" --reader-report "$READER_RUN"
+```
+
+The reader stage adds up to eight reader and eight reader-judge invocations
+per producer repetition. The reader report is separate Markdown and JSON
+provenance, with the judge's explanation for each recovered/unrecovered
+question, source evidence identifiers, answer sizes and complete matched
+question counts. Producer and reader attempt durations and observed
+root-step token usage are retained separately where available.
+No producer verdict is changed, no missing result is treated as zero,
+and no aggregate hiring score or general capability claim is made.
+Compare with the producer's analytical report before adjusting charters
+or skills. A single repetition is a smoke test, not promotion evidence.
+
 ## Dependency and image identity
 
 The execution dependency is the **clean checkout**, not an arbitrary executable
 found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
-  at `a6981619797496040dd3550b6c2d74a67985f1ab`.
+  at `f51f63db989b4735bb4c3b8c90e97231f63effea`.
 - Resolution: an explicit `--runner-root` or `SKILLS_EVAL_RUNNER_ROOT`
   still selects an exact clean checkout. Otherwise the wrapper uses the local
   sibling `../opencode-eval-runner` relative to this repository as a source of
