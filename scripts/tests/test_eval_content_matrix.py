@@ -116,6 +116,7 @@ class ContentMatrixTests(unittest.TestCase):
         self.assertIn("All four responses satisfied", (destination / "results.md").read_text())
         self.assertIn("Decision-02.md", (destination / "results.md").read_text())
         self.assertIn("All evaluated expectations were satisfied", text)
+        self.assertEqual(text.count("Recorded answer length: 2 whitespace-separated words, 18 characters (not tokens)."), 4)
         self.assertIn("1 complete matched repetition", text)
         self.assertEqual(case_report.stat().st_mode & 0o777, 0o600)
         self.assertEqual(before, {p: p.read_bytes() for p in artifacts.rglob("*.json")})
@@ -165,6 +166,7 @@ class ContentMatrixTests(unittest.TestCase):
         self.assertEqual(complete_iterations(group), [])
         self.assertNotIn("Supporting measurements", evidence_markdown(group))
         self.assertIn("No behavioral verdict", evidence_markdown(group))
+        self.assertEqual(evidence_markdown(group).count("Recorded answer length:"), 3)
         # Refuse mismatched fixture identity and tampered retained evidence.
         with self.assertRaises(ValueError):
             load_cases(self.runner, artifacts, [])

@@ -50,13 +50,15 @@ reports. It does not classify skill benefit or run a new experiment. Older
 complete runs using the verified artifact contracts can be exported without
 rerunning inference; incompatible or incomplete records fail closed.
 
-## Professional qualification interview (experimental)
+## Qualification in three levels (experimental)
 
-A role charter defines professional judgment and authority; a skill provides a
-reusable specialist method. The [qualification methodology](../skills/agent-file-authoring/references/professional-qualification.md)
-is a separate response-only evaluation, not a change to the isolated skill,
-revision, companion or four-treatment matrix profiles. Keep behavioral/runtime
-tests to establish work, skill activation and artifact correctness.
+A role charter defines professional and organizational judgment and authority;
+a skill provides a reusable specialist method. The [qualification methodology](../skills/agent-file-authoring/references/professional-qualification.md)
+separates (1) personal/professional judgment, (2) organizational fit and (3)
+specialist work samples. The first two use the response-only interview profile,
+with different questions; the third uses isolated skill evaluation and the
+four-treatment matrix. Keep behavioral/runtime tests to establish actual work,
+skill activation and artifact correctness. No overall qualification score is produced.
 
 The [Architect pilot packet](https://github.com/bateau84/agents/blob/main/evals/qualification/architect.v1.json)
 contains six development and two reserved confirmation questions. Its criteria
@@ -97,9 +99,15 @@ treatment by question, not balancing positions across repetitions. Contrasted
 questions test decisions under different facts, not stateful multi-turn
 adaptation.
 
-A full development run with B/A and one repetition has 12 target and up to
-12 judge calls plus at most one analyst call. B/A/C increases those counts to
-18 and 18 plus one. The invocation plan accounts for retries and the analyst;
+For the v1 personal/professional packet, a full development run with B/A and
+one repetition has 12 target and up to 12 judge calls plus at most one analyst
+call. B/A/C increases those counts to 18 and 18 plus one. For the Architect
+organizational-fit pilot use
+`PACKET=../agents/evals/qualification/architect.organization.v1.json` and
+`--cases development` with the same command and controls. Its two development
+questions require four target and at most four judge calls plus at most one
+analyst. These probes test ordinary recipient-facing communication and
+responsible improvement of working standards; no specialist skill is loaded. The invocation plan accounts for retries and the analyst;
 it does not estimate provider requests, actual billed tokens or cost.
 
 The live qualification run writes sealed generic runner artifacts and a
@@ -107,7 +115,9 @@ separate private `results.md` organized by qualification/question. The
 synthesis defaults to the judge model, or use explicit `--report-model` and
 `--report-reasoning`. `--no-report-inference` leaves recorded judge prose
 without an extra model call. No hiring score or automatic promotion is
-computed. Code 1 means a completed run with one or more recorded negative
+computed. Each verified behavioral response includes its whitespace-separated
+word count and character count, derived from the retained answer, not a token
+estimate or quality score. Code 1 means a completed run with one or more recorded negative
 or non-evidence classifications, including the unmodified baseline; it is
 not an overall qualification rejection. Code 2 is an orchestration/report
 failure. An incomplete or tampered run is not reportable as a completed trial.
@@ -126,8 +136,8 @@ For separate model-written analysis of retained evidence supply
 run; matching original packet bytes are required. The analyst receives
 recorded responses and rubric evidence (new provider call), and cannot regrade
 or alter the source. A failed optional synthesis preserves the recorded
-observations. The pilot is not yet provider-qualified; synthetic harness tests
-verify the plumbing. Use the existing four-treatment matrix after the interview
+observations. The profile has provider-free synthetic harness coverage; each particular
+model and live environment still needs its own bounded trial. Use the existing four-treatment matrix after the interview
 and isolated skill trials to test composition rather than infer skill value
 from role-only answers.
 
@@ -241,6 +251,9 @@ A completed live matrix publishes a private Markdown report for every selected
 skill and case, grouping all repetitions of that case. The report leads with
 a prose interpretation of the recorded approaches and concrete rubric findings.
 The grade, judge evidence, and matched-repetition measurements follow as support.
+Each response with a verified behavioral verdict also reports the retained
+answer's whitespace-separated word and character counts; neither measures
+actual tokens, downstream comprehension, or correctness.
 A separate analyst model synthesizes the retained target responses and judge
 findings without regrading them or modifying the original run artifacts.
 It does not establish causality or statistical significance and cannot treat
@@ -306,8 +319,16 @@ Use the same packet/selector in the provider-free probe and bounded live
 command above. The four-cell result gives the pure charter contrast A−B,
 the skill-only contrast S−B, and the combined contrast AS−B on that
 professional decision. The packet hash and original case provenance are
-retained. This is not evidence of actual repository changes, dispatches or
-installed native skill usage.
+retained. To test the IDEA-oriented written decision work sample after the
+personal and organizational interviews, use
+`--matrix-packet ../agents/evaluations/matrix-pilot/architect-idea-work-sample.v1.json`
+and `--cases architectural-decision:Architect-Readable-Decision` with the same
+one-block plan, probe and live commands. This compares a concrete requested
+architecture decision, including its precision, reader orientation and
+engineering economy. Interpret answer size only alongside the actual content
+and findings. A separate blinded downstream reader exercise is still needed
+to measure comprehension directly. This is not evidence of actual repository
+changes, dispatches or installed native skill usage.
 
 ## Dependency and image identity
 

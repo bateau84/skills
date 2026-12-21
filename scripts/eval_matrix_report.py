@@ -39,6 +39,12 @@ def prose(value):
     return re.sub(r"([\\`*_{}\[\]#!|~])", r"\\\1", html.escape(value, quote=False))
 
 
+def answer_size(response):
+    """Descriptive size of retained answer text, not a quality or token measure."""
+    return (f"Recorded answer length: {len(response.split())} whitespace-separated words, "
+            f"{len(response)} characters (not tokens).")
+
+
 def load_cases(runner, source, fixtures):
     """Require a finalized verified run and the original case/rubric bytes."""
     source = Path(source).resolve(strict=True)
@@ -120,6 +126,7 @@ def evidence_markdown(group):
             lines.append(cell["reason"])
         else:
             lines.append("Judge assessment: " + prose(grade["summary"]))
+            lines.append(answer_size(cell["response"]))
             for item in grade["expectations"]:
                 if not item["met"]:
                     lines.append(f"- Criterion {prose(item['id'])} not satisfied: {prose(item['evidence'])}")
