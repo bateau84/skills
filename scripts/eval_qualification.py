@@ -13,7 +13,7 @@ from time import perf_counter
 from eval_cases import digest, strict_json
 from eval_content_matrix import document_body, system_probe
 from eval_profile import SkillsProfile, effective_config, parse_grade
-from eval_matrix_report import prose, analyze_evidence
+from eval_matrix_report import prose, analyze_evidence, answer_size
 from eval_reporting import invocation_return_state, terminal_text
 
 SCHEMA = "idea/professional-qualification/v1"
@@ -357,6 +357,7 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
                 lines.append(f"**Repetition {r['iteration']} · {LABELS[r['treatment']]}:** " +
                              ("No behavioral verdict." if g is None else prose(g["summary"])))
                 if g is not None:
+                    lines.append(answer_size(r["response"]))
                     for rule in g["expectations"]:
                         lines.append("- " + ("Observed: " if rule["met"] else "Not established: ") +
                                      prose(q["expectations"][int(rule["id"][1:]) - 1]) + " — " + prose(rule["evidence"]))
