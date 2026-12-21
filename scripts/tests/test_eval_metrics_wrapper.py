@@ -1,6 +1,5 @@
 """The offline wrapper must not discover cases, profiles or provider configuration."""
 import io
-import os
 import subprocess
 import sys
 import unittest
@@ -17,7 +16,7 @@ class MetricsWrapperTests(unittest.TestCase):
         write = Mock()
         runner = SimpleNamespace(eval_metrics=SimpleNamespace(write_metrics=write))
         with patch.object(wrapper, "load_runner", return_value=runner) as load, \
-                patch.object(wrapper.sys, "flags", SimpleNamespace(isolated=1)), \
+                patch.object(wrapper, "_isolated_launch", return_value=True), \
                 patch.object(wrapper.sys, "stdout", io.StringIO()) as stdout:
             self.assertEqual(wrapper.main(["run", "--runner-root", "runner", "--output", "metrics.json"]), 0)
             load.assert_called_once_with(Path("runner"))
@@ -27,7 +26,7 @@ class MetricsWrapperTests(unittest.TestCase):
         write = Mock(side_effect=ValueError("PRIVATE_RESULT"))
         runner = SimpleNamespace(eval_metrics=SimpleNamespace(write_metrics=write))
         with patch.object(wrapper, "load_runner", return_value=runner), \
-                patch.object(wrapper.sys, "flags", SimpleNamespace(isolated=1)), \
+                patch.object(wrapper, "_isolated_launch", return_value=True), \
                 patch.object(wrapper.sys, "stderr", io.StringIO()) as stderr:
             self.assertEqual(wrapper.main(["run"]), 2)
             self.assertNotIn("PRIVATE_RESULT", stderr.getvalue())

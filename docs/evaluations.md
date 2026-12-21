@@ -27,7 +27,7 @@ invocation I/O; **they never call a provider or prove real native skill loading*
 
 ```sh
 bun run eval:metrics -- .skill-evals/RUN_ID \
-  --runner-root ../opencode-eval-runner --output measurements.json
+  --runner-root ../opencode-eval-runner --output .skill-evals/RUN_ID-metrics.json
 ```
 
 Or run `python3 -I -B scripts/export_eval_metrics.py RUN_DIRECTORY`. This
@@ -53,7 +53,7 @@ The execution dependency is the **clean checkout**, not an arbitrary executable
 found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
-  at `885ae79ef6a3741b4b88d531ab7332d6824d21d4`.
+  at `5cc0a25adfc0b770e314670ee5cae8a204c93353`.
 - Resolution: `--runner-root /path/to/opencode-eval-runner`, then
   `SKILLS_EVAL_RUNNER_ROOT`, then the local sibling `../opencode-eval-runner`
   relative to this repository (not the current shell directory). In nested
@@ -90,15 +90,15 @@ documented explicit build procedure is, for example:
 ```sh
 # Explicit acquisition/build operations; NOT performed by this harness.
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target opencode -t skills-eval-opencode:885ae79 \
+  --target opencode -t skills-eval-opencode:5cc0a25 \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-opencode:885ae79 --format '{{.Id}}'
+podman image inspect skills-eval-opencode:5cc0a25 --format '{{.Id}}'
 
 # Only if a Copilot judge is intentionally needed:
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target copilot -t skills-eval-copilot:885ae79 \
+  --target copilot -t skills-eval-copilot:5cc0a25 \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-copilot:885ae79 --format '{{.Id}}'
+podman image inspect skills-eval-copilot:5cc0a25 --format '{{.Id}}'
 ```
 
 Keep the full printed IDs. A host OpenCode installation of a different version

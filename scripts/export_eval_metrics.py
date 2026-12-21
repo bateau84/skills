@@ -11,8 +11,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from eval_runner import load_runner
+from eval_reporting import boundary_error
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _isolated_launch():
+    return sys.flags.isolated
 
 
 def main(argv=None):
@@ -22,7 +27,7 @@ def main(argv=None):
                         help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling")
     parser.add_argument("--output", type=Path, help="JSON destination outside the source run (default stdout)")
     options = parser.parse_args(argv)
-    if not sys.flags.isolated:
+    if not _isolated_launch():
         print("launch with python3 -I -B or bun run eval:metrics", file=sys.stderr)
         return 2
     root = options.runner_root or Path(
@@ -32,7 +37,7 @@ def main(argv=None):
         runner = load_runner(root)
     except ValueError as exc:
         # The existing loader provides fixed, actionable checkout diagnostics.
-        print(f"eval metrics: {exc}", file=sys.stderr)
+        print(f"eval metrics: {boundary_error(exc)}", file=sys.stderr)
         return 2
     try:
         runner.eval_metrics.write_metrics(options.run_directory, options.output, sys.stdout)
