@@ -24,14 +24,6 @@ COMMON = TARGET_SYSTEM + (
 ACTIVE_PROFILE = None
 
 
-def content_config(phase, skill, providers):
-    config = effective_config(phase, skill, providers, {})
-    # OpenCode 2.2.2's browser plugin registers browser skill access and
-    # appends permissions. It is unrelated to a no-tool content experiment.
-    config["plugins"].append("-opencode.browser")
-    return config
-
-
 def document_body(path: Path):
     if path.is_symlink() or not path.is_file():
         raise ValueError("matrix content must be a regular Markdown file, not a symlink")
@@ -137,7 +129,7 @@ class ContentMatrixProfile(SkillsProfile):
         prompt = data["prompt"] + ("\n\n" + data["common_instruction"] if data["common_instruction"] else "")
         fixture_hash = digest(prompt.encode())
         rubric_hash = digest(json.dumps(data, sort_keys=True, ensure_ascii=False).encode())
-        policy_hash = digest(json.dumps(content_config("baseline", self.skill_name, {}),
+        policy_hash = digest(json.dumps(effective_config("baseline", self.skill_name, {}, {}),
                                         sort_keys=True).encode() + COMMON.encode())
         with tempfile.TemporaryDirectory(prefix="skills-content-matrix-") as temp:
             root = Path(temp)
@@ -148,7 +140,7 @@ class ContentMatrixProfile(SkillsProfile):
                 for path in (target, judge, config_root, probe_dir):
                     path.mkdir(parents=True)
                 system = matrix_system(self.role, self.skill, treatment)
-                probe_config = content_config("baseline", self.skill_name, {})
+                probe_config = effective_config("baseline", self.skill_name, {}, {})
                 probe_config["agents"]["eval-target"]["system"] = system
                 probe_seed = probe_dir / "config.json"
                 probe_seed.write_text(json.dumps(probe_config, ensure_ascii=False))
@@ -159,7 +151,7 @@ class ContentMatrixProfile(SkillsProfile):
                 # Provider settings are kept in the live seed only. They were
                 # compiled by the same restricted provider-settings boundary.
                 target_config = dict(probe_config) | self.providers
-                judge_config = content_config("judge", self.skill_name, self.providers)
+                judge_config = effective_config("judge", self.skill_name, self.providers, {})
                 configs = {}
                 for phase, config in (("baseline", target_config), ("judge", judge_config)):
                     path = base / (phase + ".json")
