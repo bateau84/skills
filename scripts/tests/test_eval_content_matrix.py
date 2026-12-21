@@ -117,6 +117,33 @@ class ContentMatrixTests(unittest.TestCase):
         self.assertEqual(plan["nominal_target_calls"], 16)
         self.assertEqual(plan["maximum_judge_attempts"], 16)
 
+    def test_probe_and_live_fail_once_before_configuration_or_artifacts_on_bad_image_labels(self):
+        from run_evals import main
+        identity = "a" * 64
+        common = ["--matrix-role", str(self.options.matrix_role),
+                  "--cases", "architectural-decision:Decision-02", "--engine", "podman",
+                  "--image", identity]
+        artifacts = self.root / "bad-image-artifacts"
+        options = (["--probe"], ["--model", self.options.model, "--judge-model", self.options.judge_model,
+                                 "--models-catalog", str(self.options.models_catalog),
+                                 "--artifact-dir", str(artifacts)])
+        for extra in options:
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(extra=extra), patch.dict(os.environ), patch(
+                    "run_evals.load_runner", return_value=self.runner), patch(
+                    "run_evals.verify_image", return_value={"image_id": identity}), patch.object(
+                    self.runner.cli, "resolve_engine", return_value="podman"), patch.object(
+                    self.runner.cli, "verify_local_opencode_image",
+                    side_effect=self.runner.cli.ImageSelectionError("untrusted diagnostic")) as verify, patch(
+                    "eval_content_matrix.ContentMatrixProfile.prepare_matrix",
+                    side_effect=AssertionError("matrix prepared")) as prepare, redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(common + extra), 2)
+            verify.assert_called_once()
+            prepare.assert_not_called()
+            self.assertIn("matrix image compatibility preflight failed; verify the immutable local image identity and runtime-version/adapter labels", err.getvalue())
+            self.assertNotIn("untrusted diagnostic", err.getvalue())
+            self.assertFalse(artifacts.exists())
+
     def test_curated_response_packet_preserves_negative_rules_and_provenance(self):
         from eval_cases import load_response_matrix_packet
         from run_evals import main
