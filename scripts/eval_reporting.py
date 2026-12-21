@@ -86,6 +86,13 @@ def boundary_error(exc):
         "credential inventory import resolved outside pinned checkout; remove conflicting Python imports and retry",
         "no supported container engine found; install podman or docker",
         "--matrix-plan requires --matrix-role",
+        "--report-reasoning requires --report-model",
+        "--report-model requires a qualified provider/model ID",
+        "invalid --report-reasoning or model variant conflict",
+        "--report-model requires a live content matrix or --matrix-report",
+        "--matrix-report reads a finalized run; do not supply live selection or target/judge models",
+        "matrix report requires a verified finalized content-matrix run and matching original case fixtures",
+        "matrix report destination must be separate from the source run",
         "--matrix-debug-run reads an existing run; do not supply live selection or output options",
         "--matrix-packet requires --matrix-role",
         "matrix packet must be a regular JSON file",
@@ -477,4 +484,3 @@ class EvalReporter:
                                                      "incomplete; no complete run proof."),
                          f"Reports: per-run {publication['per_run']}; latest {publication['latest']}.",
                          f"Report publication failed ({failure['code']}): {failure['message']}"])
-
