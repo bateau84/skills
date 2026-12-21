@@ -113,6 +113,8 @@ class ContentMatrixTests(unittest.TestCase):
         text = case_report.read_text()
         self.assertIn("Analytical synthesis", text)
         self.assertIn("All four responses satisfied", text)
+        self.assertIn("All four responses satisfied", (destination / "results.md").read_text())
+        self.assertIn("Decision-02.md", (destination / "results.md").read_text())
         self.assertIn("All evaluated expectations were satisfied", text)
         self.assertIn("1 complete matched repetition", text)
         self.assertEqual(case_report.stat().st_mode & 0o777, 0o600)
