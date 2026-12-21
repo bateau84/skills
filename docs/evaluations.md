@@ -598,6 +598,60 @@ An unavailable or malformed adjudication yields an incomplete report and
 exit 2. Exit 0 means the assessment completed regardless of its advice.
 The command never reruns producers or readers, changes grades or promotes files.
 
+### Run the calibrated Architect handoff
+
+From Skills with an existing sealed v2 eight-cell Architect producer run,
+set RUN to its artifact directory. Use the matching Agents checkout in
+../agents or set AGENTS_ROOT. The live helper uses IMAGE, TARGET_MODEL and
+JUDGE_MODEL, Podman, low reader reasoning and medium judge reasoning.
+
+```sh
+bash scripts/architect_handoff.sh "$RUN"
+bash scripts/architect_handoff.sh "$RUN" --live
+```
+
+The default verifies and plans with no model calls. Live repeats preflight,
+then runs two independent reads each of AST#1, the technical decision and
+the same decision with explicit test procedures. It also runs the v3 neutral
+and professional specification tasks on the same matrix plus three controls
+each. With one full repetition the budget is 6 + 11 + 11 reads and as many
+judges. Each additional full producer repetition adds 16 reads and 16 judges.
+No production or independent assessment calls. A behavioral failure continues
+the batch and returns 1 at the end. Operational errors stop the helper.
+Every live run uses a fresh directory alongside RUN. It prints report paths
+and exports the original answers locally. Keep the private text local unless
+you have reviewed it for sharing.
+
+For individual calibration use --matrix-reader-run with the original v2
+matrix packet and architect-idea-actionability.v4.json. The three checks and
+judge rules remain identical across all six reads. Only decision versus guided
+isolates the extra procedure. A successful guided answer can reflect copying.
+Review criteria and raw answers before attributing difficulties to the producer.
+
+### Focused original evidence
+
+Set OUT to the handoff directory printed by the helper. From Bash or zsh:
+
+```sh
+REVIEW=(--matrix-report "$RUN" --independent-assessment ../agents
+        --assessment-reader three-way "$OUT/three-way"
+        --assessment-reader neutral "$OUT/neutral"
+        --assessment-reader specifier "$OUT/specifier")
+uv run --no-project python -I -B scripts/run_evals.py "${REVIEW[@]}" --assessment-focus 'AST#1'
+uv run --no-project python -I -B scripts/run_evals.py "${REVIEW[@]}" --assessment-export "$OUT/inspection"
+```
+
+Repeat --assessment-focus for additional labels. Controls and three-way
+trials remain available. Selected verified answers are kept verbatim or
+preflight fails before inference. Other evidence such as positive judge
+explanations may be reduced as described by scope_limit. To execute a focused
+assessment add the usual --report-model, --report-reasoning, --image and
+--engine options to the plan. The offline --assessment-export option bypasses
+prompt limits, accepts the same selectors including v2 reader runs, and writes
+a private answers.json with exact response strings, hashes and source references
+in a new directory. Null means no verified answer. The export excludes grades
+and raw invocation logs. Keep the source runs for authoritative verification.
+
 ## Dependency and image identity
 
 The execution dependency is the **clean checkout**, not an arbitrary executable

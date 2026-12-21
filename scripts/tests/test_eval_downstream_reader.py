@@ -307,6 +307,10 @@ class DownstreamReaderTests(unittest.TestCase):
         self.profile = ContentMatrixProfile(ROOT, self.runner, self.options, {}, self.fixtures, probe=self.probe)
         source = self.producer_run(non_evidence=False)
         bundle = audit.prepare(ROOT, agents, self.runner, source, [])
+        focused = audit.prepare(ROOT, agents, self.runner, source, [], focus=["AST#1"])
+        self.assertEqual([v["id"] for v in focused[1]["cells"]], ["AST#1"])
+        with self.assertRaises(ValueError):
+            audit.prepare(ROOT, agents, self.runner, source, [], focus=["AST#2"])
         calls = []
         def invoke(system, prompt):
             calls.append((system, json.loads(prompt)))
@@ -335,6 +339,57 @@ class DownstreamReaderTests(unittest.TestCase):
         audit.fit(data, {"producer": [], "readers": {}})
         self.assertIn("scope_limit", data)
         self.assertNotIn("answers", data["readers"]["neutral"])
+
+    def test_calibration_trials_and_evidence_export(self):
+        import eval_independent as audit
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        doc = json.loads(self.reader_path.read_text())
+        doc.update(schema=reader.V4, dimension="actionability", reference="Technical mechanism.",
+                   procedure="Explicit procedure.")
+        self.reader_path.write_text(json.dumps(doc))
+        packet = reader.load_packet(self.reader_path)
+        plan = reader.plan_readers(self.runner, source, self.fixtures, packet)
+        records = plan["records"]
+        self.assertEqual(len({r["id"] for r in records}), 6)
+        self.assertEqual([r["metadata"]["input"] for r in records],
+                         ["AST", "decision", "guided", "guided", "decision", "AST"])
+        self.assertEqual(records[0]["response"], "Document with a state rule.")
+        self.assertEqual(records[2]["response"], records[1]["response"] + "\n\nExplicit procedure.")
+        with self.assertRaises(ValueError):
+            reader.calibration_records(packet, records[1:3])
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, packet, plan, probe=self.probe)
+        run = self.root / "trials"
+        def invoke(spec):
+            if spec.agent == "eval-target":
+                self.assertNotIn("PRIVATE ANSWER ANCHOR", spec.prompt)
+                self.assertNotIn("reader_trial", spec.prompt)
+                return self.result(spec, "Exact reader output.")
+            self.assertNotIn("reader_trial", spec.prompt)
+            return self.result(spec, self.grade())
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+            "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO(), stderr=io.StringIO()), 0)
+        dest = self.root / "three"
+        reader.publish_reader_report(source, run, dest, plan, *reader.verified_readers(self.runner, run, plan), packet)
+        self.assertIn("2 complete matched reader trials", (dest / "results.md").read_text())
+        data = {"cells": [], "readers": {"neutral": {"answers": [["AST#1", "Exact output."]]}}}
+        prov = {"run": "r", "manifest": "m", "readers": {"neutral": {"run": "a", "manifest": "b",
+                "packet": "p", "sources": {"AST#1": {"evidence_id": "id"}}}}}
+        bundle = (None, data, None, prov, [source])
+        out = self.root / "export"
+        audit.export_answers(bundle, out)
+        entry = json.loads((out / "answers.json").read_text())["readers"]["neutral"]["answers"][0]
+        self.assertEqual(entry["sha256"], digest(b"Exact output."))
+        self.assertEqual((out / "answers.json").stat().st_mode & 0o777, 0o600)
+        with self.assertRaises(ValueError):
+            audit.export_answers(bundle, source / "bad")
+        with self.assertRaises(FileExistsError):
+            audit.export_answers(bundle, out)
+        data["readers"]["neutral"]["answers"] = ["x"*110000]
+        with self.assertRaises(ValueError):
+            audit.fit(data, {"producer": [], "readers": {}}, protected=True)
 
     def test_invalid_supplemental_and_matrix_plan(self):
         original = self.options.matrix_supplemental

@@ -61,6 +61,7 @@ separately from weak test design. A proposed check is never execution evidence."
 
 
 V3 = "idea/downstream-reader/v3"
+V4 = "idea/downstream-reader/v4"
 SPEC = "specification"
 SPEC_SYSTEM = """Derive implementation-independent behavioral requirements from
 the provided source. Return a concise written handoff with observable acceptance
@@ -104,7 +105,12 @@ def load_packet(path):
     fields = {"schema", "source", "questions", "negative_expectations"}
     if not isinstance(doc, dict):
         raise ValueError("invalid downstream reader packet")
-    if doc.get("schema") == V3:
+    if doc.get("schema") == V4:
+        fields.update(("dimension", "reference", "procedure"))
+        if (doc.get("dimension") != ACTION or not _nonempty(doc.get("reference"))
+                or not _nonempty(doc.get("procedure"))):
+            raise ValueError("calibration requires a decision and verification procedures")
+    elif doc.get("schema") == V3:
         fields.update(("dimension", "reference", "omission", "incomplete_expectations"))
         if (doc.get("dimension") not in (ACTION, SPEC)
                 or not _nonempty(doc.get("reference")) or not _nonempty(doc.get("omission"))
@@ -164,6 +170,33 @@ def reader_prompt(packet, response):
     # No source scenario, answer key, producer controls, treatment, or score.
     return "Read this document and answer the numbered questions.\n" + json.dumps(
         {"document": response, "questions": question_text(packet)}, ensure_ascii=False)
+
+
+def calibration_records(packet, records):
+    # Freeze one producer answer across all trials. Blind both reader and judge.
+    original = next((r for r in records if r["metadata"]["treatment"] == "AST"
+                     and r["metadata"]["source_iteration"] == 1 and r["eligible"]), None)
+    if not original:
+        raise ValueError("three-condition calibration requires verified AST#1")
+    docs = {"AST": original["response"], "decision": packet["reference"],
+            "guided": packet["reference"] + "\n\n" + packet["procedure"]}
+    if len(set(docs.values())) != 3:
+        raise ValueError("calibration documents must differ")
+    trials = []
+    for rep, order in enumerate((("AST", "decision", "guided"), ("guided", "decision", "AST")), 1):
+        for name in order:
+            doc = docs[name]
+            meta = dict(original["metadata"], dimension=ACTION, input=name, treatment=name,
+                        reader_trial=rep, document_sha256=digest(doc.encode()),
+                        reader_prompt_sha256=digest(reader_prompt(packet, doc).encode()))
+            item = dict(original, metadata=meta, response=doc)
+            if name != "AST":
+                del meta["source_artifact"]
+                meta["source_iteration"] = 0
+                item.update(producer_score=None, producer_target=None, producer_classification=None)
+            item["id"] = "reader-" + canonical_sha(meta)
+            trials.append(item)
+    return trials
 
 
 def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, controls_only=False):
@@ -232,6 +265,8 @@ def plan_readers(runner, source, fixtures, packet, *, root=None, role=None, cont
                         "producer_classification": cell["classification"], "producer_score": cell.get("score"),
                         "producer_target": producer[cell["source"]["evidence_id"]],
                         "eligible": eligible})
+    if packet["schema"] == V4:
+        records = calibration_records(packet, records)
     return {"system": system, "recipient": recipient, "metrics": metrics, "group": group, "records": records, "rubric": data}
 
 
@@ -254,6 +289,8 @@ class ReaderProfile(SkillsProfile):
         label = f"Reader repetition {record['metadata']['source_iteration']}/{record['metadata']['treatment']}"
         if "source_artifact" not in record["metadata"]:
             label = "Reader control " + record["metadata"]["input"]
+        if "reader_trial" in record["metadata"]:
+            label = f"Reader trial {record['metadata']['reader_trial']}/{record['metadata']['input']}"
         if self.progress:
             self.progress(label + " effective-system preflight ...")
         with tempfile.TemporaryDirectory(prefix="idea-downstream-reader-") as name:
@@ -396,7 +433,28 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
              f"{len(complete)} complete matched reader repetition(s) across {len(iterations)} producer repetition(s). "
              "Only complete matches support comparisons. No proof of human comprehension or runtime conformance.", "",
              "## Recorded " + dimension, ""]
-    if baselines:
+    if packet["schema"] == V4:
+        trials = plan["records"]
+        complete = [i for i in (1, 2) if all(actual[r["id"]]["grade"] is not None
+                    for r in trials if r["metadata"]["reader_trial"] == i)]
+        lines = lines[:6] + [
+            f"{len(complete)} complete matched reader trials out of 2 on fixed documents.",
+            "AST is the unchanged first combined answer. Decision provides the authored mechanism. "
+            "Guided adds explicit procedures to that same decision. Only the last pair isolates "
+            "the addition of procedures. These are written plans, with no test execution.", "",
+            "Compare each check across conditions. Success only with guidance suggests difficulty deriving "
+            "a test. Failure even with guidance warrants reader and judge review before producer changes.", ""]
+        treatments = ("AST", "decision", "guided")
+        if complete:
+            for i in complete:
+                lines.extend([f"### Reader trial {i}", ""])
+                for n, q in enumerate(packet["questions"]):
+                    outcomes = {r["metadata"]["input"]: actual[r["id"]]["grade"]["expectations"][n]["met"]
+                                for r in trials if r["metadata"]["reader_trial"] == i}
+                    lines.append("- " + prose(q["id"]) + " — " + ", ".join(
+                        name + (" met" if outcomes[name] else " unmet") for name in treatments))
+                lines.append("")
+    elif baselines:
         lines.extend(["Recipient: " + plan["recipient"]["name"] + ". Controls were assessed once for this run.", ""])
         for r in baselines:
             outcome = actual[r["id"]]
@@ -428,7 +486,9 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         meta = record["metadata"]
         observation = actual.get(record["id"])
         heading = f"**Repetition {meta['source_iteration']} · {meta['treatment']}**"
-        if "source_artifact" in meta:
+        if "reader_trial" in meta:
+            lines.extend([f"**Reader trial {meta['reader_trial']} · {meta['input']}**", ""])
+        elif "source_artifact" in meta:
             lines.extend([heading, "", "Producer verdict: " + record["producer_classification"] + "."])
         else:
             lines.extend(["**Control · " + meta["input"] + "**", ""])
@@ -454,7 +514,7 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         rows.append({"metadata": meta, "producer_classification": record["producer_classification"],
                      "producer_score": record["producer_score"], "producer_target": record["producer_target"],
                      "reader": ({k: v for k, v in observation.items() if k != "response"} if observation else None)})
-    if complete:
+    if complete and packet["schema"] != V4:
         lines.extend(["## Supporting observations", "",
                       ("Requirements criteria met" if dimension == SPEC else "Checks demonstrated" if action else "Questions recovered") + " (positive criteria only; not a combined score or a promotion decision).", "",
                       "| Repetition | " + " | ".join(treatments) + " |", "|---|" + "---:|" * len(treatments)])

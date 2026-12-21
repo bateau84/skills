@@ -10,6 +10,7 @@ from eval_matrix_report import analyze_evidence, complete_iterations, load_cases
 
 CASE = "Architect-Readable-Decision"
 READERS = {
+    "three-way": ("actionability.v4", False, False),
     "comprehension": ("comprehension.v2", False, False),
     "actionability": ("actionability.v2", False, False),
     "calibration": ("actionability.v3", False, True),
@@ -44,18 +45,18 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def fit(data, grades):
+def fit(data, grades, *, protected=False):
     """Leave room for three bounded prior responses in OpenCode's single argv entry."""
     # Each preliminary answer is capped in UTF-8 bytes, including JSON escaping.
     def size():
         return len(encode(dict(data, recorded_grades=grades)).encode())
-    if size() > 105000:
+    if size() > 105000 and not protected:
         data["scope_limit"] = ("Reader answers omitted for prompt size. Use recorded findings only where "
                                "supplied. Independent inspection of reader output is unavailable.")
         for values in data["readers"].values():
             values.pop("answers")
     if size() > 105000:
-        data["scope_limit"] += " Only unmet and violated criterion explanations retained."
+        data["scope_limit"] = data.get("scope_limit", "") + " Only unmet and violated criterion explanations retained."
         for item in grades["producer"] + [{"grade": g} for rows in grades["readers"].values() for _, _, g in rows]:
             g = item["grade"]
             if g:
@@ -71,10 +72,10 @@ def fit(data, grades):
                     row[2] = {"met": [e["met"] for e in g["expectations"]],
                               "violated": [e["violated"] for e in g["violations"]]}
     if size() > 105000:
-        raise ValueError("assessment exceeds prompt budget. Select fewer reader runs or a smaller matrix")
+        raise ValueError("assessment exceeds prompt budget. Select fewer readers or use --assessment-focus AST#1")
 
 
-def prepare(root, agents, runner, source, readers):
+def prepare(root, agents, runner, source, readers, *, focus=(), export=False):
     pilot = agents / "evaluations/matrix-pilot"
     packet = pilot / "architect-idea-work-sample.v2.json"
     fixtures = load_response_matrix_packet(root, packet)
@@ -130,6 +131,16 @@ def prepare(root, agents, runner, source, readers):
         grades["producer"].append({"id": label, "grade": c["grade"], "status": c["classification"],
                                    "judge": c["judge_model"], "reasoning": c["judge_reasoning"]})
         provenance.setdefault("producer_sources", {})[label] = c["source"]
+    if focus:
+        if set(focus) - set(provenance["producer_sources"]):
+            raise ValueError("unknown assessment focus, expected labels such as AST#1")
+        data["cells"] = [c for c in data["cells"] if c["id"] in focus]
+        grades["producer"] = [c for c in grades["producer"] if c["id"] in focus]
+        data["focus"] = sorted(set(focus))
+        provenance["focus"] = data["focus"]
+        for stage in systems:
+            systems[stage] += ("\nFocused evidence only. Assess the selected documents and controls. "
+                               "Do not infer unobserved contrasts or claim full matrix coverage.")
     paths = [source.resolve()]
     for key, directory in readers:
         if key not in READERS or key in data["readers"]:
@@ -148,6 +159,10 @@ def prepare(root, agents, runner, source, readers):
         for r in plan["records"]:
             m = r["metadata"]
             label = f"{m['treatment']}#{m['source_iteration']}"
+            if "reader_trial" in m:
+                label = m["input"] + "/trial-" + str(m["reader_trial"])
+            elif focus and "source_artifact" in m and label not in focus:
+                continue
             obs = actual.get(r["id"], {})
             data["readers"][key]["answers"].append([label, obs.get("response")])
             if obs:
@@ -155,9 +170,37 @@ def prepare(root, agents, runner, source, readers):
             grades["readers"][key].append([label, obs.get("classification"), obs.get("grade")])
             provenance["readers"][key]["sources"][label] = obs.get("source")
     grades = copy.deepcopy(grades)
-    fit(data, grades)
+    if not export:
+        fit(data, grades, protected=bool(focus))
+    provenance["answer_labels"] = {k: [label for label, answer in v["answers"] if answer is not None]
+                                   for k, v in data["readers"].items() if "answers" in v}
     provenance["scope_limit"] = data.get("scope_limit")
     return systems, data, grades, provenance, paths
+
+
+def export_answers(bundle, destination):
+    """Private provider-free original text for human inspection, without grades."""
+    _, data, _, provenance, paths = bundle
+    dest = destination.resolve()
+    if any(dest.is_relative_to(p) or p.is_relative_to(dest) for p in paths):
+        raise ValueError("export must be separate from retained runs")
+    dest.mkdir(mode=0o700, parents=True, exist_ok=False)
+    payload = {"schema": "idea/original-answers/v1", "producer_run": provenance["run"],
+               "producer_manifest": provenance["manifest"], "producer": [], "readers": {}}
+
+    def entry(label, answer, refs):
+        return {"label": label, "source": refs.get(label), "answer": answer,
+                "sha256": digest(answer.encode()) if answer is not None else None}
+    for cell in data["cells"]:
+        payload["producer"].append(entry(cell["id"], cell["answer"], provenance["producer_sources"]))
+    for key, reader in data["readers"].items():
+        trace = provenance["readers"][key]
+        payload["readers"][key] = {"run": trace["run"], "manifest": trace["manifest"],
+            "packet": trace["packet"], "answers": [entry(label, answer, trace["sources"])
+                                                   for label, answer in reader["answers"]]}
+    with os.fdopen(os.open(dest / "answers.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600),
+                   "w", encoding="utf-8") as out:
+        json.dump(payload, out, ensure_ascii=False, indent=2)
 
 
 def assess(bundle, destination, invoke):
@@ -199,6 +242,9 @@ def assess(bundle, destination, invoke):
              "Separate model contexts share the selected model. This advisory review preserves recorded grades. "
              "Critic recorded observations before reconciliation. No files were promoted." if complete else
              "Incomplete assessment. No progression verdict is available.", ""]
+    if data.get("focus"):
+        lines.extend(["Focused producer evidence: " + ", ".join(data["focus"]) +
+                      ". Attached controls and three-way trials remain in scope.", ""])
     if provenance.get("scope_limit"):
         lines.extend([provenance["scope_limit"], ""])
     for stage, trace in attempts.items():
