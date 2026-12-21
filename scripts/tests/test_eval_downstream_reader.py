@@ -201,6 +201,48 @@ class DownstreamReaderTests(unittest.TestCase):
         self.assertIn("## Supporting observations", report)
         self.assertIn("| 1 | " + " | ".join(["1/1"] * 8) + " |", report)
 
+    def test_independent_downstream_tasks(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        template = json.loads(self.reader_path.read_text())
+        def packet_for(dimension):
+            self.reader_path.write_text(json.dumps(dict(template, schema=reader.V2, dimension=dimension)))
+            return reader.load_packet(self.reader_path)
+        with self.assertRaises(ValueError):
+            packet_for("combined")
+        plans = {}
+        for dimension in ("comprehension", "actionability"):
+            packet = packet_for(dimension)
+            plan = reader.plan_readers(self.runner, source, self.fixtures, packet)
+            plans[dimension] = plan
+            profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, packet, plan, probe=self.probe)
+            run = self.root / dimension
+            def invoke(spec):
+                if spec.agent == "eval-target":
+                    system = json.loads(spec.config.read_text())["agents"]["eval-target"]["system"]
+                    self.assertEqual(system, reader.ACTION_SYSTEM if dimension == "actionability" else reader.READER_SYSTEM)
+                    self.assertNotIn("PRIVATE ANSWER ANCHOR", spec.prompt + system)
+                    self.assertEqual(set(json.loads(spec.prompt.split("\n", 1)[1])), {"document", "questions"})
+                    return self.result(spec, "Reader answer")
+                self.assertIn("Assess the whole response", spec.prompt)
+                self.assertIn("Allow new test procedures" if dimension == "actionability"
+                              else "A proposed test", spec.prompt)
+                return self.result(spec, self.grade(met=dimension == "actionability"))
+            args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+                "--all", "--artifact-dir", str(run)])
+            with patch.object(reader, "ACTIVE_PROFILE", profile):
+                self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO(), stderr=io.StringIO()),
+                                 0 if dimension == "actionability" else 1)
+            metrics, actual, controls = reader.verified_readers(self.runner, run, plan)
+            dest = self.root / (dimension + "-report")
+            reader.publish_reader_report(source, run, dest, plan, metrics, actual, controls, packet)
+            report = (dest / "results.md").read_text()
+            self.assertIn("# Downstream " + dimension, report)
+            self.assertIn("Demonstrated:" if dimension == "actionability" else "Not recovered:", report)
+            self.assertEqual(json.loads((dest / "provenance.json").read_text())["dimension"], dimension)
+        with self.assertRaises(ValueError):
+            reader.verified_readers(self.runner, self.root / "comprehension", plans["actionability"])
+
     def test_invalid_supplemental_and_matrix_plan(self):
         original = self.options.matrix_supplemental
         for invalid in ("../technical-communication", "architectural-decision", "missing-skill"):
