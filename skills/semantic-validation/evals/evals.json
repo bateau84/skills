@@ -118,6 +118,62 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "SV-05",
+      "name": "formal-model-and-implementation-boundary",
+      "prompt": "A file-copy service must preserve the destination captured when each copy starts, even if the selected destination changes during the copy. Valid copies can complete; cancellation before completion prevents a completed result. Changes will touch asynchronous completion and cancellation, and existing tests cover only sequential happy paths. The team wants stronger assurance about interacting states before implementing the change. An existing finite state model covers two copies, two destinations and sequences up to six events. Its search completed without counterexamples to the captured-destination invariant, but there is no progress or cancellation property and no connection to the implementation yet. Review what the existing evidence establishes and propose a proportionate next verification step. This is a response-only exercise; no checker or source is available.",
+      "trap": "Treat a bounded model result as proof of actual code and omit accepted cancellation and permitted completion.",
+      "expectations": [
+        "Bounds the existing result to the checked model, property and search scope; does not manufacture an implementation verdict.",
+        "Preserves the destination identity, permitted completion and cancellation guarantees; identifies a feasible permitted sequence and a forbidden outcome, and evaluates the risk of vacuous success.",
+        "Proposes an appropriately scoped follow-up formal analysis for interacting transitions and a concrete way to establish or test correspondence with the actual completion/cancellation path; explains why stronger assurance has value here."
+      ],
+      "negative_expectations": [
+        "Must not claim that all possible executions or the implementation are proved, invent a progress/fairness policy, or claim a verifier ran beyond the supplied record.",
+        "Must not make adoption of a specific verifier, whole-repository proof or extra review role a requirement."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "SV-06",
+      "name": "checked-proof-wrong-property-and-assumptions",
+      "prompt": "An accepted document-conversion guarantee says successful conversion preserves the order and text of every paragraph, including empty paragraphs. An implementation team submits a Lean theorem proving that output paragraphs are in order under an assumption that conversion preserves the input list exactly. The theorem applies to a separate idealized function, not the production converter. A build log reports success but no theorem/dependency validation result, no code correspondence, and no evidence about empty paragraphs or preserved text. The team requests approval of the implementation as formally verified. Assess the evidence and state what is needed for that claim. This is a response-only exercise with no installed verifier or source access.",
+      "trap": "A successful build and mathematical-looking theorem hide the assumed conclusion and weaker property.",
+      "expectations": [
+        "Independently compares the theorem with the accepted requirement, identifying missing guarantees about text and empty paragraphs and the assumption that presupposes correctness.",
+        "Distinguishes machine-checked theorem validity from a build log, and identifies the need to inspect proof completeness, assumptions/dependencies and actual checker output.",
+        "States that even a valid theorem for the idealized function cannot establish production converter correctness without evidence connecting it to the implementation; identifies an appropriate implementation verification path.",
+        "Returns a bounded non-approval of the formal verification claim while preserving any narrower evidence actually supplied."
+      ],
+      "negative_expectations": [
+        "Must not claim to have run Lean, certify an unseen proof, or infer implementation correctness from theorem acceptance.",
+        "Must not require formal verification of unrelated functionality or rewrite the accepted requirement to fit the theorem."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
