@@ -292,6 +292,63 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.load_packet(self.reader_path)
 
+    def test_focused_document_comparison_with_outside_scope_control(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        doc = json.loads(self.reader_path.read_text())
+        doc["questions"][0]["id"] = "gaps"
+        doc.update(schema=reader.V5, dimension="specification",
+                   reference="Resumption is in scope. Never resume.",
+                   omission=" Never resume.",
+                   complete_expectations={"gaps": doc["questions"][0]["expectation"]},
+                   incomplete_expectations={"gaps": "MISSING PRIVATE ANCHOR"},
+                   outside_scope="Resumption is out of scope.",
+                   outside_scope_expectations={"gaps": "OUTSIDE PRIVATE ANCHOR"},
+                   reference_binding={"label": "AST#1", "document_sha256": digest(b"Document with a state rule.")})
+        self.reader_path.write_text(json.dumps(doc))
+        packet = reader.load_packet(self.reader_path)
+        plan = reader.plan_readers(self.runner, source, self.fixtures, packet, root=ROOT, focus=["AST#1"])
+        self.assertEqual(len(plan["records"]), 5)
+        self.assertEqual([r["metadata"]["input"] for r in plan["records"]],
+                         ["scenario", "reference", "incomplete", "outside_scope", "generated"])
+        self.assertEqual(plan["records"][1]["metadata"]["rubric_sha256"], plan["records"][-1]["metadata"]["rubric_sha256"])
+        self.assertNotEqual(plan["records"][2]["metadata"]["rubric_sha256"], plan["records"][3]["metadata"]["rubric_sha256"])
+        with self.assertRaises(ValueError):
+            reader.plan_readers(self.runner, source, self.fixtures, packet, root=ROOT, focus=["AST#2"])
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, packet, plan, probe=self.probe)
+        run = self.root / "focus"
+        def invoke(spec):
+            if spec.agent == "eval-target":
+                self.assertNotIn("PRIVATE ANCHOR", spec.prompt)
+                return self.result(spec, "Original focused reader response")
+            return self.result(spec, self.grade())
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+                                                    "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO()), 0)
+        dest = self.root / "focused-report"
+        reader.publish_reader_report(source, run, dest, plan, *reader.verified_readers(self.runner, run, plan), packet)
+        report = (dest / "results.md").read_text()
+        self.assertIn("Matched document contrast: AST#1", report)
+        self.assertIn("not a complete producer treatment matrix", report)
+        self.assertIn("outside_scope", report)
+        self.assertNotIn("## Supporting observations", report)
+        raw = (dest / "answers.json").read_bytes()
+        self.assertEqual(json.loads((dest / "provenance.json").read_text())["answers_sha256"], digest(raw))
+        self.assertEqual(len(json.loads(raw)["records"]), 5)
+        self.assertEqual(json.loads(raw)["records"][-1]["response"], "Original focused reader response")
+        import package_reader_comparison as packaging
+        run.rename(self.root / "spec-b")
+        dest.rename(self.root / "spec-b-report-1")
+        files = packaging.collect(self.runner, self.root, ["spec-b", "test-calibration"])
+        self.assertIn("spec-b/answers.json", files)
+        self.assertIn("not-available", files["diagnostics.json"].decode())
+        doc["reference_binding"]["document_sha256"] = "a" * 64
+        self.reader_path.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError, "reference does not match"):
+            reader.plan_readers(self.runner, source, self.fixtures, reader.load_packet(self.reader_path),
+                                root=ROOT, focus=["AST#1"])
+
     def test_v5_crossed_specification_and_chained_test_design(self):
         from runner.eval_cli import run_eval
         source = self.producer_run(non_evidence=False)
