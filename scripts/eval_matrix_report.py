@@ -36,7 +36,7 @@ def prose(value):
     """Render untrusted evidence as inert Markdown paragraph text."""
     value = " ".join(str(value).split())
     value = "".join(c for c in value if c.isprintable())
-    return re.sub(r"([\\`*_{}\[\]#!|~])", r"\\\1", html.escape(value))
+    return re.sub(r"([\\`*_{}\[\]#!|~])", r"\\\1", html.escape(value, quote=False))
 
 
 def load_cases(runner, source, fixtures):
@@ -148,12 +148,18 @@ def evidence_markdown(group):
 def analyze(runner, options, providers, group):
     prompt = "Analyze this retained case evidence. Interpret it; do not change its grades.\n" + json.dumps(
         {"complete_repetitions": complete_iterations(group), **group}, ensure_ascii=False)
+    return analyze_evidence(runner, options, providers, prompt=prompt, system=ANALYST_SYSTEM,
+                            subject=group["skill"], has_evidence=any(c["grade"] is not None for c in group["cells"]))
+
+
+def analyze_evidence(runner, options, providers, *, prompt, system, subject, has_evidence):
+    """Shared isolated, no-tool prose synthesis; never modifies recorded judgments."""
     provenance = {"model": options.report_model, "reasoning": options.report_reasoning,
                   "image": options.target_image_id,
                   "catalog_sha256": digest(options.models_catalog.read_bytes()),
                   "prompt_sha256": digest(prompt.encode()),
-                  "system_sha256": digest(ANALYST_SYSTEM.encode()), "attempts": 0}
-    if not any(c["grade"] is not None for c in group["cells"]):
+                  "system_sha256": digest(system.encode()), "attempts": 0}
+    if not has_evidence:
         return None, {**provenance, "status": "no-behavioral-evidence"}
     try:
         with tempfile.TemporaryDirectory(prefix="skills-matrix-report-") as name:
@@ -161,8 +167,8 @@ def analyze(runner, options, providers, group):
             workspace, config_root = base / "workspace", base / "empty-root"
             workspace.mkdir()
             config_root.mkdir()
-            config = effective_config("judge", group["skill"], providers, {})
-            config["agents"]["eval-judge"]["system"] = ANALYST_SYSTEM
+            config = effective_config("judge", subject, providers, {})
+            config["agents"]["eval-judge"]["system"] = system
             seed = base / "config.json"
             seed.write_text(json.dumps(config, ensure_ascii=False))
             seed.chmod(0o600)
