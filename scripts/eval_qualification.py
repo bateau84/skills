@@ -375,8 +375,13 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as stream:
             stream.write(content)
     write(destination / "results.md", report)
+    answers = json.dumps({"schema": "idea/qualification-answers/v1", "source_run": metrics["run_id"],
+                          "manifest_sha256": metrics["manifest_sha256"], "interview": interview},
+                         ensure_ascii=False, indent=2) + "\n"
+    write(destination / "answers.json", answers)
     write(destination / "provenance.json", json.dumps({"schema": "portable-skills/qualification-report/v1",
         "source_run": metrics["run_id"], "manifest_sha256": metrics["manifest_sha256"], "report_sha256": digest(report.encode()),
+        "answers_sha256": digest(answers.encode()),
         "packet_sha256": interview["packet_sha256"], "role_sha256": labels, "controls": interview["controls"],
         "source_artifacts": [r["source"] for r in records], "complete_matched_questions": interview["complete_matched_questions"],
         "analyst": provenance, "analysis_text": text}, ensure_ascii=False, indent=2) + "\n")

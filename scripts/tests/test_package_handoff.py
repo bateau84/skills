@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from package_handoff import TASKS, package
+from package_handoff import FOLLOWUP_TASKS, TASKS, package
 
 SCRIPT = Path(__file__).resolve().parents[1] / "architect_handoff.sh"
 
@@ -73,6 +73,66 @@ class HandoffArchiveTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             package(self.root)
         self.assertEqual(self.archive.read_bytes(), before)
+
+    def test_followup_archive_links_interviews_and_independent_stages(self):
+        # Retain the same producer and transform the fixture into the seven
+        # separately bound follow-up reports.
+        import shutil
+        source = self.root / "neutral-report-0123456789ab"
+        sources = {}
+        for task in FOLLOWUP_TASKS:
+            report = self.root / (task + "-report-0123456789ab")
+            shutil.copytree(source, report)
+            meta = json.loads((report / "provenance.json").read_text())
+            entry = dict(self.answers["readers"]["neutral"], run=task, manifest=task + "-manifest",
+                         packet=task + "-packet")
+            sources[task] = entry
+            meta.update(reader_run=task, reader_manifest_sha256=entry["manifest"],
+                        reader_packet_sha256=entry["packet"],
+                        dimension="actionability" if task.startswith("test-") else "specification")
+            (report / "provenance.json").write_text(json.dumps(meta))
+        self.answers["readers"] = sources
+        self.originals.write_text(json.dumps(self.answers))
+        qualifications = {}
+        for level in ("personal", "organization"):
+            folder = self.root / ("qual-" + level + "-report-123")
+            folder.mkdir()
+            result = b"Recorded interview"
+            raw = json.dumps({"schema": "idea/qualification-answers/v1",
+                              "source_run": level, "manifest_sha256": level + "-manifest"}).encode()
+            (folder / "results.md").write_bytes(result)
+            (folder / "answers.json").write_bytes(raw)
+            (folder / "provenance.json").write_text(json.dumps({
+                "schema": "portable-skills/qualification-report/v1",
+                "source_run": level, "manifest_sha256": level + "-manifest",
+                "packet_sha256": level + "-packet", "report_sha256": hashlib.sha256(result).hexdigest(),
+                "answers_sha256": hashlib.sha256(raw).hexdigest()}))
+            qualifications[level] = {"run": level, "manifest": level + "-manifest", "packet": level + "-packet"}
+        assessment = self.root / "assessment"
+        assessment.mkdir()
+        body = b"Advisory result"
+        (assessment / "results.md").write_bytes(body)
+        stages = {}
+        for stage in ("discovery", "effectiveness", "conformance", "adjudication"):
+            raw = stage.encode()
+            (assessment / (stage + ".txt")).write_bytes(raw)
+            stages[stage] = hashlib.sha256(raw).hexdigest()
+        (assessment / "provenance.json").write_text(json.dumps({
+            "schema": "idea/independent-assessment/v1", "run": "producer",
+            "manifest": "producer-manifest", "complete": True, "stage_sha256": stages,
+            "report_sha256": hashlib.sha256(body).hexdigest(), "qualifications": qualifications,
+            "readers": {name: {k: v[k] for k in ("run", "manifest", "packet")} for name, v in sources.items()}}))
+        self.assertEqual(package(self.root, followup=True), self.archive)
+        with tarfile.open(self.archive) as archive:
+            self.assertEqual(len(archive.getnames()), 28)
+            self.assertIn("qualification/personal/answers.json", archive.getnames())
+            self.assertIn("assessment/adjudication.txt", archive.getnames())
+            self.assertNotIn("auth.json", archive.getnames())
+        self.archive.unlink()
+        (assessment / "adjudication.txt").write_text("tampered")
+        with self.assertRaisesRegex(ValueError, "Assessment text hash mismatch"):
+            package(self.root, followup=True)
+        self.assertFalse(self.archive.exists())
 
     def test_corrupt_report_refused(self):
         (self.root / "neutral-report-0123456789ab" / "results.md").write_text("changed")

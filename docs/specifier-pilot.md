@@ -1,0 +1,70 @@
+# Specifier follow-up pilot
+
+Use a retained, sealed eight-cell Architect v2 producer run. The pilot does
+not regenerate or regrade producer documents. From the Skills checkout,
+with the matching Agents checkout at ../agents (or AGENTS_ROOT):
+
+```sh
+RUN=".skill-evals/architect-v2-20261221-194821"
+bash scripts/specifier_pilot.sh "$RUN"
+bash scripts/specifier_pilot.sh "$RUN" --live
+```
+
+Live execution uses exported IMAGE, TARGET_MODEL and JUDGE_MODEL, Podman,
+low reader/target and medium judge/report reasoning. The local model catalog
+defaults to $HOME/.cache/opencode/models.json (override with MODELS_CATALOG).
+It is copied into the fresh private pilot directory to pin the catalog across
+stages; it is not included in the shareable archive. The pinned runner checkout
+follows normal Skills runner resolution.
+
+For a complete eight-cell producer repetition, the provider-free plan shows:
+
+| Stage | Maximum target calls | Maximum judge calls |
+|---|---:|---:|
+| Neutral missing-information calibration (scenario, complete, incomplete) | 3 | 3 |
+| Specifier personal and organization development interviews | 8 | 8 |
+| Four recipient treatments, each with three controls and eight producer answers | 44 | 44 |
+| Direct and chained test-design reads | 16 | 16 |
+
+There are also at most two qualification analyst calls and four independent
+assessment calls. This is 148 nominal/max invocations for one complete
+repetition with no retries (not a token or cost estimate). The chained plan
+is computed from verified specification evidence after spec-as completes;
+non-evidence can reduce calls. Additional producer repetitions add 48 target
+and 48 judge invocations per full repetition. Execution is sequential
+and can take considerable time. A behavioral fail continues the batch; an
+operational error stops it and preserves the directory. Control failures
+remain observations, not a verdict about the author of producer instructions.
+
+The four specification recipient arms use new v5 packet semantics, while v3
+still loads behavioral-spec implicitly with a professional role. They test
+explicit instruction content, not native skill discovery. The new
+`--reader-skill behavioral-spec` is only permitted with v5. A role can be
+specified independently. The chained test reads the verified AS
+specification output alone, preserving its source artifact link to the
+original producer. It does not supply the original ADR to the test designer.
+The direct test uses the same prompt and rubric, comparing written
+verification design, not executed tests.
+
+The final separate assessment incorporates both qualification levels and
+all seven reader runs, focused on AST#1 and controls. Other producer answers
+are available in the full export and per-treatment reports. Because the
+unchanged producer bodies are not included in the focused follow-up review,
+its authoring assessment is scoped to recipient instructions and observed
+handoff outcomes. It may recommend, but never automatically promote changes.
+
+At the end, the helper prints the single private .tar.gz archive with the
+calibration, four recipient reports, direct and chained design reports,
+interview reports and original interview responses, full original producer
+and reader responses, and independent assessment. It verifies the report
+hashes and corresponding run identities, excludes raw invocation logs and
+provider configuration, and preserves behavioral exit status. Review the
+model-written text before sharing. The bundle is not a replayable sealed
+run. Completed runs can be packaged again without inference using:
+
+```sh
+uv run --no-project python -I -B scripts/package_handoff.py "$OUT" --specifier-followup
+```
+
+Here OUT is the directory printed by the pilot, not the original producer
+directory. Existing archives are never overwritten.
