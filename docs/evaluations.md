@@ -117,7 +117,12 @@ apply. Run outputs retain the per-treatment source and body hashes, effective
 configuration observations, model/rubric provenance and raw artifacts. Offline
 matrix contrasts include each judge criterion, rubric satisfaction and available
 outcome/convention axes, as well as operational measures. Non-evidence and
-missing telemetry do not produce numerical contrasts. Unclassified rubric rules
+missing telemetry do not produce numerical contrasts. Matrix terminal output
+identifies the failed phase without dumping private provider logs. A structured
+OpenCode `provider.no-route` result indicates that the selected model has no
+available provider route; changing models or provider settings requires an
+explicit operator decision. Preserve the completed artifacts when a judge fails;
+judge-only recovery is tracked separately and is not yet supported. Unclassified rubric rules
 stay unclassified. No automatic skill or charter modification follows.
 
 ### Professional role response packets
@@ -151,7 +156,7 @@ The execution dependency is the **clean checkout**, not an arbitrary executable
 found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
-  at `7ebe37e456baf9a0db362e6151d59297fba33d2d`.
+  at `a2bbf812cfd8453a726fd544d1b584b2e0897fa7`.
 - Resolution: `--runner-root /path/to/opencode-eval-runner`, then
   `SKILLS_EVAL_RUNNER_ROOT`, then the local sibling `../opencode-eval-runner`
   relative to this repository (not the current shell directory). In nested
@@ -188,15 +193,15 @@ documented explicit build procedure is, for example:
 ```sh
 # Explicit acquisition/build operations; NOT performed by this harness.
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target opencode -t skills-eval-opencode:7ebe37e \
+  --target opencode -t skills-eval-opencode:a2bbf81 \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-opencode:7ebe37e --format '{{.Id}}'
+podman image inspect skills-eval-opencode:a2bbf81 --format '{{.Id}}'
 
 # Only if a Copilot judge is intentionally needed:
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target copilot -t skills-eval-copilot:7ebe37e \
+  --target copilot -t skills-eval-copilot:a2bbf81 \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-copilot:7ebe37e --format '{{.Id}}'
+podman image inspect skills-eval-copilot:a2bbf81 --format '{{.Id}}'
 ```
 
 Keep the full printed IDs. A host OpenCode installation of a different version
