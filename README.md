@@ -54,6 +54,11 @@ gitignored operational output, not automatically committed.
 Relative `--artifact-dir`/`--output` paths are repository-rooted, independent of
 the caller's working directory. Report delivery failures remain exit 2 but show
 any independently verified evaluation aggregate and retained manifest location.
+Explicit role × skill matrix runs also generate a separate analytical Markdown
+report per skill and case. The analyst defaults to the judge model (one additional
+invocation per case), and `--no-report-inference` disables that extra call.
+Use `--matrix-report <run-directory> --report-model provider/model` to interpret
+an existing verified run without repeating target or judge calls.
 See [evaluation setup, controls, evidence and exit semantics](docs/evaluations.md)
 and [observed verification/gaps](docs/eval-verification.md). The historical
 four-variant pilot remains a separate record, not a new Boolean-score run.

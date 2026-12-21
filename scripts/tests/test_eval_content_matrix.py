@@ -101,6 +101,81 @@ class ContentMatrixTests(unittest.TestCase):
         measures = result["metrics"]
         self.assertEqual(measures["project.criterion-e1"]["contrasts"]["combined"], 0)
         self.assertEqual(measures["project.rubric-satisfaction"]["values"]["B"], 1)
+        from eval_matrix_report import load_cases, publish, analyze
+        metrics, groups = load_cases(self.runner, artifacts, self.selected)
+        self.assertEqual(len(groups), 1)
+        before = {p: p.read_bytes() for p in artifacts.rglob("*.json")}
+        destination = self.root / "report"
+        analyst = Mock(return_value=("All four responses satisfied the evaluated criteria.", {"status": "available"}))
+        self.assertEqual(publish(artifacts, destination, metrics, groups, analyst=analyst), 0)
+        analyst.assert_called_once()
+        case_report, = (destination / "architectural-decision").glob("*.md")
+        text = case_report.read_text()
+        self.assertIn("Analytical synthesis", text)
+        self.assertIn("All four responses satisfied", text)
+        self.assertIn("All four responses satisfied", (destination / "results.md").read_text())
+        self.assertIn("Decision-02.md", (destination / "results.md").read_text())
+        self.assertIn("All evaluated expectations were satisfied", text)
+        self.assertIn("1 complete matched repetition", text)
+        self.assertEqual(case_report.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(before, {p: p.read_bytes() for p in artifacts.rglob("*.json")})
+        self.assertEqual(invoker.call_count, 8)
+        with self.assertRaises(ValueError):
+            publish(artifacts, artifacts / "report", metrics, groups)
+        with self.assertRaises(FileExistsError):
+            publish(artifacts, destination, metrics, groups)
+        from run_evals import main
+        with patch("run_evals.load_runner", return_value=self.runner), patch(
+                "run_evals.verify_image", side_effect=AssertionError("image execution")) as image, patch.object(
+                self.runner.eval_execute, "run_judge_attempts", side_effect=AssertionError("inference")) as paid:
+            self.assertEqual(main(["--matrix-report", str(artifacts), "--artifact-dir",
+                                   str(self.root / "offline-report")]), 0)
+        paid.assert_not_called()
+        image.assert_not_called()
+        # An explicit analyst uses just one isolated invocation for the whole case.
+        group = next(iter(groups.values()))
+        self.options.report_model = "provider/analyst"
+        self.options.report_reasoning = "medium"
+        def report_invoke(spec, **kwargs):
+            self.assertEqual(spec.model, "provider/analyst")
+            self.assertEqual(kwargs["max_attempts"], 1)
+            self.assertEqual(spec.workspace_mode, "ro")
+            self.assertTrue(spec.require_local_image)
+            self.assertFalse(list(spec.workspace.iterdir()))
+            self.assertFalse(list(spec.config_root.iterdir()))
+            self.assertIsNone(spec.skill)
+            config = json.loads(spec.config.read_text())
+            self.assertEqual(config["agents"]["eval-judge"]["permissions"], config["permissions"])
+            self.assertIn("synthetic decision", spec.prompt)
+            from types import SimpleNamespace
+            code, output = fake_invoke(spec)
+            output["text"] = "All recorded criteria were satisfied."
+            attempt = SimpleNamespace(failure=None, result=output, duration_seconds=0.1)
+            return SimpleNamespace(final_attempt=attempt, attempts=[attempt])
+        with patch.object(self.runner.eval_execute, "run_judge_attempts", side_effect=report_invoke) as paid:
+            analysis, provenance = analyze(self.runner, self.options, {}, group)
+            self.assertEqual(analysis, "All recorded criteria were satisfied.")
+            self.assertEqual(provenance["attempts"], 1)
+            paid.assert_called_once()
+        # A non-evidence cell must not be interpreted as a failure or score.
+        broken = group["cells"][0]
+        broken["classification"], broken["grade"] = "non-evidence", None
+        broken["reason"] = "No verified behavioral verdict."
+        from eval_matrix_report import complete_iterations, evidence_markdown
+        self.assertEqual(complete_iterations(group), [])
+        self.assertNotIn("Supporting measurements", evidence_markdown(group))
+        self.assertIn("No behavioral verdict", evidence_markdown(group))
+        # Refuse mismatched fixture identity and tampered retained evidence.
+        with self.assertRaises(ValueError):
+            load_cases(self.runner, artifacts, [])
+        manifest = json.loads((artifacts / "run.json").read_text())
+        first = artifacts / manifest["jobs"][0]["artifact"]
+        altered = json.loads(first.read_text())
+        altered["target"]["attempts"][0]["result"]["text"] = "tampered"
+        first.write_text(json.dumps(altered))
+        with self.assertRaises(ValueError):
+            load_cases(self.runner, artifacts, self.selected)
+
 
     def test_matrix_debug_live_progress_and_offline_replay(self):
         from container.runtime_evidence import build_runtime_evidence
@@ -188,6 +263,7 @@ class ContentMatrixTests(unittest.TestCase):
         plan = json.loads(out.getvalue())
         self.assertEqual(plan["nominal_target_calls"], 16)
         self.assertEqual(plan["maximum_judge_attempts"], 16)
+        self.assertEqual(plan["maximum_report_attempts"], 1)
 
     def test_probe_and_live_fail_once_before_configuration_or_artifacts_on_bad_image_labels(self):
         from run_evals import main
