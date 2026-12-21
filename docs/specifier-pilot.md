@@ -137,3 +137,23 @@ Use `--recover "$FAILED_OUT" --calibrate` to verify just the three original
 calibration answers without new target calls. A full recovery currently
 requires every selected direct stage to qualify; it is not a general
 partial-run resume mechanism.
+
+## Finish a completed evidence run separately
+
+After all nine stages have behavioral evidence, finalization no longer
+depends on rerunning targets or judges. The helper checks the sealed stages,
+exports verified original answers to a fresh private directory, and creates
+an evidence-only archive before attempting independent assessment.
+
+```sh
+bash scripts/specifier_finalize.sh "$RUN" "$OUT"
+# Optional independent assessment (at most four model calls):
+bash scripts/specifier_finalize.sh "$RUN" "$OUT" --live
+```
+
+The first command is entirely provider-free. Send the printed
+`evidence.tar.gz`, even if the independent assessment is unavailable.
+It includes all nine reports and original answers but makes no progression
+verdict. Live finalization also prints the path to `results.tar.gz` if the
+assessment report is publishable. Existing runs and previous archives are
+not overwritten. The normal pilot uses this same finalizer automatically.
