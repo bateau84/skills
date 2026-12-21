@@ -387,7 +387,7 @@ One complete repetition budgets eight producer, eight producer-judge and
 one analyst invocation (no retries); provider request counts and monetary
 cost are not inferred from that budget.
 
-### Separate downstream reader evaluation
+### Separate downstream reader evaluation (v1)
 
 The reader packet binds the original matrix packet byte digest and exact
 case. The original producer run must be finalized and verified. The fresh
@@ -433,6 +433,67 @@ No producer verdict is changed, no missing result is treated as zero,
 and no aggregate hiring score or general capability claim is made.
 Compare with the producer's analytical report before adjusting charters
 or skills. A single repetition is a smoke test, not promotion evidence.
+
+### Architect v2 pilot
+
+Use a fresh producer run with the revised rubric. Keep the original v1
+packets for historical runs. E4 accepts any clear explanation of what the
+viewer shows under each condition. A precise table or rule can stand alone.
+
+Run two isolated downstream tasks over the same finalized answers.
+Comprehension assesses facts supported by the document across the whole
+response. Actionability assesses a proposed verification plan, including
+concrete setup, action and expected observations. A reader may derive a
+valid test even when the producer omitted a verification plan. That earns
+application credit only. A plan provides no evidence of actual execution.
+
+From the Skills checkout (Bash or zsh):
+
+```sh
+PILOT=../agents/evaluations/matrix-pilot
+PACKET="$PILOT/architect-idea-work-sample.v2.json"
+RUN=".skill-evals/architect-v2-$(date +%Y%m%d-%H%M%S)"
+LIVE=(--engine podman --image "$IMAGE" --model "$TARGET_MODEL" --reasoning low
+      --judge-model "$JUDGE_MODEL" --judge-reasoning medium)
+
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-role ../agents/agents/architect.md \
+  --matrix-supplemental technical-communication --matrix-packet "$PACKET" \
+  --cases architectural-decision:Architect-Readable-Decision \
+  "${LIVE[@]}" --iterations 1 --artifact-dir "$RUN"
+```
+
+A behavioral FAIL may return status 1 and still supply usable evidence.
+Plan each task first. Inspect the budgets before starting live calls.
+
+```sh
+for task in comprehension actionability; do
+  uv run --no-project python -I -B scripts/run_evals.py \
+    --matrix-reader-run "$RUN" --matrix-packet "$PACKET" \
+    --reader-packet "$PILOT/architect-idea-$task.v2.json" --reader-plan
+done
+```
+
+```sh
+for task in comprehension actionability; do
+  uv run --no-project python -I -B scripts/run_evals.py \
+    --matrix-reader-run "$RUN" --matrix-packet "$PACKET" \
+    --reader-packet "$PILOT/architect-idea-$task.v2.json" \
+    "${LIVE[@]}" --artifact-dir "$RUN-$task" || {
+      status_code=$?
+      if [ "$status_code" -ne 1 ]; then break; fi
+    }
+done
+```
+
+Each v2 packet uses `idea/downstream-reader/v2` and requires a
+`dimension` of `comprehension` or `actionability`. Each run uses its own
+questions, system instructions, judge criteria, artifact directory and
+Markdown report. Offline rebuilding uses the matching packet and
+`--reader-report "$RUN-$task"` in place of live options. Compare each
+dimension separately across treatments and inspect the explanations and
+document lengths. Avoid combining counts across tasks. One full repetition
+with both tasks budgets up to 49 invocations without retries (17 + 16 + 16).
 
 ## Dependency and image identity
 

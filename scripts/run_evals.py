@@ -41,7 +41,7 @@ def parser():
     mode.add_argument("--probe", action="store_true", help="Check existing immutable images without provider inference or acquisition")
     mode.add_argument("--matrix-debug-run", type=Path, help="Read-only bounded diagnostics from an existing finalized matrix run; no inference")
     mode.add_argument("--matrix-report", type=Path, help="Generate a prose report from an existing finalized matrix run; optional analyst inference")
-    mode.add_argument("--matrix-reader-run", type=Path, help="Assess comprehension of answers in an existing finalized matrix run")
+    mode.add_argument("--matrix-reader-run", type=Path, help="Assess comprehension or actionability of answers in an existing finalized matrix run")
     analysis = p.add_mutually_exclusive_group()
     analysis.add_argument("--report-model", help="Analyst provider/model; defaults to judge model for live matrices; explicit for retained-run inference")
     analysis.add_argument("--no-report-inference", action="store_true", help="Write recorded observations only, without a separate analyst invocation")
@@ -637,7 +637,7 @@ def reader_command(root, options, catalog_lifetime):
     runner = load_runner(runner_root(options))
     plan = reader.plan_readers(runner, source, fixtures, packet)
     count = sum(r["eligible"] for r in plan["records"])
-    budget = {"producer_cells": len(plan["records"]), "eligible_reader_cells": count,
+    budget = {"dimension": packet.get("dimension", reader.COMPREHENSION), "producer_cells": len(plan["records"]), "eligible_reader_cells": count,
               "skipped_non_evidence": len(plan["records"]) - count, "nominal_reader_calls": count,
               "maximum_reader_attempts": count * (1 + options.transport_retries),
               "maximum_judge_attempts": count * (1 + options.transport_retries)}
