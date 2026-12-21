@@ -101,6 +101,7 @@ def boundary_error(exc):
         "matrix role/skill document requires YAML frontmatter",
         "unterminated matrix document frontmatter",
         "matrix instruction document has no body",
+        "matrix image compatibility preflight failed; verify the immutable local image identity and runtime-version/adapter labels",
         "matrix treatment effective system digest mismatch",
         "matrix effective-system agent absent",
         "matrix effective-system system text mismatch",
