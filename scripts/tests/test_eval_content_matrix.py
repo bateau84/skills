@@ -102,6 +102,78 @@ class ContentMatrixTests(unittest.TestCase):
         self.assertEqual(measures["project.criterion-e1"]["contrasts"]["combined"], 0)
         self.assertEqual(measures["project.rubric-satisfaction"]["values"]["B"], 1)
 
+    def test_matrix_debug_live_progress_and_offline_replay(self):
+        from container.runtime_evidence import build_runtime_evidence
+        from runner.eval_cli import run_eval
+        from runner.cli import RunnerError
+        from eval_matrix_debug import MatrixDebug
+        from run_evals import main
+        import eval_content_matrix as module
+
+        private = "PRIVATE_MODEL_OR_HOST_PAYLOAD"
+        def fake_invoke(spec):
+            treatment = spec.workspace.parent.name
+            text = private
+            result = {"schema": "opencode-eval-runner/v1", "transport": "opencode",
+                      "model": spec.model, "reasoning": "provider-default", "reasoning_source": "provider-default",
+                      "agent": spec.agent, "skill": spec.skill, "exit_code": 0, "text": text, "stderr": "",
+                      "tools": [], "actions": [], "skills_loaded": [], "session_id": "synthetic",
+                      "runtime_evidence": build_runtime_evidence({"capture_started": True, "capture_ended": True,
+                          "records": [], "observer_failures": 0, "callback_failures": 0, "issues": []})}
+            if spec.agent == "eval-judge":
+                if treatment == "A":
+                    raise RunnerError(private)
+                if treatment == "S":
+                    result.update(exit_code=1, stdout=json.dumps({"type": "error", "error": {
+                        "type": "provider.no-route", "message": "Model unavailable: provider/judge"}}),
+                        stderr=private)
+                else:
+                    checks = self.profile.cases[0].project_data
+                    result["text"] = json.dumps({"schema": JUDGE_SCHEMA, "passed": treatment != "AS",
+                        "expectations": [{"id": f"E{i+1}", "met": not (treatment == "AS" and i == 0),
+                                          "evidence": private} for i in range(len(checks["expectations"]))],
+                        "violations": [{"id": f"N{i+1}", "violated": False, "evidence": private}
+                                       for i in range(len(checks["must_not"]))],
+                        "trap_observed": False, "trap_evidence": private, "summary": private})
+            return 0, result
+
+        artifacts = self.root / "debug-artifacts"
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE",
+            "--matrix", "--all", "--target-model", self.options.model, "--artifact-dir", str(artifacts)])
+        out, err, logs = io.StringIO(), io.StringIO(), io.StringIO()
+        debug = MatrixDebug(logs)
+        invoke = Mock(side_effect=fake_invoke)
+        with patch.object(module, "ACTIVE_PROFILE", self.profile):
+            self.assertEqual(run_eval(args, stdout=out, stderr=err, invoker=debug.observe_invoker(invoke)), 1)
+        self.assertEqual(invoke.call_count, 8)
+        self.assertEqual(logs.getvalue().count('"event": "invocation-start"'), 8)
+        self.assertNotIn(private, logs.getvalue())
+        before = {p: p.read_bytes() for p in artifacts.rglob("*.json")}
+        replay = io.StringIO()
+        with patch("run_evals.load_runner", return_value=self.runner), patch(
+                "run_evals.verify_image", side_effect=AssertionError("image execution")) as image, patch.object(
+                self.runner.eval_execute, "invoke_once", side_effect=AssertionError("inference")) as invoker, redirect_stderr(replay):
+            self.assertEqual(main(["--matrix-debug-run", str(artifacts)]), 0, replay.getvalue())
+        image.assert_not_called()
+        invoker.assert_not_called()
+        self.assertEqual(before, {p: p.read_bytes() for p in artifacts.rglob("*.json")})
+        diagnostics = replay.getvalue()
+        self.assertEqual(diagnostics.count('"event": "verified-cell"'), 4)
+        self.assertIn('"failure": "product_no_route"', diagnostics)
+        self.assertIn("Model unavailable: provider/judge", diagnostics)
+        self.assertIn('"unmet": ["E1"]', diagnostics)
+        self.assertIn("host diagnostic retained privately", diagnostics)
+        self.assertNotIn(private, diagnostics)
+        manifest = json.loads((artifacts / "run.json").read_text())
+        first = artifacts / manifest["jobs"][0]["artifact"]
+        altered = json.loads(first.read_text())
+        altered["target"]["attempts"][0]["result"]["text"] = "UNVERIFIED_TAMPERED_PAYLOAD"
+        first.write_text(json.dumps(altered))
+        rejected = io.StringIO()
+        with patch("run_evals.load_runner", return_value=self.runner), redirect_stderr(rejected):
+            self.assertEqual(main(["--matrix-debug-run", str(artifacts)]), 2)
+        self.assertNotIn("UNVERIFIED_TAMPERED_PAYLOAD", rejected.getvalue())
+
     def test_wrapper_plan_no_preparation_or_provider(self):
         from run_evals import main
         out, err = io.StringIO(), io.StringIO()
@@ -122,7 +194,7 @@ class ContentMatrixTests(unittest.TestCase):
         identity = "a" * 64
         common = ["--matrix-role", str(self.options.matrix_role),
                   "--cases", "architectural-decision:Decision-02", "--engine", "podman",
-                  "--image", identity]
+                  "--image", identity, "--debug"]
         artifacts = self.root / "bad-image-artifacts"
         options = (["--probe"], ["--model", self.options.model, "--judge-model", self.options.judge_model,
                                  "--models-catalog", str(self.options.models_catalog),
