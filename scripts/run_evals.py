@@ -55,6 +55,8 @@ def parser():
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for response-only content matrix")
     p.add_argument("--matrix-supplemental", help="One distinct installed supplemental skill for eight-treatment content matrix")
+    p.add_argument("--reader-role", type=Path, help="Specification handoff charter with behavioral-spec")
+    p.add_argument("--reader-controls-only", action="store_true", help="Run just the three v3 calibration inputs")
     p.add_argument("--reader-packet", type=Path, help="Fixed question/rubric packet bound to the source matrix packet")
     reader = p.add_mutually_exclusive_group()
     reader.add_argument("--reader-plan", action="store_true", help="Verify source and plan downstream reader calls without provider inference")
@@ -635,12 +637,16 @@ def reader_command(root, options, catalog_lifetime):
     packet = reader.load_packet(options.reader_packet)
     fixtures = load_response_matrix_packet(root, options.matrix_packet)
     runner = load_runner(runner_root(options))
-    plan = reader.plan_readers(runner, source, fixtures, packet)
+    plan = reader.plan_readers(runner, source, fixtures, packet, root=root, role=options.reader_role,
+                               controls_only=options.reader_controls_only)
     count = sum(r["eligible"] for r in plan["records"])
     budget = {"dimension": packet.get("dimension", reader.COMPREHENSION), "producer_cells": len(plan["records"]), "eligible_reader_cells": count,
               "skipped_non_evidence": len(plan["records"]) - count, "nominal_reader_calls": count,
               "maximum_reader_attempts": count * (1 + options.transport_retries),
               "maximum_judge_attempts": count * (1 + options.transport_retries)}
+    if packet["schema"] == reader.V3:
+        budget.update(reader_controls=3, producer_cells=len(plan["records"]) - 3,
+                      recipient=plan["recipient"]["name"])
     if options.reader_plan:
         print(json.dumps({"reader_budget": budget, "provider_calls": 0}, indent=2))
         return 0
@@ -707,8 +713,8 @@ def main(argv=None, *, report_root=None):
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
         if options.matrix_reader_run is not None:
             return reader_command(ROOT, options, catalog_lifetime)
-        if options.reader_packet or options.reader_plan or options.reader_report:
-            raise ValueError("--reader-packet, --reader-plan and --reader-report require --matrix-reader-run")
+        if options.reader_packet or options.reader_plan or options.reader_report or options.reader_role or options.reader_controls_only:
+            raise ValueError("reader options require --matrix-reader-run")
         if (options.qualification_packet or options.qualification_role or options.qualification_candidate
                 or options.qualification_plan or options.qualification_report):
             return qualification_command(ROOT, options, catalog_lifetime)
