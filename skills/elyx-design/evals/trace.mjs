@@ -1,15 +1,49 @@
-// Run with Node 24+ and elyx on PATH. --live also needs the MCP JS SDK
+// Run with Bun or Node and the Elyx CLI. --live also needs the MCP JS SDK
 // (@modelcontextprotocol/sdk v1) and both server binaries on PATH.
 // The default mode exercises real Elyx with simulated MCP replies.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs'
-import {resolve, join} from 'node:path'
+import {accessSync, constants, statSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs'
+import {resolve, join, delimiter} from 'node:path'
 
 const live = process.argv.includes('--live')
+// Resolve before switching to the disposable project. Explicit paths also
+// let Bun users bypass the npm launcher's Node shebang.
+function executable(name, variable) {
+  const paths = process.env[variable] ? [resolve(process.env[variable])]
+    : (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(dir =>
+      resolve(dir, process.platform === 'win32' ? name + '.exe' : name))
+  for (const candidate of paths) {
+    try {
+      accessSync(candidate, constants.X_OK)
+      if (statSync(candidate).isFile()) return candidate
+    } catch { /* keep searching */ }
+  }
+  console.error('Missing executable: ' + name + '. Add it to PATH or set ' + variable + ' to its executable path.')
+  process.exitCode = 2
+}
+const elyx = executable('elyx','ELYX_BIN')
+const okfBin = live && executable('okf-mcp','OKF_MCP_BIN')
+const codeBin = live && executable('code-intel-mcp','CODE_INTEL_MCP_BIN')
+if (process.exitCode) process.exit(2)
+try {
+  execFileSync(elyx,['-V'],{stdio:'pipe'})
+} catch (error) {
+  console.error('Cannot launch ' + elyx + '. Check runtime dependencies. With Bun set ELYX_BIN to the native CLI.',error.stderr?.toString() || error.message)
+  process.exit(2)
+}
+if (live) {
+  try {
+    await import('@modelcontextprotocol/sdk/client/index.js')
+    await import('@modelcontextprotocol/sdk/client/stdio.js')
+  } catch (error) {
+    console.error('Cannot load @modelcontextprotocol/sdk v1 beside the probe:',error.message)
+    process.exit(2)
+  }
+}
 const root = mkdtempSync(resolve('elyx-probe-'))
 const write = (path, data) => writeFileSync(join(root, path), data)
-const cli = (...args) => execFileSync('elyx', args, {cwd:root,encoding:'utf8',stdio:'pipe'})
+const cli = (...args) => execFileSync(elyx, args, {cwd:root,encoding:'utf8',stdio:'pipe'})
 const inspect = (...args) => JSON.parse(cli(...args))
 const clients = []
 async function server(command) {
@@ -86,10 +120,10 @@ modal = frame { width: 320px, height: 40px, top: 60px, children: [secondary] }
 secondary = frame : Controls.progress { left: 10px, top: 10px }
 `
   write(path,screen)
-  const okf = live ? await server('okf-mcp') : okfFixture
-  const code = live ? await server('code-intel-mcp') : codeFixture
+  const okf = live ? await server(okfBin) : okfFixture
+  const code = live ? await server(codeBin) : codeFixture
   const check = () => assert.equal(inspect('diagnostics',path).summary.total,0)
-  const png = name => execFileSync('elyx',['render',path,'--ref',name,'-o','-'],{cwd:root})
+  const png = name => execFileSync(elyx,['render',path,'--ref',name,'-o','-'],{cwd:root})
   check()
   console.log(await trace(okf,code))
   const before = png('secondary')
