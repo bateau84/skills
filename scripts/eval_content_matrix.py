@@ -59,14 +59,28 @@ def system_probe(runner, options, workspace, config, scratch, expected):
     proc = subprocess.run(command, env={"PATH": os.environ.get("PATH", os.defpath)},
                           capture_output=True, text=True, timeout=60)
     if proc.returncode:
-        raise ValueError("matrix effective-system probe failed (no provider inference)")
+        # Never print subprocess output (which can include configuration content).
+        failure = "unclassified"
+        for marker, category in (("PermissionError", "permission-error"), ("HTTP Error", "http-error"),
+                                 ("OpenCode preflight request", "preflight-api-error"),
+                                 ("not report readiness", "server-readiness"),
+                                 ("Traceback", "python-error")):
+            if marker in proc.stderr:
+                failure = category
+                break
+        raise ValueError(f"matrix effective-system probe failed ({failure}); no provider inference")
     result = json.loads(proc.stdout)
     agent = next((a for a in result["agents"] if a["id"] == "eval-target"), None)
-    if (not effective_agent_matches(agent, expected, result["plugins"])
-            or result["skills"] or result["workspace_files"] or result["workspace_symlinks"]
-            or result["workspace_evals"] or result["loom_seed_exists"] or not result["workspace_read_only"]
-            or any(not (p.startswith("opencode.") or p == "eval-runtime-observer") for p in result["plugins"])):
-        raise ValueError("matrix effective-system or isolation probe mismatch")
+    if not effective_agent_matches(agent, expected, result["plugins"]):
+        raise ValueError("matrix effective-system agent mismatch")
+    if result["skills"]:
+        raise ValueError("matrix effective-system skill catalog not empty")
+    if result["workspace_files"] or result["workspace_symlinks"] or result["workspace_evals"]:
+        raise ValueError("matrix effective-system workspace not empty")
+    if result["loom_seed_exists"] or not result["workspace_read_only"]:
+        raise ValueError("matrix effective-system isolation mismatch")
+    if any(not (p.startswith("opencode.") or p == "eval-runtime-observer") for p in result["plugins"]):
+        raise ValueError("matrix effective-system unexpected plugin")
     protocol = runner.cli.validate_container_result(result["runner_protocol"])
     readiness = runner.eval_evidence.check_evidence_readiness(
         protocol["runtime_evidence"], runner.eval_api.EvidenceRequirement(("native", "code_mode_execution")))

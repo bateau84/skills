@@ -85,6 +85,27 @@ def boundary_error(exc):
         "unsupported EvalProfile API; use the pinned runner revision",
         "credential inventory import resolved outside pinned checkout; remove conflicting Python imports and retry",
         "no supported container engine found; install podman or docker",
+        "--matrix-plan requires --matrix-role",
+        "--matrix-plan does not write artifacts",
+        "content matrix requires cases from exactly one skill",
+        "content matrix requires explicit --cases, one skill, OpenCode judge, sequential execution and no paired/report options",
+        "matrix --probe does not accept credentials, provider settings or artifact-dir; redirect JSON to a private file",
+        "matrix content must be a regular Markdown file, not a symlink",
+        "matrix role/skill document requires YAML frontmatter",
+        "unterminated matrix document frontmatter",
+        "matrix instruction document has no body",
+        "matrix treatment effective system digest mismatch",
+        "matrix effective-system agent mismatch",
+        "matrix effective-system skill catalog not empty",
+        "matrix effective-system workspace not empty",
+        "matrix effective-system isolation mismatch",
+        "matrix effective-system unexpected plugin",
+        "matrix effective-system probe lacks complete no-tool evidence",
+        "host/image mismatch: image container adapter bytes differ from pinned runner",
+        "engine did not return a full image ID",
+        *(f"matrix effective-system probe failed ({category}); no provider inference"
+          for category in ("unclassified", "permission-error", "http-error", "preflight-api-error",
+                           "server-readiness", "python-error")),
         *(f"{n} must be >=1" for n in ("iterations", "parallel", "timeout_seconds")),
         *(f"{n} must be nonempty without surrounding whitespace" for n in ("reasoning", "target_reasoning", "judge_reasoning", "judge_model")),
         *(f"{n} contains an empty selector" for n in ("--cases", "--target/--skills")),
@@ -96,6 +117,10 @@ def boundary_error(exc):
                    "--env is for provider credentials/settings only, not runtime control:"):
         if message.startswith(prefix):
             return prefix.rstrip(":") + "; supplied values withheld"
+    if message.startswith("provider-free image compatibility probe failed (exit "):
+        return "provider-free image compatibility probe failed; no model inference"
+    if message.startswith("host/image mismatch:"):
+        return "host/image mismatch; verify the pinned image"
     if message.startswith("container engine not found:"):
         return "requested container engine is unavailable; install Podman or Docker or select an available --engine"
     if message.startswith("runner import resolved outside pinned checkout"):
@@ -441,3 +466,4 @@ class EvalReporter:
                                                      "incomplete; no complete run proof."),
                          f"Reports: per-run {publication['per_run']}; latest {publication['latest']}.",
                          f"Report publication failed ({failure['code']}): {failure['message']}"])
+
