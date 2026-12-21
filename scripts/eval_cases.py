@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -69,6 +69,7 @@ class Case:
     source: str
     source_sha256: str
     evaluation: dict | None = None
+    source_origin: dict | None = None
 
     @property
     def selectors(self):
@@ -135,6 +136,38 @@ def normalize_document(doc, skill: str, source: str, sha256: str) -> tuple[Case,
     return tuple(cases)
 
 
+def load_response_matrix_packet(root: Path, path: Path) -> tuple[Case, ...]:
+    """Curated response-only adaptation, never implicit runtime catalog conversion."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("matrix packet must be a regular JSON file")
+    raw = path.read_bytes()
+    doc = strict_json(raw.decode("utf-8"))
+    if (not isinstance(doc, dict) or doc.get("schema") != "idea/response-matrix-packet/v1"
+            or doc.get("mode") != "response" or set(doc) - {
+                "schema", "mode", "skill", "description", "common_instruction", "cases"}):
+        raise ValueError("matrix packet must use explicit response-matrix-packet/v1 contract")
+    skill = doc.get("skill")
+    if (not isinstance(skill, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", skill)
+            or not (root / "skills" / skill / "SKILL.md").is_file()):
+        raise ValueError("matrix packet must select one installed skill")
+    cases = doc.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("matrix packet contains no response cases")
+    for case in cases:
+        if (not isinstance(case, dict) or set(case) != {
+                "id", "name", "source", "prompt", "expectations", "negative_expectations", "trap", "evaluation"}
+                or not isinstance(case["evaluation"], dict) or case["evaluation"].get("mode") != "response"):
+            raise ValueError("matrix packet case must explicitly define response rubric and source")
+        source = case["source"]
+        if (not isinstance(source, dict) or set(source) != {"revision", "path", "case"}
+                or not all(isinstance(v, str) and v.strip() for v in source.values())
+                or not re.fullmatch(r"[0-9a-f]{40}", source["revision"])):
+            raise ValueError("matrix packet case requires exact source revision and identity")
+    normalized = normalize_document(doc, skill, path.name, digest(raw))
+    return tuple(replace(case, id=f"AGENT-RESPONSE-{skill}-{case.source_id}", source_origin=source["source"])
+                 for case, source in zip(normalized, cases, strict=True))
+
+
 def discover(root: Path) -> tuple[Case, ...]:
     cases = []
     for path in sorted((root / "skills").glob("*/evals/*.json")):
@@ -167,3 +200,4 @@ def markdown_document(text: str, skill: str) -> dict:
         "cases": [{"id": sid, "name": name, "prompt": prompt,
                    "expectations": [observations.rstrip("\n")]} for sid, name, prompt, observations in sections],
     }
+

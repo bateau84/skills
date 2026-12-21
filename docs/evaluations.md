@@ -50,13 +50,108 @@ reports. It does not classify skill benefit or run a new experiment. Older
 complete runs using the verified artifact contracts can be exported without
 rerunning inference; incompatible or incomplete records fail closed.
 
+## Explicit role × skill content matrix (experimental)
+
+Test the charter and specialist methodology on the same model and same response
+case, while holding the neutral target agent, permissions, task, rubric, and
+runtime fixed. B includes neither document body, A includes the role, S includes
+the skill, and AS includes both. This is an explicit-content test: the
+Markdown bodies (excluding frontmatter) are supplied through the effective
+target system instructions. It **does not** test installed-role metadata,
+native skill loading/discovery, practitioner reference files, or actual
+workspace execution. The existing native skill paired eval protocol remains distinct; the unrelated stock browser plugin is excluded from its isolated configuration as well.
+The unrelated stock browser plugin is disabled in both the content-only and isolated native-skill profiles so its skill and appended permissions cannot contaminate the treatments. Role-only results can legitimately identify unavailable mandatory guidance; the
+common outcome rubric still records incomplete outcomes. Do not confuse this
+with a contaminated treatment or change requirements to make A pass.
+
+Start with one existing response case: Architect and
+`architectural-decision:Decision-02` (configuration freshness). The source
+case and judge rubric are reused unchanged. A larger pilot can include
+Decision-03 (economical shared validation) and Decision-04 (bounded no-go
+decision); keep held-out cases separate.
+
+From this repository, using the pinned runner:
+
+```sh
+# 4 target cells, up to 4 judges, no inference or OCI execution.
+bun run eval:live -- --matrix-role ../agents/agents/architect.md \
+  --cases architectural-decision:Decision-02 --matrix-plan
+
+# Provider-free verification of the four effective system configurations.
+# IMAGE is a locally verified immutable full image ID/digest.
+bun run eval:live -- --matrix-role ../agents/agents/architect.md \
+  --cases architectural-decision:Decision-02 --probe --image "$IMAGE" \
+  > matrix-probe.json
+
+# Only after the probe passes: explicit bounded inference.
+bun run eval:live -- --matrix-role ../agents/agents/architect.md \
+  --cases architectural-decision:Decision-02 --model "$TARGET_MODEL" \
+  --judge-model "$JUDGE_MODEL" --image "$IMAGE" \
+  --models-catalog "$MODEL_CATALOG" --iterations 1 \
+  --artifact-dir .skill-evals/architect-smoke
+
+bun run eval:metrics -- .skill-evals/architect-smoke \
+  --output .skill-evals/architect-smoke-metrics.json
+```
+
+Bun is only an alias; `uv run --no-project python -I -B scripts/run_evals.py`
+with the same options is also suitable when uv is installed. The plan needs the
+clean runner checkout, not an image, catalog, or credentials. The probe uses
+no credentials or provider calls and returns its observations on stdout; keep
+that JSON private. It checks the stock runtime's reported effective target
+system against the intended content, plus empty workspace/catalog and complete
+no-tool evidence. Live execution repeats preflight for every cell before the
+block begins. This is effective configuration evidence, not interception or
+verification of the actual provider request. The live target must also retain
+complete no-tool evidence. A provider-backed run has not yet qualified this
+profile.
+
+Use explicit `--cases` from one skill, one role document, OpenCode target and
+judge, and sequential blocks. No `--all` or paired revision/companion
+comparison in this mode. Start with one repetition, then four to balance
+positions. Four repetitions of the three pilot cases cost up to 48 target and
+48 judge invocations (no retries); run the one-block smoke first. A distinct
+judge selector is the default requirement but does not itself prove underlying
+model independence. The existing provider, image, catalog, and auth controls
+apply. Run outputs retain the per-treatment source and body hashes, effective
+configuration observations, model/rubric provenance and raw artifacts. Offline
+matrix contrasts include each judge criterion, rubric satisfaction and available
+outcome/convention axes, as well as operational measures. Non-evidence and
+missing telemetry do not produce numerical contrasts. Unclassified rubric rules
+stay unclassified. No automatic skill or charter modification follows.
+
+### Professional role response packets
+
+An explicit `--matrix-packet` path accepts only a curated
+`idea/response-matrix-packet/v1` document with mode `response`, one selected
+skill, explicit source revision and case ID, common target instruction,
+positive and negative rules, trap, and fully classified rubric. The original
+agent runtime catalogs are deliberately not interpreted as response-only
+inputs. The agent repository's
+`evaluations/matrix-pilot/architect-response.v1.json` contains two such
+Architect professional-methodology adaptations. After the corresponding
+agent packet PR lands, plan the first case with:
+
+```sh
+bun run eval:live -- --matrix-role ../agents/agents/architect.md \
+  --matrix-packet ../agents/evaluations/matrix-pilot/architect-response.v1.json \
+  --cases architectural-decision:Architect-Local-Scope --matrix-plan
+```
+
+Use the same packet/selector in the provider-free probe and bounded live
+command above. The four-cell result gives the pure charter contrast A−B,
+the skill-only contrast S−B, and the combined contrast AS−B on that
+professional decision. The packet hash and original case provenance are
+retained. This is not evidence of actual repository changes, dispatches or
+installed native skill usage.
+
 ## Dependency and image identity
 
 The execution dependency is the **clean checkout**, not an arbitrary executable
 found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
-  at `145b3fa71b5c820836ac92b43191aa354df466f6`.
+  at `7ebe37e456baf9a0db362e6151d59297fba33d2d`.
 - Resolution: `--runner-root /path/to/opencode-eval-runner`, then
   `SKILLS_EVAL_RUNNER_ROOT`, then the local sibling `../opencode-eval-runner`
   relative to this repository (not the current shell directory). In nested
@@ -93,15 +188,15 @@ documented explicit build procedure is, for example:
 ```sh
 # Explicit acquisition/build operations; NOT performed by this harness.
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target opencode -t skills-eval-opencode:145b3fa \
+  --target opencode -t skills-eval-opencode:7ebe37e \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-opencode:145b3fa --format '{{.Id}}'
+podman image inspect skills-eval-opencode:7ebe37e --format '{{.Id}}'
 
 # Only if a Copilot judge is intentionally needed:
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target copilot -t skills-eval-copilot:145b3fa \
+  --target copilot -t skills-eval-copilot:7ebe37e \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-copilot:145b3fa --format '{{.Id}}'
+podman image inspect skills-eval-copilot:7ebe37e --format '{{.Id}}'
 ```
 
 Keep the full printed IDs. A host OpenCode installation of a different version

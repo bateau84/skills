@@ -204,7 +204,9 @@ def effective_config(side: str, skill: str, providers: dict, files, *, compariso
         "snapshots": False, "warming": False, "instructions": [],
         # The previously pinned 2.0.23 added opencode/report skills even to an
         # empty workspace. Remove that content plugin, not loader or scanner.
-        "plugins": ["-opencode.skill"],
+        # 2.2.2's browser plugin also contributes a browser skill and policy
+        # rules. It is unrelated to these isolated practitioner evaluations.
+        "plugins": ["-opencode.skill", "-opencode.browser"],
         "permissions": [dict(DENY)], "default_agent": agent,
         "agents": {agent: {"mode": "primary", "description": "Disposable evaluation practitioner" if side != "judge" else "Disposable rubric judge",
                            "system": system, "permissions": rules}},
@@ -545,3 +547,4 @@ class SkillsComparison:
         data["delta_pp"] = delta
         return self.api.ComparisonDecision(skill_value(delta, fixed and trap_relevant, regression and trap_relevant),
                                            "Paired " + basis + " comparison (policy, not significance or general quality proof)", data)
+

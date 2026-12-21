@@ -17,7 +17,7 @@ from time import perf_counter
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from eval_cases import discover, digest, strict_json
+from eval_cases import discover, digest, strict_json, load_response_matrix_packet
 from eval_profile import METADATA_SCHEMA, SkillsComparison, SkillsProfile, compile_provider_settings, reasoning_control, sanitized_environment
 from eval_quality import judge_relationship, public_axes
 from eval_runner import RUNNER_REVISION, load_runner, verify_image
@@ -33,10 +33,13 @@ def parser():
     mode.add_argument("--list", action="store_true", help="List fixtures; never invokes models")
     mode.add_argument("--validate", action="store_true", help="Validate fixture corpus; never invokes models")
     mode.add_argument("--harness-test", action="store_true", help="Run provider-free stdlib tests (including pinned API integration)")
+    mode.add_argument("--matrix-plan", action="store_true", help="Plan an explicit role/skill content matrix without preparation or inference")
     mode.add_argument("--probe", action="store_true", help="Check existing immutable images without provider inference or acquisition")
     output = p.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Live JSONL events with artifact/report locations; human notices on stderr")
     output.add_argument("--verbose", action="store_true", help="Live human results plus bounded attempt timing/exit diagnostics (no payload dumps)")
+    p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role")
+    p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
     p.add_argument("--runner-root", type=Path, help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling opencode-eval-runner")
     p.add_argument("--cases", help="Comma-separated canonical IDs or skill:source-id selectors")
     p.add_argument("--target", "--skills", dest="target", help="Comma-separated skill names; optionally intersect --cases")
@@ -465,7 +468,21 @@ def main(argv=None, *, report_root=None):
             os.environ["SKILLS_EVAL_RUNNER_ROOT"] = str(runner_root(options))
             suite = unittest.defaultTestLoader.discover(str(ROOT / "scripts" / "tests"))
             return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
-        cases = discover(ROOT)
+        matrix = options.matrix_role is not None
+        if options.matrix_packet is not None and not matrix:
+            raise ValueError("--matrix-packet requires --matrix-role")
+        if options.matrix_plan and not matrix:
+            raise ValueError("--matrix-plan requires --matrix-role")
+        if matrix and (options.validate or options.list or options.comparison != "skill"
+                       or options.baseline_skill_root is not None or options.judge_transport != "opencode"
+                       or options.parallel != 1 or options.json or options.verbose
+                       or not options.cases or options.all):
+            raise ValueError("content matrix requires explicit --cases, one skill, OpenCode judge, sequential execution and no paired/report options")
+        if matrix and options.probe and (options.provider_config or options.auth or options.database
+                                         or options.env or options.artifact_dir):
+            raise ValueError("matrix --probe does not accept credentials, provider settings or artifact-dir; redirect JSON to a private file")
+        cases = (load_response_matrix_packet(ROOT, options.matrix_packet) if options.matrix_packet
+                 else discover(ROOT))
         if options.validate:
             if options.target is not None or options.cases is not None or options.all:
                 cases = select(cases, options)
@@ -480,11 +497,32 @@ def main(argv=None, *, report_root=None):
         root = runner_root(options)
         selected = select(cases, options)
         validate_comparison(options)
+        if matrix and len({case.skill for case in selected}) != 1:
+            raise ValueError("content matrix requires cases from exactly one skill")
+        if matrix and options.matrix_plan:
+            if options.artifact_dir is not None:
+                raise ValueError("--matrix-plan does not write artifacts")
+            runner = load_runner(root)
+            from eval_content_matrix import ContentMatrixProfile
+            import eval_content_matrix as module
+            module.ACTIVE_PROFILE = ContentMatrixProfile(ROOT, runner, options, {}, selected)
+            from runner.eval_cli import run_eval
+            args = runner.cli.parser().parse_args([
+                "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--matrix-plan",
+                "--all", "--iterations", str(options.iterations),
+                "--transport-retries", str(options.transport_retries)])
+            return run_eval(args)
         if options.probe and options.judge_transport != "opencode":
             raise ValueError("--probe verifies OpenCode configuration only; Copilot runtime proof is separate")
         if not options.probe:
             validate_live(options, selected)
-            reporter.budget(call_budget(len(selected), options))
+            budget = call_budget(len(selected), options)
+            if matrix:
+                blocks = budget.pop("pairs")
+                budget = {"blocks": blocks, **{key: 2 * value for key, value in budget.items()}}
+                print(json.dumps({"matrix_budget": budget}), flush=True)
+            else:
+                reporter.budget(budget)
         provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
         freeze_environment(options)  # once, before any runner imports or parallel work
         runner = load_runner(root)
@@ -504,6 +542,30 @@ def main(argv=None, *, report_root=None):
         else:
             options.judge_image_proof = verify_image(runner, options.engine, options.copilot_image, "github-copilot-cli")
         options.judge_image_id = options.judge_image_proof["image_id"]
+        if options.probe and matrix:
+            import tempfile
+            from eval_content_matrix import ContentMatrixProfile
+            from runner.eval_matrix import plan_matrix_blocks, validate_matrix_cells
+            options.model = options.judge_model = "unused/probe"
+            options.auth = options.database = None
+            options.matrix_runner_revision = RUNNER_REVISION
+            options.matrix_judge_relationship = "no-judge-invocation"
+            with tempfile.TemporaryDirectory(prefix="skills-matrix-probe-catalog-") as scratch:
+                catalog = Path(scratch) / "empty.json"
+                catalog.write_text("{}")
+                options.models_catalog = catalog
+                profile = ContentMatrixProfile(ROOT, runner, options, {}, selected)
+                block = plan_matrix_blocks(profile.discover_cases(), select_all=True)[0]
+                with profile.prepare_matrix(block.case, block.iteration, block.order) as cells:
+                    validate_matrix_cells(block, cells)
+                    print(json.dumps({"status": "effective-content-config-verified",
+                                      "schema": "portable-skills/content-matrix-probe/v1",
+                                      "provider_calls": 0, "network": "none",
+                                      "credential_mounts": False,
+                                      "case": block.case.id, "order": list(block.order),
+                                      "treatments": {name: cell.project_metadata["content_matrix"]
+                                                     for name, cell in cells.items()}}))
+            return 0
         if options.probe:
             normalized = SkillsProfile(ROOT, runner, options, "candidate", {}).discover_cases()
             case = next(c for c in normalized if c.id == selected[0].id)
@@ -521,6 +583,19 @@ def main(argv=None, *, report_root=None):
             print("WARNING: --network host shares the host network namespace and weakens isolation.", file=sys.stderr)
         run_id = uuid.uuid4().hex
         options.artifact_dir = artifact_directory(ROOT, options, run_id)
+        if matrix:
+            import eval_content_matrix as module
+            from runner.eval_cli import run_eval
+            options.matrix_runner_revision = RUNNER_REVISION
+            options.matrix_judge_relationship = judge_relationship(options.model, options.judge_model or options.model)
+            module.ACTIVE_PROFILE = module.ContentMatrixProfile(ROOT, runner, options, providers, selected)
+            os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
+            args = runner.cli.parser().parse_args([
+                "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--all",
+                "--target-model", options.model, "--iterations", str(options.iterations),
+                "--transport-retries", str(options.transport_retries),
+                "--artifact-dir", str(options.artifact_dir)])
+            return run_eval(args)
         normalized = SkillsProfile(ROOT, runner, options, "candidate", providers).discover_cases()
         plan = runner.eval_plan.build_run_plan(run_id, normalized, selectors=tuple(c.id for c in selected),
                                                iterations=options.iterations, runtime_parallelism=options.parallel)
@@ -547,3 +622,4 @@ def main(argv=None, *, report_root=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

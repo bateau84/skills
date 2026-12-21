@@ -18,11 +18,15 @@ from eval_runner import build_probe_command
 def effective_agent_matches(actual, expected, plugins):
     if not actual or actual.get("system") != expected["system"]:
         return False
-    # The previously pinned 2.0.23 BrowserConnection.make appended this deny.
-    # Recognize only that exact source-backed rule, never arbitrary extensions.
+    # Pinned OpenCode 2.2.2 BrowserConnection.make appends these two denies
+    # in order (packages/plugin-browser/src/connection.ts at 098aa7fd6).
+    # Recognize only the exact source-backed suffix, never arbitrary extensions.
     suffix = list(expected["permissions"])
     if "opencode.browser" in plugins:
-        suffix.append({"action": "browser", "resource": "*", "effect": "deny"})
+        suffix.extend([
+            {"action": "browser", "resource": "*", "effect": "deny"},
+            {"action": "skill", "resource": "browser", "effect": "deny"},
+        ])
     return actual.get("permissions", [])[-len(suffix):] == suffix
 
 
@@ -140,3 +144,4 @@ def probe_configs(root: Path, runner, options, case, record=None):
                              "workspace_read_only": result["workspace_read_only"],
                              "runner_runtime_evidence": protocol["runtime_evidence"]}
     return results
+

@@ -46,9 +46,13 @@ class ProbeBoundaryTests(unittest.TestCase):
         expected = {"system": "isolated system", "permissions": [deny]}
         actual = {"system": "isolated system", "permissions": [
             {"action": "*", "resource": "*", "effect": "allow"}, deny, deny,
-            {"action": "browser", "resource": "*", "effect": "deny"}]}
+            {"action": "browser", "resource": "*", "effect": "deny"},
+            {"action": "skill", "resource": "browser", "effect": "deny"}]}
         self.assertTrue(effective_agent_matches(actual, expected, ["opencode.browser"]))
         self.assertFalse(effective_agent_matches(actual, expected, []))
+        self.assertFalse(effective_agent_matches(
+            {"system": "isolated system", "permissions": actual["permissions"][:-1]},
+            expected, ["opencode.browser"]))
         actual["permissions"][-1]["effect"] = "allow"
         self.assertFalse(effective_agent_matches(actual, expected, ["opencode.browser"]))
         actual["permissions"][-1] = {"action": "read", "resource": "*", "effect": "deny"}
@@ -80,3 +84,4 @@ class ProbeBoundaryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

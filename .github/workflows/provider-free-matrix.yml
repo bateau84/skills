@@ -1,0 +1,109 @@
+name: Provider-free matrix configuration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/eval_*.py'
+      - 'scripts/run_evals.py'
+      - 'skills/architectural-decision/SKILL.md'
+      - 'skills/architectural-decision/evals/**'
+      - '.github/workflows/provider-free-matrix.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/eval_*.py'
+      - 'scripts/run_evals.py'
+      - 'skills/architectural-decision/SKILL.md'
+      - 'skills/architectural-decision/evals/**'
+      - '.github/workflows/provider-free-matrix.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  effective-content:
+    name: Verify stock four-treatment effective systems
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch pinned public sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Read the same runner revision used by the wrapper; no new independent pin.
+          pin="$(sed -n 's/^RUNNER_REVISION = "\([0-9a-f]\{40\}\)"$/\1/p' scripts/eval_runner.py)"
+          test "${#pin}" = 40
+          runner="$RUNNER_TEMP/opencode-eval-runner"
+          git init -q "$runner"
+          git -C "$runner" remote add origin https://github.com/bateau84/opencode-eval-runner.git
+          git -C "$runner" fetch -q --depth 1 origin "$pin"
+          git -C "$runner" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$runner" rev-parse HEAD)" = "$pin"
+          agents="$RUNNER_TEMP/idea-agents"
+          git init -q "$agents"
+          git -C "$agents" remote add origin https://github.com/bateau84/agents.git
+          git -C "$agents" fetch -q --depth 1 origin 1163ddd9b4127b14dee485853d0e119a0cd8743d
+          git -C "$agents" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$agents" rev-parse HEAD)" = 1163ddd9b4127b14dee485853d0e119a0cd8743d
+          printf 'MATRIX_RUNNER=%s\nMATRIX_ROLE=%s\n' "$runner" "$agents/agents/architect.md" >> "$GITHUB_ENV"
+      - name: Build pinned stock OpenCode image
+        run: docker build -f "$MATRIX_RUNNER/Containerfile" --target opencode -t skills-matrix-probe "$MATRIX_RUNNER"
+      - name: Probe all four effective systems (no credentials or inference)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(docker image inspect skills-matrix-probe --format '{{.Id}}')"
+          python3 -I -B scripts/run_evals.py --matrix-role "$MATRIX_ROLE" \
+            --cases architectural-decision:Decision-02 --probe --image "$image" \
+            --engine docker --runner-root "$MATRIX_RUNNER" > matrix-probe.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("matrix-probe.json").read_text())
+          assert result["status"] == "effective-content-config-verified"
+          assert result["provider_calls"] == 0 and result["credential_mounts"] is False
+          assert result["network"] == "none"
+          cells = result["treatments"]
+          assert set(cells) == {"B", "A", "S", "AS"}
+          assert len({cell["effective_system_sha256"] for cell in cells.values()}) == 4
+          for cell in cells.values():
+              proof = cell["effective_probe"]
+              assert proof["system_sha256"] == cell["effective_system_sha256"]
+              assert proof["provider_calls"] == 0
+              assert proof["runtime_evidence"]["observations"] == []
+          print("PASS: four distinct effective systems; credential-free, zero model calls")
+          PY
+      - name: Probe isolated native skill catalog (no credentials or inference)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(docker image inspect skills-matrix-probe --format '{{.Id}}')"
+          python3 -I -B scripts/run_evals.py --cases architectural-decision:Decision-02 \
+            --probe --image "$image" --engine docker --runner-root "$MATRIX_RUNNER" \
+            --artifact-dir "$RUNNER_TEMP/native-probe-proof" > native-skill-probe.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("native-skill-probe.json").read_text())
+          assert result["status"] == "image-and-effective-config-verified"
+          assert result["provider_calls"] == 0 and result["credential_mounts"] is False
+          assert result["configs"]["baseline"]["skill_ids"] == []
+          assert result["configs"]["candidate"]["skill_ids"] == ["architectural-decision"]
+          assert result["configs"]["judge"]["skill_ids"] == []
+          print("PASS: isolated native skill catalog (availability, not actual loading)")
+          PY
+      - name: Retain provider-free configuration observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: matrix-config-probe
+          path: |
+            matrix-probe.json
+            native-skill-probe.json
+            ${{ runner.temp }}/native-probe-proof/run.json
+          if-no-files-found: ignore
+          retention-days: 14

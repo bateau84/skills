@@ -1,0 +1,153 @@
+"""Controlled-content profile smoke: real runner and synthetic invocation only."""
+import io
+import json
+import os
+import sys
+import tempfile
+from contextlib import redirect_stdout, redirect_stderr
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from eval_cases import discover, digest
+from eval_content_matrix import ContentMatrixProfile, COMMON, matrix_system
+from eval_runner import load_runner, RUNNER_REVISION
+from eval_profile import JUDGE_SCHEMA
+from run_evals import parser
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ContentMatrixTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runner = load_runner(Path(os.environ.get("SKILLS_EVAL_RUNNER_ROOT", str(ROOT.parent / "opencode-eval-runner"))))
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        role = self.root / "architect.md"
+        role.write_text("---\nmode: subagent\n---\nProfessional charter.\n")
+        catalog = self.root / "catalog.json"
+        catalog.write_text("{}")
+        self.options = parser().parse_args(["--matrix-role", str(role), "--cases",
+                                            "architectural-decision:Decision-02",
+                                            "--model", "provider/target", "--judge-model", "provider/judge",
+                                            "--models-catalog", str(catalog)])
+        self.options.target_image_id = self.options.judge_image_id = "a" * 64
+        self.options.target_image_proof = {"image_id": self.options.target_image_id}
+        self.options.matrix_runner_revision = RUNNER_REVISION
+        self.options.matrix_judge_relationship = "different-selectors-unverified"
+        self.selected = tuple(c for c in discover(ROOT) if "architectural-decision:Decision-02" in c.selectors)
+        self.assertEqual(len(self.selected), 1)
+        self.probe = Mock(side_effect=lambda runner, options, workspace, config, scratch, expected: {
+            "scope": "synthetic-test-only", "system_sha256": digest(expected["system"].encode()),
+            "provider_calls": 0})
+        self.profile = ContentMatrixProfile(ROOT, self.runner, self.options, {}, self.selected, probe=self.probe)
+
+    def test_matrix_equal_payloads_and_no_case_rubric_in_target_config(self):
+        from runner.eval_matrix import plan_matrix_blocks, validate_matrix_cells
+        block = plan_matrix_blocks(self.profile.discover_cases(), select_all=True)[0]
+        with self.profile.prepare_matrix(block.case, 1, block.order) as cells:
+            validate_matrix_cells(block, cells)
+            self.assertEqual(self.probe.call_count, 4)
+            for name, cell in cells.items():
+                system = json.loads(cell.target_spec.config.read_text())["agents"]["eval-target"]["system"]
+                self.assertEqual(system, matrix_system(self.profile.role, self.profile.skill, name))
+                self.assertTrue(system.startswith(COMMON))
+                self.assertNotIn(block.case.project_data["expectations"][0], system)
+                self.assertFalse(list(cell.target_spec.workspace.iterdir()))
+                self.assertFalse(list(cell.target_spec.config_root.iterdir()))
+                self.assertTrue(cell.target_spec.require_local_image)
+            self.assertEqual(cells["B"].provenance.role_sha256, None)
+            self.assertEqual(cells["A"].provenance.role_sha256, cells["AS"].provenance.role_sha256)
+            self.assertEqual(cells["S"].provenance.skills_sha256, cells["AS"].provenance.skills_sha256)
+
+    def test_runner_round_trip_with_criterion_measures(self):
+        from container.runtime_evidence import build_runtime_evidence
+        from runner.eval_cli import run_eval
+        from runner.eval_metrics import load_verified_metrics
+        import eval_content_matrix as module
+
+        def fake_invoke(spec):
+            checks = self.profile.cases[0].project_data
+            text = "synthetic decision"
+            if spec.agent == "eval-judge":
+                text = json.dumps({"schema": JUDGE_SCHEMA, "passed": True,
+                    "expectations": [{"id": f"E{i+1}", "met": True, "evidence": "synthetic"}
+                                     for i in range(len(checks["expectations"]))],
+                    "violations": [{"id": f"N{i+1}", "violated": False, "evidence": "synthetic"}
+                                   for i in range(len(checks["must_not"]))],
+                    "trap_observed": False, "trap_evidence": "synthetic", "summary": "synthetic"})
+            return 0, {"schema": "opencode-eval-runner/v1", "transport": "opencode",
+                       "model": spec.model, "reasoning": "provider-default", "reasoning_source": "provider-default",
+                       "agent": spec.agent, "skill": spec.skill, "exit_code": 0, "text": text, "stderr": "",
+                       "tools": [], "actions": [], "skills_loaded": [], "session_id": "synthetic",
+                       "runtime_evidence": build_runtime_evidence({"capture_started": True, "capture_ended": True,
+                           "records": [], "observer_failures": 0, "callback_failures": 0, "issues": []})}
+        invoker = Mock(side_effect=fake_invoke)
+        artifacts = self.root / "artifacts"
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE",
+            "--matrix", "--all", "--target-model", self.options.model, "--artifact-dir", str(artifacts)])
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(module, "ACTIVE_PROFILE", self.profile):
+            self.assertEqual(run_eval(args, stdout=out, stderr=err, invoker=invoker), 0, err.getvalue())
+        self.assertEqual(invoker.call_count, 8)
+        result = load_verified_metrics(artifacts)["matrix_contrasts"]["blocks"][0]
+        self.assertTrue(result["eligible"])
+        measures = result["metrics"]
+        self.assertEqual(measures["project.criterion-e1"]["contrasts"]["combined"], 0)
+        self.assertEqual(measures["project.rubric-satisfaction"]["values"]["B"], 1)
+
+    def test_wrapper_plan_no_preparation_or_provider(self):
+        from run_evals import main
+        out, err = io.StringIO(), io.StringIO()
+        with patch("run_evals.load_runner", return_value=self.runner), patch(
+                "run_evals.verify_image", side_effect=AssertionError("image probe")) as image, patch(
+                "eval_content_matrix.ContentMatrixProfile.prepare_matrix",
+                side_effect=AssertionError("matrix prepared")) as prepare, redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(main(["--matrix-role", str(self.options.matrix_role), "--matrix-plan",
+                "--cases", "architectural-decision:Decision-02", "--iterations", "4"]), 0, err.getvalue())
+        image.assert_not_called()
+        prepare.assert_not_called()
+        plan = json.loads(out.getvalue())
+        self.assertEqual(plan["nominal_target_calls"], 16)
+        self.assertEqual(plan["maximum_judge_attempts"], 16)
+
+    def test_curated_response_packet_preserves_negative_rules_and_provenance(self):
+        from eval_cases import load_response_matrix_packet
+        from run_evals import main
+        source = {"revision": "a" * 40, "path": "evals/profession.json", "case": "x"}
+        packet = {"schema": "idea/response-matrix-packet/v1", "mode": "response",
+            "skill": "architectural-decision", "common_instruction": "Respond only.",
+            "cases": [{"id": "professional", "name": "professional decision", "source": source,
+                "prompt": "Choose a bounded architecture.", "expectations": ["Preserve given requirements"],
+                "negative_expectations": ["No false claim of implementation"],
+                "trap": "speculative design", "evaluation": {"mode": "response", "purpose": "boundary",
+                    "criterion_types": {"E1": "outcome", "N1": "outcome", "T1": "outcome"}}}]}
+        path = self.root / "packet.json"
+        path.write_text(json.dumps(packet))
+        case, = load_response_matrix_packet(ROOT, path)
+        self.assertTrue(case.id.startswith("AGENT-RESPONSE-"))
+        self.assertEqual(case.negative, ("No false claim of implementation",))
+        self.assertEqual(case.source_origin, source)
+        out, err = io.StringIO(), io.StringIO()
+        with patch("run_evals.load_runner", return_value=self.runner), redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(main(["--matrix-role", str(self.options.matrix_role), "--matrix-packet",
+                str(path), "--matrix-plan", "--cases", "architectural-decision:professional"]), 0, err.getvalue())
+        self.assertEqual(json.loads(out.getvalue())["nominal_target_calls"], 4)
+        packet["mode"] = "runtime"
+        path.write_text(json.dumps(packet))
+        with self.assertRaisesRegex(ValueError, "explicit response"):
+            load_response_matrix_packet(ROOT, path)
+
+    def test_failed_effective_system_proof_prevents_block(self):
+        self.probe.side_effect = None
+        self.probe.return_value = {"system_sha256": "wrong"}
+        block = self.profile.cases[0]
+        with self.assertRaisesRegex(ValueError, "effective system digest mismatch"):
+            with self.profile.prepare_matrix(block, 1, ("B", "A", "AS", "S")):
+                self.fail("must fail before inference")
