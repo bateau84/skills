@@ -109,8 +109,7 @@ system against the intended content, plus empty workspace/catalog and complete
 no-tool evidence. Live execution repeats preflight for every cell before the
 block begins. This is effective configuration evidence, not interception or
 verification of the actual provider request. The live target must also retain
-complete no-tool evidence. A provider-backed run has not yet qualified this
-profile.
+complete no-tool evidence. This preflight does not prove that the provider received the exact requested instruction payload.
 
 Use explicit `--cases` from one skill, one role document, OpenCode target and
 judge, and sequential blocks. No `--all` or paired revision/companion
@@ -154,6 +153,55 @@ IDs, and reports unresolved cells separately. It does not mutate the run or
 load provider configuration. For detailed textual judge evidence inspect the
 private artifacts locally. A behavioral FAIL with complete evidence is a
 valid experimental observation, not an invocation failure.
+
+### Analytical matrix reports
+
+A completed live matrix publishes a private Markdown report for every selected
+skill and case, grouping all repetitions of that case. The report leads with
+a prose interpretation of the recorded approaches and concrete rubric findings.
+The grade, judge evidence, and matched-repetition measurements follow as support.
+A separate analyst model synthesizes the retained target responses and judge
+findings without regrading them or modifying the original run artifacts.
+It does not establish causality or statistical significance and cannot treat
+non-evidence as a failed behavioral criterion.
+
+The analyst defaults to the selected judge model and its reasoning control.
+An explicit `--report-model provider/model` and optional `--report-reasoning`
+select a different analysis configuration. The plan and live invocation budget
+include at most one additional analyst attempt **per case**, not per treatment
+or repetition. Cases without any behavioral evidence require no analyst call.
+Use `--no-report-inference` to generate only prose derived from retained judge
+assessments and measurements. Provider requests, token usage and monetary cost
+are not inferred from invocation counts.
+
+To interpret an existing run without rerunning its targets or judges:
+
+```sh
+uv run --no-project python -I -B scripts/run_evals.py \
+  --matrix-report .skill-evals/<run-artifact-directory> \
+  --report-model "$JUDGE_MODEL" --report-reasoning medium \
+  --engine podman --image "$IMAGE" \
+  --models-catalog "$HOME/.cache/opencode/models.json"
+```
+
+For an offline report, omit `--report-model`, `--report-reasoning`,
+image and provider options. If the original run used a curated
+`--matrix-packet`, supply the same packet. Reporting verifies the finalized
+matrix records, their evidence identities, and the original fixture/rubric
+hashes; it refuses changed fixtures, incomplete plans and tampered evidence.
+It performs no target or judge inference. The optional isolated analyst receives
+the verified case rubric, retained target responses and recorded judge evidence
+for that case; this is a new provider call and may involve sensitive eval data.
+
+The terminal prints the new report index (`results.md`), with links to
+`<skill>/<case>.md`. A private `provenance.json` identifies the source run,
+source artifacts, report hashes, analyst model and invocation status. The
+default live output is a fresh sibling of the run directory; report-only mode
+uses a new `.skill-evals/report-<id>` directory. An explicit, unused
+`--artifact-dir` in report-only mode selects a separate destination. The original
+run and the latest paired report are unchanged. If synthesis fails, recorded
+observations are still published and the command exits 2, without changing the
+experimental verdict. No automatic skill or role edits follow.
 
 ### Professional role response packets
 
