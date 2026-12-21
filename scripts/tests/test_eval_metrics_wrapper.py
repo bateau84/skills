@@ -28,7 +28,7 @@ class MetricsWrapperTests(unittest.TestCase):
         with patch.object(wrapper, "load_runner", return_value=runner), \
                 patch.object(wrapper, "_isolated_launch", return_value=True), \
                 patch.object(wrapper.sys, "stderr", io.StringIO()) as stderr:
-            self.assertEqual(wrapper.main(["run"]), 2)
+            self.assertEqual(wrapper.main(["run", "--runner-root", "runner"]), 2)
             self.assertNotIn("PRIVATE_RESULT", stderr.getvalue())
 
     def test_live_options_rejected_before_runner_or_provider_access(self):
