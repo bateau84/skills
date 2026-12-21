@@ -118,29 +118,19 @@ run_stage() {
 }
 run_stage spec-calibration run_reader spec-calibration --artifact-dir "$out/spec-calibration" "${live[@]}"
 if [[ $mode == --calibrate ]]; then exit "$status"; fi
-assessment+=(--assessment-reader spec-calibration "$out/spec-calibration")
 for level in "${levels[@]}"; do
   run_stage "qual-$level" interview "$level" --artifact-dir "$out/qual-$level" "${live[@]}"
-  assessment+=(--assessment-qualification "$level" "$out/qual-$level")
 done
 for task in "${tasks[@]:1}"; do
   if [[ $task == test-handoff ]]; then
     run_reader "$task" --reader-plan
   fi
   run_stage "$task" run_reader "$task" --artifact-dir "$out/$task" "${live[@]}"
-  assessment+=(--assessment-reader "$task" "$out/$task")
 done
-"${runner[@]}" "${assessment[@]}" --assessment-export "$out/originals"
-# Scope model-written adjudication to AST#1; archive includes every case/reader/control and interview.
-assessment_status=0
-"${runner[@]}" "${assessment[@]}" --assessment-focus AST#1 \
-  --report-model "$JUDGE_MODEL" --report-reasoning medium --engine podman \
-  --image "$IMAGE" --models-catalog "$out/models.json" --artifact-dir "$out/assessment" || assessment_status=$?
-if [[ $assessment_status != 0 && ! -f "$out/assessment/results.md" ]]; then
-  echo "Assessment failed before publication; retained directory: $out" >&2
-  exit "$assessment_status"
-fi
-uv run --no-project python -I -B scripts/package_handoff.py "$out" --specifier-followup
+# Artifact publication is independently resumable. The finalizer publishes
+# evidence before any optional assessment, even if the assessment cannot run.
+finalize_status=0
+bash scripts/specifier_finalize.sh "$source_dir" "$out" --live || finalize_status=$?
+if [[ $finalize_status != 0 ]]; then exit "$finalize_status"; fi
 archive_complete=1
-if [[ $assessment_status != 0 ]]; then exit "$assessment_status"; fi
 exit "$status"

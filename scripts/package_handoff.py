@@ -37,10 +37,13 @@ def verify_answers(entries):
             raise ValueError(f"Original answer hash mismatch: {entry['label']}")
 
 
-def collect(directory, *, followup=False):
+def collect(directory, *, followup=False, evidence_only=False, originals_dir=None, assessment_dir=None):
     """Allowlist review files; bind each report to the original-answer export."""
-    require_directory(directory / "originals")
-    originals = read_file(directory / "originals" / "answers.json")
+    if evidence_only and not followup:
+        raise ValueError("evidence-only packaging requires a Specifier follow-up")
+    originals_dir = originals_dir or directory / "originals"
+    require_directory(originals_dir)
+    originals = read_file(originals_dir / "answers.json")
     answers = json.loads(originals)
     tasks = FOLLOWUP_TASKS if followup else TASKS
     if answers["schema"] != "idea/original-answers/v1" or set(answers["readers"]) != set(tasks):
@@ -104,7 +107,18 @@ def collect(directory, *, followup=False):
                     or raw["manifest_sha256"] != meta["manifest_sha256"]):
                 raise ValueError(f"{level} qualification report provenance mismatch")
             files.update({f"qualification/{level}/{name}": content for name, content in values.items()})
-        assessment = directory / "assessment"
+        if evidence_only:
+            files["README.md"] = (
+                "# Specifier follow-up evidence\n\n"
+                "All evaluation reports, original producer and reader answers, and qualification answers "
+                "are included. No independent assessment or progression verdict is included. "
+                "Read the individual results.md and provenance.json files. These are written evaluations, "
+                "not implemented or executed tests. Report and answer hashes and report-to-export identities "
+                "were checked. Full evidence verification requires the original local sealed runs. "
+                "Review model-written text before sharing. No raw logs, provider config or model catalog are included.\n"
+            ).encode("utf-8")
+            return files
+        assessment = assessment_dir or directory / "assessment"
         require_directory(assessment)
         body, raw = (read_file(assessment / name) for name in ("results.md", "provenance.json"))
         meta = json.loads(raw)
@@ -148,11 +162,12 @@ def collect(directory, *, followup=False):
     return files
 
 
-def package(directory, *, followup=False):
+def package(directory, *, followup=False, evidence_only=False, originals_dir=None, assessment_dir=None, destination=None):
     require_directory(directory)
     directory = directory.resolve(strict=True)
-    destination = directory.with_name(directory.name + ".tar.gz")
-    files = collect(directory, followup=followup)
+    destination = destination or directory.with_name(directory.name + ("-evidence.tar.gz" if evidence_only else ".tar.gz"))
+    files = collect(directory, followup=followup, evidence_only=evidence_only,
+                    originals_dir=originals_dir, assessment_dir=assessment_dir)
     return write_archive(destination, files)
 
 
@@ -179,9 +194,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("handoff_directory", type=Path)
     parser.add_argument("--specifier-followup", action="store_true", help="Package the complete Specifier pilot")
+    parser.add_argument("--evidence-only", action="store_true", help="Package Specifier evidence without requiring assessment")
+    parser.add_argument("--originals-dir", type=Path, help="Separate verified answer export directory")
+    parser.add_argument("--assessment-dir", type=Path, help="Separate assessment report directory")
+    parser.add_argument("--destination", type=Path, help="New archive path; never overwrite")
     args = parser.parse_args()
     try:
-        destination = package(args.handoff_directory, followup=args.specifier_followup)
+        destination = package(args.handoff_directory, followup=args.specifier_followup,
+                              evidence_only=args.evidence_only, originals_dir=args.originals_dir,
+                              assessment_dir=args.assessment_dir, destination=args.destination)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"Could not package handoff: {exc}", file=sys.stderr)
         return 2

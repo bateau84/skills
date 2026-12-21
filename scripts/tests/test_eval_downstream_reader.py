@@ -473,6 +473,23 @@ class DownstreamReaderTests(unittest.TestCase):
         self.assertIn("scope_limit", data)
         self.assertNotIn("answers", data["readers"]["neutral"])
 
+    def test_followup_prompt_retains_missing_information_and_focused_answers(self):
+        import eval_independent as audit
+        data = {"files": {"specifier.md": "x" * 62000}, "readers": {
+            "spec-as": {"measurements": {"AST#1": "x" * 1000},
+                        "answers": [["scenario#0", "a" * 18000],
+                                    ["reference#0", "b" * 18000],
+                                    ["incomplete#0", "c" * 10000],
+                                    ["AST#1", "d" * 10000]]}}}
+        grades = {"producer": [], "readers": {"spec-as": []}}
+        audit.fit(data, grades, protected=True)
+        retained = dict(data["readers"]["spec-as"]["answers"])
+        self.assertEqual(retained, {"incomplete#0": "c" * 10000, "AST#1": "d" * 10000})
+        self.assertIn("spec-as/scenario#0", data["scope_limit"])
+        self.assertIn("spec-as/reference#0", data["scope_limit"])
+        self.assertIn("do not infer causes", data["scope_limit"])
+        self.assertLessEqual(len(audit.encode(dict(data, recorded_grades=grades)).encode()), 105000)
+
     def test_calibration_trials_and_evidence_export(self):
         import eval_independent as audit
         from runner.eval_cli import run_eval

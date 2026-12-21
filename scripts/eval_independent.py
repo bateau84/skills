@@ -96,8 +96,35 @@ def fit(data, grades, *, protected=False):
         data["scope_limit"] += " Raw interview answers omitted for prompt size; qualification verdicts are not independent inspection."
         for interview in data["qualifications"].values():
             interview.pop("answers", None)
+    if size() > 105000 and protected and any(k in FOLLOWUP for k in data["readers"]):
+        # The retained measurements are available in the original reports.
+        # Keep verbatim focused answers before spending prompt space on metrics.
+        for values in data["readers"].values():
+            values.pop("measurements", None)
+        data["scope_limit"] = data.get("scope_limit", "") + " Reader measurements omitted for prompt size; see the full reports."
+    if size() > 105000 and protected and any(k in FOLLOWUP for k in data["readers"]):
+        # The complete scenario/reference controls are useful calibration
+        # contrasts but lower priority than the failed missing-information
+        # control and the selected producer/recipient work sample.
+        omitted = []
+        for key in ("spec-b", "spec-a", "spec-s", "spec-as"):
+            values = data["readers"].get(key, {})
+            if "answers" not in values:
+                continue
+            keep = []
+            for label, answer in values["answers"]:
+                if label in ("scenario#0", "reference#0"):
+                    omitted.append(key + "/" + label)
+                else:
+                    keep.append([label, answer])
+            values["answers"] = keep
+        if omitted:
+            data["scope_limit"] = data.get("scope_limit", "") + (
+                " Original positive-control answers omitted for prompt size (" + ", ".join(omitted) +
+                "). The corresponding recorded grades remain; do not infer causes from omitted answers. "
+                "The full export contains all originals. Missing-information controls and focused handoff answers remain.")
     if size() > 105000:
-        raise ValueError("assessment exceeds prompt budget. Select fewer readers or use --assessment-focus AST#1")
+        raise ValueError("assessment exceeds prompt budget after bounded scope reduction; use the evidence archive or select fewer readers")
 
 
 def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qualifications=()):

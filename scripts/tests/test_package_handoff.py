@@ -108,7 +108,27 @@ class HandoffArchiveTests(unittest.TestCase):
                 "packet_sha256": level + "-packet", "report_sha256": hashlib.sha256(result).hexdigest(),
                 "answers_sha256": hashlib.sha256(raw).hexdigest()}))
             qualifications[level] = {"run": level, "manifest": level + "-manifest", "packet": level + "-packet"}
-        assessment = self.root / "assessment"
+        # Original responses and qualification reports must be shareable even
+        # before the independent assessment exists or if its provider fails.
+        evidence = package(self.root, followup=True, evidence_only=True)
+        self.assertEqual(evidence.name, "handoff-evidence.tar.gz")
+        with tarfile.open(evidence) as archive:
+            self.assertEqual(len(archive.getnames()), 22)
+            self.assertIn("originals/answers.json", archive.getnames())
+            self.assertIn("qualification/personal/answers.json", archive.getnames())
+            self.assertFalse(any(n.startswith("assessment/") for n in archive.getnames()))
+            self.assertIn("No independent assessment", archive.extractfile("README.md").read().decode())
+            self.assertNotIn("auth.json", archive.getnames())
+        # A separate finalization directory can be used without touching the
+        # completed pilot or its existing export.
+        new = self.root.parent / "finalizing"
+        new.mkdir()
+        export = new / "originals"
+        shutil.copytree(self.root / "originals", export)
+        separate = package(self.root, followup=True, evidence_only=True, originals_dir=export,
+                           destination=new / "evidence.tar.gz")
+        self.assertTrue(separate.is_file())
+        assessment = new / "assessment"
         assessment.mkdir()
         body = b"Advisory result"
         (assessment / "results.md").write_bytes(body)
@@ -122,7 +142,7 @@ class HandoffArchiveTests(unittest.TestCase):
             "manifest": "producer-manifest", "complete": True, "stage_sha256": stages,
             "report_sha256": hashlib.sha256(body).hexdigest(), "qualifications": qualifications,
             "readers": {name: {k: v[k] for k in ("run", "manifest", "packet")} for name, v in sources.items()}}))
-        self.assertEqual(package(self.root, followup=True), self.archive)
+        self.assertEqual(package(self.root, followup=True, originals_dir=export, assessment_dir=assessment), self.archive)
         with tarfile.open(self.archive) as archive:
             self.assertEqual(len(archive.getnames()), 28)
             self.assertIn("qualification/personal/answers.json", archive.getnames())
@@ -131,8 +151,40 @@ class HandoffArchiveTests(unittest.TestCase):
         self.archive.unlink()
         (assessment / "adjudication.txt").write_text("tampered")
         with self.assertRaisesRegex(ValueError, "Assessment text hash mismatch"):
-            package(self.root, followup=True)
+            package(self.root, followup=True, originals_dir=export, assessment_dir=assessment)
         self.assertFalse(self.archive.exists())
+
+    def test_finalize_packages_before_assessment_even_when_plan_fails(self):
+        script = SCRIPT.with_name("specifier_finalize.sh")
+        bin_dir = self.root.parent / "final-bin"
+        bin_dir.mkdir()
+        log = self.root.parent / "final-calls"
+        stub = bin_dir / "uv"
+        stub.write_text("""#!/bin/bash
+printf '%s\\n' "$*" >> "$CALL_LOG"
+case "$*" in
+  *--assessment-focus*) exit 2 ;;
+esac
+exit 0
+""")
+        stub.chmod(0o700)
+        env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"], CALL_LOG=str(log))
+        completed = subprocess.run(["bash", str(script), str(self.root), str(self.root)],
+                                   env=env, capture_output=True, text=True)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        text = log.read_text()
+        self.assertEqual(text.count("--check-stage"), 9)
+        self.assertIn("--assessment-export", text)
+        self.assertIn("--evidence-only", text)
+        self.assertNotIn("--assessment-focus", text)
+        self.assertNotIn("--report-model", text)
+        log.unlink()
+        failed = subprocess.run(["bash", str(script), str(self.root), str(self.root), "--live"],
+                                env=env, capture_output=True, text=True)
+        self.assertEqual(failed.returncode, 2)
+        text = log.read_text()
+        self.assertLess(text.index("--evidence-only"), text.index("--assessment-focus"))
+        self.assertNotIn("--report-model", text)
 
     def test_corrupt_report_refused(self):
         (self.root / "neutral-report-0123456789ab" / "results.md").write_text("changed")
