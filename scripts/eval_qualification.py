@@ -255,6 +255,10 @@ def verified_interview(runner, source, packet):
     try:
         source = Path(source).resolve(strict=True)
         metrics = runner.eval_metrics.load_verified_metrics(source)
+        from eval_rejudge import verify_derived
+        retained = verify_derived(runner, source, metrics)
+        if retained is not None:
+            metrics["retained_judgment"] = retained
         owner = strict_json((source / ".eval-run-owner.json").read_text())
         store = runner.eval_artifacts.RunArtifactStore(source, owner["run_id"])
         questions = {q["id"]: q for q in packet["questions"]}
@@ -340,6 +344,9 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
              "No general certification or aggregate hiring score.", "",
              f"{len(interview['complete_matched_questions'])} complete matched question/repetition(s) across "
              f"{len(interview['questions'])} selected questions. A missing verdict is non-evidence, not a professional failure.", ""]
+    if metrics.get("retained_judgment"):
+        lines[4:4] = [f"Rejudged original target responses from run `{metrics['retained_judgment']['source_run']}`. "
+                      "No new target calls; target timings are historical. Judge controls are recorded separately.", ""]
     text, provenance = None, {"status": "not-requested", "attempts": 0}
     if analyst is not None:
         text, provenance = analyst(interview)
@@ -384,7 +391,8 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
         "answers_sha256": digest(answers.encode()),
         "packet_sha256": interview["packet_sha256"], "role_sha256": labels, "controls": interview["controls"],
         "source_artifacts": [r["source"] for r in records], "complete_matched_questions": interview["complete_matched_questions"],
-        "analyst": provenance, "analysis_text": text}, ensure_ascii=False, indent=2) + "\n")
+        "analyst": provenance, "analysis_text": text,
+        **({"retained_judgment": metrics["retained_judgment"]} if metrics.get("retained_judgment") else {})}, ensure_ascii=False, indent=2) + "\n")
     return 2 if analyst is not None and text is None and provenance["status"] != "no-behavioral-evidence" else 0
 
 

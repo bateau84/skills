@@ -146,6 +146,36 @@ class QualificationTests(unittest.TestCase):
             "Recorded answer length: 6 whitespace-separated words, 39 characters (not tokens)."), 6)
         self.assertEqual((report / "results.md").stat().st_mode & 0o777, 0o600)
         self.assertEqual(before, {p: p.read_bytes() for p in artifacts.rglob("*.json")})
+        # Recover the same interview after a judge routing failure. The canonical
+        # runner must execute only the new judges; original answers stay sealed.
+        import eval_rejudge as recovery
+        failed = self.root / "failed"
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_qualification:ACTIVE_PROFILE",
+                                                   "--all", "--iterations", "2", "--artifact-dir", str(failed)])
+        def no_route(spec):
+            code, result = invoke(spec)
+            if spec.agent == "eval-judge":
+                result.update(exit_code=1, stderr="", stdout=json.dumps({"type": "error",
+                    "error": {"type": "provider.no-route", "message": "Model unavailable: provider/judge"}}))
+            return code, result
+        with patch.object(qual, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=profile.observe_invoker(no_route), stdout=io.StringIO()), 1)
+        failed_bytes = {p: p.read_bytes() for p in failed.rglob("*.json")}
+        recovered = self.root / "recovered"
+        judge_calls = []
+        def judge_only(spec):
+            self.assertEqual(spec.agent, "eval-judge")
+            judge_calls.append(spec.agent)
+            return invoke(spec)
+        self.assertEqual(recovery.run_rejudge(self.runner, failed, recovered, profile, iterations=2,
+                                             invoker=judge_only), 0)
+        rm, ri = qual.verified_interview(self.runner, recovered, self.packet)
+        self.assertEqual(len(judge_calls), 6)
+        self.assertEqual(rm["retained_judgment"]["new_target_calls"], 0)
+        self.assertEqual(len(ri["complete_matched_questions"]), 2)
+        self.assertEqual(failed_bytes, {p: p.read_bytes() for p in failed.rglob("*.json")})
+        with self.assertRaises(ValueError):
+            recovery.source_plan(self.runner, artifacts)
         # Offline report must not prepare image, credentials or inference.
         with patch("run_evals.load_runner", return_value=self.runner), patch(
                 "run_evals.verify_image", side_effect=AssertionError("image")) as image, patch.object(
