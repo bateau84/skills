@@ -40,8 +40,11 @@ alongside evaluation records.
 The export contains per-case/iteration/side, target and judge attempts, retries,
 failure counts, measured attempt duration, recorded output character counts,
 observed boundary tool starts, and source evidence IDs. Unsupported or missing
-telemetry is null, including token use and actual monetary cost until the
-runner supplies a normalized usage contract. This is an operational measurement
+telemetry remains null. When intact OpenCode root-session step events are
+retained, `observed_root_step_usage` exposes reported noncached input, output,
+reasoning, cache read/write tokens and reported cost. It is not whole-session
+accounting (child sessions and missing events may be excluded), and actual
+billed cost and total token usage remain null. This is an operational measurement
 view, not a replacement for the existing skill behavior scores and comparative
 reports. It does not classify skill benefit or run a new experiment. Older
 complete runs using the verified artifact contracts can be exported without
@@ -53,7 +56,7 @@ The execution dependency is the **clean checkout**, not an arbitrary executable
 found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
-  at `5cc0a25adfc0b770e314670ee5cae8a204c93353`.
+  at `145b3fa71b5c820836ac92b43191aa354df466f6`.
 - Resolution: `--runner-root /path/to/opencode-eval-runner`, then
   `SKILLS_EVAL_RUNNER_ROOT`, then the local sibling `../opencode-eval-runner`
   relative to this repository (not the current shell directory). In nested
@@ -90,15 +93,15 @@ documented explicit build procedure is, for example:
 ```sh
 # Explicit acquisition/build operations; NOT performed by this harness.
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target opencode -t skills-eval-opencode:5cc0a25 \
+  --target opencode -t skills-eval-opencode:145b3fa \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-opencode:5cc0a25 --format '{{.Id}}'
+podman image inspect skills-eval-opencode:145b3fa --format '{{.Id}}'
 
 # Only if a Copilot judge is intentionally needed:
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target copilot -t skills-eval-copilot:5cc0a25 \
+  --target copilot -t skills-eval-copilot:145b3fa \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-copilot:5cc0a25 --format '{{.Id}}'
+podman image inspect skills-eval-copilot:145b3fa --format '{{.Id}}'
 ```
 
 Keep the full printed IDs. A host OpenCode installation of a different version
