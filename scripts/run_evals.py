@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eval_cases import discover, digest, strict_json, load_response_matrix_packet
 from eval_profile import METADATA_SCHEMA, SkillsComparison, SkillsProfile, compile_provider_settings, reasoning_control, sanitized_environment
 from eval_quality import judge_relationship, public_axes
-from eval_runner import RUNNER_REVISION, load_runner, verify_image
+from eval_runner import RUNNER_REVISION, load_runner, resolve_runner_root, verify_image
 from eval_reporting import EvalReporter, boundary_error, invocation_return_state, terminal_text
 from eval_matrix_debug import MatrixDebug, host_detail
 from eval_matrix_report import load_cases as load_matrix_cases, publish as publish_matrix_report, analyze as analyze_matrix_case
@@ -53,7 +53,7 @@ def parser():
     p.add_argument("--qualification-candidate", type=Path, help="Optional revised role Markdown body for qualification")
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
-    p.add_argument("--runner-root", type=Path, help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling opencode-eval-runner")
+    p.add_argument("--runner-root", type=Path, help="Exact clean checkout; default SKILLS_EVAL_RUNNER_ROOT or pinned worktree from local sibling")
     p.add_argument("--cases", help="Comma-separated canonical IDs or skill:source-id selectors")
     p.add_argument("--target", "--skills", dest="target", help="Comma-separated skill names; optionally intersect --cases")
     p.add_argument("--all", action="store_true", help="Explicitly select all cases in selected targets (or entire corpus)")
@@ -168,7 +168,7 @@ def call_budget(case_count, options):
 
 
 def runner_root(options):
-    return options.runner_root or Path(os.environ.get("SKILLS_EVAL_RUNNER_ROOT", str(ROOT.parent / "opencode-eval-runner")))
+    return resolve_runner_root(ROOT.parent / "opencode-eval-runner", options.runner_root)
 
 
 def freeze_environment(options):
@@ -610,6 +610,9 @@ def qualification_command(root, options, catalog_lifetime):
 
 def main(argv=None, *, report_root=None):
     options = parser().parse_args(argv)
+    # Preserve an intentional explicit root before provider environment filtering.
+    if options.runner_root is None and os.environ.get("SKILLS_EVAL_RUNNER_ROOT"):
+        options.runner_root = Path(os.environ["SKILLS_EVAL_RUNNER_ROOT"])
     reporter = EvalReporter(json_output=options.json, verbose=options.verbose)
     catalog_lifetime = ExitStack()
     try:
@@ -700,11 +703,11 @@ def main(argv=None, *, report_root=None):
             for case in cases:
                 print(f"{case.id}\tskill:{case.skill}\t{case.skill}:{case.source_id}")
             return 0
-        root = runner_root(options)
         selected = select(cases, options)
         validate_comparison(options)
         if matrix and len({case.skill for case in selected}) != 1:
             raise ValueError("content matrix requires cases from exactly one skill")
+        root = runner_root(options)
         if matrix and options.matrix_plan:
             if options.artifact_dir is not None:
                 raise ValueError("--matrix-plan does not write artifacts")
