@@ -619,8 +619,26 @@ judges. Each additional full producer repetition adds 16 reads and 16 judges.
 No production or independent assessment calls. A behavioral failure continues
 the batch and returns 1 at the end. Operational errors stop the helper.
 Every live run uses a fresh directory alongside RUN. It prints report paths
-and exports the original answers locally. Keep the private text local unless
-you have reviewed it for sharing.
+and exports the original answers locally. After the three runs and successful
+export, it also creates OUT.tar.gz alongside that directory, even if the
+behavioral verdicts return exit 1. The archive contains the three reports,
+their provenance and the original producer and reader answers. Send the
+single archive for review instead of choosing individual files. It is not
+a replayable source run: raw invocation logs, provider configuration and
+other run files remain local. The archive is private (mode 0600); review
+model-written text before sharing.
+
+To package an already completed handoff (OUT is its printed directory)
+without rerunning any evaluations:
+
+```sh
+uv run --no-project python -I -B scripts/package_handoff.py "$OUT"
+```
+
+Packaging checks report hashes and their correspondence to the exported
+answers. Missing, ambiguous or mismatched reports fail with exit 2 rather
+than publishing a misleading bundle. Existing archives are not overwritten.
+A plan-only run does not create an archive.
 
 For individual calibration use --matrix-reader-run with the original v2
 matrix packet and architect-idea-actionability.v4.json. The three checks and

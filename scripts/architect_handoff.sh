@@ -46,4 +46,5 @@ for task in "${tasks[@]}"; do
 done
 "${runner[@]}" "${assessment[@]}" --assessment-export "$out/originals"
 echo "Local handoff reports and private original answers: $out"
+uv run --no-project python -I -B scripts/package_handoff.py "$out"
 exit "$status"
