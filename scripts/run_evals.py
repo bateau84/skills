@@ -44,6 +44,10 @@ def parser():
     mode.add_argument("--matrix-reader-run", type=Path, help="Assess comprehension or actionability of answers in an existing finalized matrix run")
     p.add_argument("--independent-assessment", type=Path, metavar="AGENTS_ROOT",
                    help="With --matrix-report, verify Architect evidence and plan four calls. Supply --report-model to execute.")
+    p.add_argument("--assessment-focus", action="append", default=[], metavar="CELL",
+                   help="Keep original responses for a producer label like AST#1 and associated readers")
+    p.add_argument("--assessment-export", type=Path, metavar="DIR",
+                   help="Export original verified answers to a fresh private directory without inference")
     p.add_argument("--assessment-reader", nargs=2, action="append", default=[], metavar=("KIND", "RUN"),
                    help="Include a verified downstream run in the independent assessment")
     analysis = p.add_mutually_exclusive_group()
@@ -648,6 +652,8 @@ def reader_command(root, options, catalog_lifetime):
               "skipped_non_evidence": len(plan["records"]) - count, "nominal_reader_calls": count,
               "maximum_reader_attempts": count * (1 + options.transport_retries),
               "maximum_judge_attempts": count * (1 + options.transport_retries)}
+    if packet["schema"] == reader.V4:
+        budget.update(producer_cells=1, conditions=3, trials_per_condition=2)
     if packet["schema"] == reader.V3:
         budget.update(reader_controls=3, producer_cells=len(plan["records"]) - 3,
                       recipient=plan["recipient"]["name"])
@@ -715,8 +721,10 @@ def main(argv=None, *, report_root=None):
     try:
         if not sys.flags.isolated:
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
-        if options.assessment_reader and not options.independent_assessment:
-            raise ValueError("--assessment-reader requires --independent-assessment")
+        if (options.assessment_reader or options.assessment_focus or options.assessment_export) and not options.independent_assessment:
+            raise ValueError("assessment options require --independent-assessment")
+        if options.assessment_export and (options.report_model or options.artifact_dir):
+            raise ValueError("assessment export is offline and requires its own directory")
         if options.independent_assessment and (not options.matrix_report or options.matrix_packet
                 or options.qualification_packet or options.qualification_role or options.qualification_candidate
                 or options.no_report_inference or options.transport_retries or not options.report_model and options.artifact_dir):
@@ -757,9 +765,14 @@ def main(argv=None, *, report_root=None):
             if options.independent_assessment:
                 import eval_independent as independent
                 bundle = independent.prepare(ROOT, options.independent_assessment, runner, options.matrix_report,
-                                             options.assessment_reader)
+                                             options.assessment_reader, focus=options.assessment_focus,
+                                             export=bool(options.assessment_export))
+                if options.assessment_export:
+                    independent.export_answers(bundle, options.assessment_export)
+                    print("Private answer export: " + terminal_text(options.assessment_export / "answers.json", 800))
+                    return 0
                 print(json.dumps({"assessment": {"maximum_calls": 4, "producer_run": bundle[3]["run"],
-                      "readers": list(bundle[1]["readers"]), "scope_limit": bundle[3]["scope_limit"], "stages": list(independent.STAGES),
+                      "readers": list(bundle[1]["readers"]), "scope_limit": bundle[3]["scope_limit"], "original_reader_answers": bundle[3]["answer_labels"], "stages": list(independent.STAGES),
                       "plan_only": not bool(options.report_model)}}), flush=True)
                 if not options.report_model:
                     return 0
