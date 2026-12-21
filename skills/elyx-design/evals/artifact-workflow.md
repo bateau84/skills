@@ -25,3 +25,14 @@ Use one real UI feature with accepted behavioral scenarios and visual intent, e.
 ## Integration witness (separate from skill comparison)
 
 With a pinned Elyx CLI and actual OKF/code-index tools, demonstrate one declared requirement/design-file association through the document reference query, one resolved design occurrence and token reference, one resolvable code symbol and reciprocal link, and one real browser observation. Rename a layer or code symbol and confirm stale links are reported rather than guessed. Record tool versions, target revision, and evidence limitations. Native indexing or browser mapping is not required for a manual witness, and a manual witness does not prove automatic integration.
+
+### Run the focused probe
+
+Run `node skills/elyx-design/evals/trace.mjs` from a writable checkout with Node 24+ and the Elyx CLI on PATH. It creates and removes a disposable project under the working directory. The default uses real Elyx and fixed OKF and code-index replies. Add `--live` to use local `okf-mcp` and `code-intel-mcp` binaries over stdio with the v1 `@modelcontextprotocol/sdk` package available to the script. Check binary provenance and versions separately. The output label identifies the transport only.
+
+The probe follows a document declaration through its file and symbol, checks inverse lookup, reads the resolved instance and token, then matches the linked JS definition and its reverse comment to the shared component. It tests a scoped height override, partial index (injected in both modes), lost metadata and a rename. The caller supplies tool access. The exercise covers one known fixture and uses exact expected values. It does not implement general discovery, browser instrumentation or an OpenCode extension.
+
+### Observations on 2026-12-21
+
+- Elyx 1.0.2, Node 24.24.0, Linux x64. The fixture run passed. Changing a 7px bar to 5px preserved the other PNG byte for byte. Replacing instance metadata removed the inherited code link. Renaming the layer broke the old lookup while design diagnostics stayed clean. The MCP transport also ran against two test doubles. Real server binaries were unavailable, so native resolution remains open.
+- Separate browser check on Agent Bench 0.3, index.html SHA-256 `c7b93e1f6932d9053ee0407231ef2808f3e4de19803b0d6ec7b2ab3882fd73be`. In Chromium 158 at 1300 × 900, call the existing drawProgress function with a synthetic running state (3 of 5), inspect the main bar, open the detail dialog and inspect the second bar. Hit testing identified #activity and #modalActivity respectively. Instrumenting the progress value setter showed both writes coming from drawProgress at line 79. Both shared the Evaluation progress label, 7px height and accent color. A synthetic completion left no visible bars. This exercised the real view with supplied state only. It did not run an evaluation, resolve inline HTML through the code index or connect the browser to a design automatically.
