@@ -11,10 +11,11 @@ bash scripts/specifier_pilot.sh "$RUN" --live
 ```
 
 Live execution uses exported IMAGE, TARGET_MODEL and JUDGE_MODEL, Podman,
-low reader/target and medium judge/report reasoning. The local model catalog
-defaults to $HOME/.cache/opencode/models.json (override with MODELS_CATALOG).
-It is copied into the fresh private pilot directory to pin the catalog across
-stages; it is not included in the shareable archive. The pinned runner checkout
+low reader/target and medium judge/report reasoning. One validated model catalog is acquired through the runner's normal source
+precedence (explicit MODELS_CATALOG override, OPENCODE_EVAL_RUNNER_MODELS,
+or a fresh fetch from models.opencode.ai). The pilot no longer implicitly
+forces the local OpenCode cache; it pins the acquired bytes across stages
+in its private directory. The catalog is excluded from review archives. The pinned runner checkout
 follows normal Skills runner resolution.
 
 For a complete eight-cell producer repetition, the provider-free plan shows:

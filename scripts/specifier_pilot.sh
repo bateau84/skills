@@ -72,9 +72,11 @@ on_exit() {
   exit "$rc"
 }
 trap on_exit EXIT
-catalog=${MODELS_CATALOG:-"$HOME/.cache/opencode/models.json"}
-if [[ ! -f $catalog ]]; then echo "Set MODELS_CATALOG to a readable model catalog: $catalog" >&2; exit 2; fi
-cp -- "$catalog" "$out/models.json"
+# Do not force a possibly stale OpenCode cache. Acquire through the same
+# precedence as successful standalone runs, unless explicitly overridden.
+catalog_args=()
+if [[ -n ${MODELS_CATALOG:-} ]]; then catalog_args+=(--source "$MODELS_CATALOG"); fi
+uv run --no-project python -I -B scripts/pin_eval_catalog.py "$out/models.json" "${catalog_args[@]}"
 live+=(--models-catalog "$out/models.json")
 status=0
 run_stage() {
