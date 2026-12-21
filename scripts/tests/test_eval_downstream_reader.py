@@ -399,6 +399,31 @@ class DownstreamReaderTests(unittest.TestCase):
             self.assertIn("spec-calibration/results.md", archive.getnames())
             self.assertFalse(any("iteration-1.json" in n for n in archive.getnames()))
         self.assertEqual(before, {p: p.read_bytes() for p in run.rglob("*.json")})
+        import eval_rejudge as recovery
+        calls = []
+        def judge_only(spec):
+            self.assertEqual(spec.agent, "eval-judge")
+            calls.append(spec.agent)
+            return self.result(spec, self.grade())
+        recovered = out / "recovered"
+        self.options.models_catalog = self.root / "fresh-catalog.json"
+        self.options.models_catalog.write_text('{"fresh":true}')
+        self.options.judge_model = "provider/other-judge"
+        self.assertEqual(recovery.run_rejudge(self.runner, run, recovered, profile, invoker=judge_only), 0)
+        m, observations, controls = reader.verified_readers(self.runner, recovered, plan)
+        self.assertEqual(len(calls), len(observations))
+        self.assertTrue(all(v["classification"] == "pass" for v in observations.values()))
+        self.assertEqual(m["retained_judgment"]["new_target_calls"], 0)
+        self.assertEqual(m["retained_judgment"]["source_run"], metrics["run_id"])
+        self.assertEqual(controls["catalog_sha256"], reader.verified_readers(self.runner, run, plan)[2]["catalog_sha256"])
+        self.assertEqual(controls["judge_catalog_sha256"], digest(self.options.models_catalog.read_bytes()))
+        self.assertEqual(controls["judge_model"], "provider/other-judge")
+        self.assertEqual(before, {p: p.read_bytes() for p in run.rglob("*.json")})
+        with self.assertRaises(ValueError):
+            recovery.source_plan(self.runner, recovered)
+        reader.publish_reader_report(source, recovered, out / "recovered-report-1",
+                                     plan, m, observations, controls, self.packet)
+        self.assertIn("No new reader calls", (out / "recovered-report-1" / "results.md").read_text())
 
     def test_independent_assessment(self):
         import eval_independent as audit

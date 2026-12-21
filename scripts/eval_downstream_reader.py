@@ -449,6 +449,10 @@ def verified_readers(runner, reader_run, plan):
     try:
         reader_run = Path(reader_run).resolve(strict=True)
         metrics = runner.eval_metrics.load_verified_metrics(reader_run)
+        from eval_rejudge import verify_derived
+        retained = verify_derived(runner, reader_run, metrics)
+        if retained is not None:
+            metrics["retained_judgment"] = retained
         owner = strict_json((reader_run / ".eval-run-owner.json").read_text())
         store = runner.eval_artifacts.RunArtifactStore(reader_run, owner["run_id"])
         expected = {r["id"]: r for r in plan["records"] if r["eligible"]}
@@ -624,6 +628,9 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
                   "Reader: " + prose(controls["model"]) + ". Judge: " + prose(controls["judge_model"]) + ".",
                   "Separate producer and reader attempt durations and observed root-step token usage are retained in "
                   "provenance (when present); answer length is not a token or cost estimate. No pooled or causal inference.", ""])
+    if reader_metrics.get("retained_judgment"):
+        lines[4:4] = [f"Rejudged original reader responses from run `{reader_metrics['retained_judgment']['source_run']}`. "
+                      "No new reader calls; reader timings are historical. Judge controls are recorded separately.", ""]
     report = "\n".join(lines)
     def write(path, content):
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as stream:
@@ -634,5 +641,6 @@ def publish_reader_report(source, reader_run, destination, plan, reader_metrics,
         "producer_run": plan["metrics"]["run_id"], "producer_manifest_sha256": plan["metrics"]["manifest_sha256"],
         "reader_run": reader_metrics["run_id"], "reader_manifest_sha256": reader_metrics["manifest_sha256"],
         "reader_packet_sha256": packet["sha256"], "controls": controls,
-        "complete_repetitions": complete, "records": rows, "report_sha256": digest(report.encode())},
+        "complete_repetitions": complete, "records": rows, "report_sha256": digest(report.encode()),
+        **({"retained_judgment": reader_metrics["retained_judgment"]} if reader_metrics.get("retained_judgment") else {})},
         ensure_ascii=False, indent=2) + "\n")

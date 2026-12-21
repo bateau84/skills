@@ -59,6 +59,7 @@ def parser():
     output = p.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Live JSONL events with artifact/report locations; human notices on stderr")
     output.add_argument("--verbose", "--debug", action="store_true", help="Live human results plus bounded attempt/preflight diagnostics (no payload dumps)")
+    p.add_argument("--rejudge-source", type=Path, help="Reuse a finalized reader or qualification run with judge routing failures; no new target calls")
     p.add_argument("--qualification-packet", type=Path, help="Explicit professional qualification interview JSON")
     p.add_argument("--qualification-role", type=Path, help="Current role Markdown body for qualification")
     p.add_argument("--qualification-candidate", type=Path, help="Optional revised role Markdown body for qualification")
@@ -527,6 +528,8 @@ def qualification_command(root, options, catalog_lifetime):
         raise ValueError("qualification requires an explicit packet, OpenCode judge and sequential execution; no skill/matrix options")
     packet = qual.load_packet(options.qualification_packet)
     if options.list or options.validate:
+        if options.rejudge_source:
+            raise ValueError("rejudge requires a qualification selection or plan")
         if options.qualification_role or options.qualification_candidate or options.report_model or options.artifact_dir:
             raise ValueError("qualification list and validation accept packet and selection only")
         questions = (qual.select_questions(packet, csv(options.cases, "--cases"), options.all)
@@ -538,6 +541,8 @@ def qualification_command(root, options, catalog_lifetime):
             print(json.dumps({"status": "valid", "role": packet["role"], "questions": len(questions), "provider_calls": 0}))
         return 0
 
+    if options.rejudge_source and (options.qualification_report or options.list or options.validate or options.transport_retries):
+        raise ValueError("rejudge requires a qualification selection or plan and no retries")
     if options.qualification_report:
         if (options.qualification_role or options.qualification_candidate or options.cases or options.all
                 or options.model or options.judge_model):
@@ -556,6 +561,16 @@ def qualification_command(root, options, catalog_lifetime):
                   "maximum_target_attempts": cells * (1 + options.transport_retries),
                   "maximum_judge_attempts": cells * (1 + options.transport_retries),
                   "maximum_report_attempts": 0 if options.no_report_inference else 1}
+        if options.rejudge_source:
+            import eval_rejudge as recovery
+            retained_runner = load_runner(runner_root(options))
+            _, original = qual.verified_interview(retained_runner, options.rejudge_source, packet)
+            if original["roles"] != {k: v[1] for k, v in roles.items()}:
+                raise ValueError("retained role identities differ")
+            recovery.source_plan(retained_runner, options.rejudge_source,
+                {(qual.cell_id(packet["role"], q["id"], t), i)
+                 for q in questions for t in roles for i in range(1, options.iterations + 1)})
+            budget.update(nominal_target_calls=0, maximum_target_attempts=0, retained_target_cells=cells)
         if options.qualification_plan:
             if options.artifact_dir:
                 raise ValueError("qualification plan does not write artifacts")
@@ -612,7 +627,12 @@ def qualification_command(root, options, catalog_lifetime):
         args = runner.cli.parser().parse_args(["eval", "--profile", "eval_qualification:ACTIVE_PROFILE", "--all",
             "--iterations", str(options.iterations), "--transport-retries", str(options.transport_retries),
             "--artifact-dir", str(source)])
-        code = run_eval(args, invoker=qual.ACTIVE_PROFILE.observe_invoker(runner.eval_execute.invoke_once))
+        if options.rejudge_source:
+            import eval_rejudge as recovery
+            code = recovery.run_rejudge(runner, options.rejudge_source, source, qual.ACTIVE_PROFILE,
+                                        iterations=options.iterations)
+        else:
+            code = run_eval(args, invoker=qual.ACTIVE_PROFILE.observe_invoker(runner.eval_execute.invoke_once))
         if code not in (0, 1):
             return code
         metrics, interview = qual.verified_interview(runner, source, packet)
@@ -662,6 +682,13 @@ def reader_command(root, options, catalog_lifetime):
         upstream_plan = reader.plan_readers(runner, source, fixtures, upstream, root=root,
                                             role=upstream_role, skill="behavioral-spec")
         plan = reader.chain_specification(runner, plan, packet, upstream_run, upstream_plan)
+    if options.rejudge_source:
+        if options.reader_report or options.reader_from_specification or options.transport_retries:
+            raise ValueError("rejudge requires direct reader selection or plan and no retries")
+        import eval_rejudge as recovery
+        reader.verified_readers(runner, options.rejudge_source, plan)
+        recovery.source_plan(runner, options.rejudge_source,
+                             {(r["id"], 1) for r in plan["records"] if r["eligible"]})
     count = sum(r["eligible"] for r in plan["records"])
     budget = {"dimension": packet.get("dimension", reader.COMPREHENSION), "producer_cells": len(plan["records"]), "eligible_reader_cells": count,
               "skipped_non_evidence": len(plan["records"]) - count, "nominal_reader_calls": count,
@@ -672,6 +699,8 @@ def reader_command(root, options, catalog_lifetime):
     if packet["schema"] in (reader.V3, reader.V5):
         budget.update(reader_controls=3, producer_cells=len(plan["records"]) - 3,
                       recipient=plan["recipient"]["name"])
+    if options.rejudge_source:
+        budget.update(nominal_reader_calls=0, maximum_reader_attempts=0, retained_reader_cells=count)
     if options.reader_plan:
         print(json.dumps({"reader_budget": budget, "provider_calls": 0}, indent=2))
         return 0
@@ -719,7 +748,11 @@ def reader_command(root, options, catalog_lifetime):
         from runner.eval_cli import run_eval
         args = runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE", "--all",
             "--transport-retries", str(options.transport_retries), "--artifact-dir", str(reader_run)])
-        code = run_eval(args, invoker=reader.ACTIVE_PROFILE.observe_invoker(runner.eval_execute.invoke_once))
+        if options.rejudge_source:
+            import eval_rejudge as recovery
+            code = recovery.run_rejudge(runner, options.rejudge_source, reader_run, reader.ACTIVE_PROFILE)
+        else:
+            code = run_eval(args, invoker=reader.ACTIVE_PROFILE.observe_invoker(runner.eval_execute.invoke_once))
         if code not in (0, 1):
             return code
         destination = reader_run.parent / (reader_run.name + "-report-" + uuid.uuid4().hex[:12])
@@ -758,6 +791,8 @@ def main(argv=None, *, report_root=None):
         if (options.qualification_packet or options.qualification_role or options.qualification_candidate
                 or options.qualification_plan or options.qualification_report):
             return qualification_command(ROOT, options, catalog_lifetime)
+        if options.rejudge_source:
+            raise ValueError("--rejudge-source requires a qualification or downstream reader evaluation")
         if options.matrix_supplemental is not None and not options.matrix_role:
             raise ValueError("--matrix-supplemental requires --matrix-role")
         if options.harness_test:

@@ -217,6 +217,8 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qu
         rm, actual, config = verified_readers(runner, path, plan)
         provenance["readers"][key] = {"run": rm["run_id"], "manifest": rm["manifest_sha256"],
             "packet": rp["sha256"], "recipient": plan["recipient"], "controls": config, "sources": {}}
+        if rm.get("retained_judgment"):
+            provenance.setdefault("retained_judgments", {})[key] = rm["retained_judgment"]
         task = rp
         if followup:
             task = rp["sha256"]
@@ -255,6 +257,8 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qu
         qm, interview = qualification.verified_interview(runner, path, qp)
         if interview["roles"].get("A") != hashes["agents/specifier.md"]:
             raise ValueError("qualification Specifier charter revision differs from handoff")
+        if qm.get("retained_judgment"):
+            provenance.setdefault("retained_judgments", {})["qual-" + level] = qm["retained_judgment"]
         data["qualifications"][level] = {k: v for k, v in interview.items() if k != "records"}
         data["qualifications"][level]["answers"] = [{k: v for k, v in r.items() if k not in ("grade", "classification")}
                                                     for r in interview["records"]]

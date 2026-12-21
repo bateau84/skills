@@ -2,11 +2,22 @@
 # All downstream stages reuse the explicitly selected sealed producer run.
 set -eu
 umask 077
-if [[ $# -lt 1 || $# -gt 2 || ( ${2:-} != "" && ${2:-} != --live && ${2:-} != --calibrate ) ]]; then
-  echo 'Usage: bash scripts/specifier_pilot.sh PRODUCER_RUN [--live|--calibrate]' >&2
+usage() {
+  echo 'Usage: bash scripts/specifier_pilot.sh PRODUCER_RUN [--live|--calibrate|--recover FAILED_PILOT [--live|--calibrate]]' >&2
   exit 2
-fi
+}
+[[ $# -ge 1 ]] || usage
 source_dir=$(realpath -e -- "$1")
+shift
+recover_dir=
+if [[ ${1:-} == --recover ]]; then
+  [[ $# -ge 2 ]] || usage
+  recover_dir=$(realpath -e -- "$2")
+  [[ -d $recover_dir ]] || usage
+  shift 2
+fi
+mode=${1:-}
+[[ $# -le 1 && ( -z $mode || $mode == --live || $mode == --calibrate ) ]] || usage
 agents=${AGENTS_ROOT:-../agents}
 pilot="$agents/evaluations/matrix-pilot"
 role="$agents/agents/specifier.md"
@@ -32,20 +43,29 @@ run_reader() {
     test-handoff) args=(--reader-packet "$test_design" --reader-from-specification "$out/spec-as" "$spec" "$role") ;;
     *) return 2 ;;
   esac
+  if [[ -n $recover_dir && $task != test-handoff ]]; then
+    args+=(--rejudge-source "$recover_dir/$task")
+  fi
   "${runner[@]}" "${matrix[@]}" "${args[@]}" "$@"
 }
 interview() {
   local level=$1
   shift
+  local args=()
+  if [[ -n $recover_dir ]]; then args+=(--rejudge-source "$recover_dir/qual-$level"); fi
   "${runner[@]}" --qualification-packet "$agents/evals/qualification/specifier.$level.v1.json" \
-    --qualification-role "$role" --cases development "$@"
+    --qualification-role "$role" --cases development "${args[@]}" "$@"
 }
 
 # Offline plans for the fixed inputs; the chained plan requires the not-yet-existing sealed spec-as run.
 "${runner[@]}" "${assessment[@]}" --assessment-focus AST#1
-if [[ ${2:-} == --calibrate ]]; then
+if [[ $mode == --calibrate ]]; then
   run_reader spec-calibration --reader-plan
-  echo "Calibration only: at most three reader and three judge attempts. No other live stages."
+  if [[ -n $recover_dir ]]; then
+    echo "Calibration recovery: zero reader calls, at most three judge attempts."
+  else
+    echo "Calibration only: at most three reader and three judge attempts. No other live stages."
+  fi
 else
   for task in "${tasks[@]}"; do
     if [[ $task != test-handoff ]]; then run_reader "$task" --reader-plan; fi
@@ -54,11 +74,15 @@ else
   echo "Chained test-design upper bound: same number of target + judge calls as test-direct."
   echo "Plus up to 2 interview analysts and 4 independent assessment calls. No producer reruns."
 fi
-if [[ ${2:-} != --live && ${2:-} != --calibrate ]]; then exit 0; fi
+if [[ $mode != --live && $mode != --calibrate ]]; then exit 0; fi
 
 live=(--engine podman --image "${IMAGE:?Export IMAGE for live execution}" --model "${TARGET_MODEL:?Export TARGET_MODEL}" --reasoning low
       --judge-model "${JUDGE_MODEL:?Export JUDGE_MODEL}" --judge-reasoning medium)
-out=$(mktemp -d -- "$source_dir-specifier-XXXXXXXX")
+if [[ -n $recover_dir ]]; then
+  out=$(mktemp -d -- "$source_dir-specifier-rejudge-XXXXXXXX")
+else
+  out=$(mktemp -d -- "$source_dir-specifier-XXXXXXXX")
+fi
 echo "Specifier pilot directory: $out"
 # A failed or calibration-only run must still produce something shareable.
 archive_complete=0
@@ -93,7 +117,7 @@ run_stage() {
   if [[ $code == 1 ]]; then status=1; fi
 }
 run_stage spec-calibration run_reader spec-calibration --artifact-dir "$out/spec-calibration" "${live[@]}"
-if [[ ${2:-} == --calibrate ]]; then exit "$status"; fi
+if [[ $mode == --calibrate ]]; then exit "$status"; fi
 assessment+=(--assessment-reader spec-calibration "$out/spec-calibration")
 for level in "${levels[@]}"; do
   run_stage "qual-$level" interview "$level" --artifact-dir "$out/qual-$level" "${live[@]}"

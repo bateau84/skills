@@ -105,3 +105,35 @@ archive even if it succeeds. No later stages or producer calls run. Exit 1
 with verified behavioral failures is a useful control observation; exit 2
 means evidence is unavailable. Do not start the full pilot until all three
 control cells have behavioral verdicts.
+
+### Rejudge retained successful target responses
+
+If a previously completed stage has only judge `product_no_route` non-evidence,
+its original responses can be reused without paying for target inference again.
+For the historical pilot where all eight direct stages finished, run:
+
+```sh
+# FAILED_OUT is the original local pilot directory, not the diagnostic archive.
+bash scripts/specifier_pilot.sh "$RUN" --recover "$FAILED_OUT"
+# After verifying the selected judge can be routed (and exporting IMAGE,
+# TARGET_MODEL and JUDGE_MODEL), perform the recovery:
+bash scripts/specifier_pilot.sh "$RUN" --recover "$FAILED_OUT" --live
+```
+
+The first command verifies the selected sealed runs, role/skill/packet
+identities and expected cells without inference. The live command writes a
+separate pilot directory, rejudges the three retained calibration answers
+first and stops on non-evidence. Every recovered cell must have one successful
+target, complete integrity and readiness checks, and only no-route judge
+failures; existing verdicts cannot be replaced. The original run and target
+attempt are never rewritten. Historical target timings are not new
+invocations; the new judge model, reasoning and catalog are recorded separately.
+Keep the original local directories: verification checks their hashes and
+the derived runs' artifact links. The final archive includes lineage in each
+recovered report. Only the previously unexecuted chained test-design stage
+needs new target calls.
+
+Use `--recover "$FAILED_OUT" --calibrate` to verify just the three original
+calibration answers without new target calls. A full recovery currently
+requires every selected direct stage to qualify; it is not a general
+partial-run resume mechanism.
