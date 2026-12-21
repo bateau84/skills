@@ -42,6 +42,10 @@ def parser():
     mode.add_argument("--matrix-debug-run", type=Path, help="Read-only bounded diagnostics from an existing finalized matrix run; no inference")
     mode.add_argument("--matrix-report", type=Path, help="Generate a prose report from an existing finalized matrix run; optional analyst inference")
     mode.add_argument("--matrix-reader-run", type=Path, help="Assess comprehension or actionability of answers in an existing finalized matrix run")
+    p.add_argument("--independent-assessment", type=Path, metavar="AGENTS_ROOT",
+                   help="With --matrix-report, verify Architect evidence and plan four calls. Supply --report-model to execute.")
+    p.add_argument("--assessment-reader", nargs=2, action="append", default=[], metavar=("KIND", "RUN"),
+                   help="Include a verified downstream run in the independent assessment")
     analysis = p.add_mutually_exclusive_group()
     analysis.add_argument("--report-model", help="Analyst provider/model; defaults to judge model for live matrices; explicit for retained-run inference")
     analysis.add_argument("--no-report-inference", action="store_true", help="Write recorded observations only, without a separate analyst invocation")
@@ -711,6 +715,12 @@ def main(argv=None, *, report_root=None):
     try:
         if not sys.flags.isolated:
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
+        if options.assessment_reader and not options.independent_assessment:
+            raise ValueError("--assessment-reader requires --independent-assessment")
+        if options.independent_assessment and (not options.matrix_report or options.matrix_packet
+                or options.qualification_packet or options.qualification_role or options.qualification_candidate
+                or options.no_report_inference or options.transport_retries or not options.report_model and options.artifact_dir):
+            raise ValueError("use --matrix-report RUN --independent-assessment AGENTS_ROOT with optional --report-model and no retries")
         if options.matrix_reader_run is not None:
             return reader_command(ROOT, options, catalog_lifetime)
         if options.reader_packet or options.reader_plan or options.reader_report or options.reader_role or options.reader_controls_only:
@@ -743,14 +753,23 @@ def main(argv=None, *, report_root=None):
             if (options.matrix_role or options.cases or options.target or options.all or options.json
                     or options.model or options.judge_model or options.comparison != "skill"):
                 raise ValueError("--matrix-report reads a finalized run; do not supply live selection or target/judge models")
-            fixtures = (load_response_matrix_packet(ROOT, options.matrix_packet) if options.matrix_packet else discover(ROOT))
+            runner = load_runner(runner_root(options))
+            if options.independent_assessment:
+                import eval_independent as independent
+                bundle = independent.prepare(ROOT, options.independent_assessment, runner, options.matrix_report,
+                                             options.assessment_reader)
+                print(json.dumps({"assessment": {"maximum_calls": 4, "producer_run": bundle[3]["run"],
+                      "readers": list(bundle[1]["readers"]), "scope_limit": bundle[3]["scope_limit"], "stages": list(independent.STAGES),
+                      "plan_only": not bool(options.report_model)}}), flush=True)
+                if not options.report_model:
+                    return 0
+            else:
+                fixtures = (load_response_matrix_packet(ROOT, options.matrix_packet) if options.matrix_packet else discover(ROOT))
+                load_matrix_cases(runner, options.matrix_report, fixtures)
             providers = {}
             if options.report_model:
                 provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
                 freeze_environment(options)
-            runner = load_runner(runner_root(options))
-            # Verify retained evidence before image/catalog prep or paid calls.
-            load_matrix_cases(runner, options.matrix_report, fixtures)
             if options.report_model:
                 try:
                     options.models_catalog = catalog_lifetime.enter_context(
@@ -764,6 +783,14 @@ def main(argv=None, *, report_root=None):
                 runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
                 os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
                 print("Live network/provider analysis; original target and judge results remain unchanged.", flush=True)
+            if options.independent_assessment:
+                destination = artifact_directory(ROOT, options, "assessment-" + uuid.uuid4().hex)
+                def invoke(system, prompt):
+                    return independent.analyze_evidence(runner, options, providers, prompt=prompt, system=system,
+                                                        subject="architectural-decision", has_evidence=True)
+                code = independent.assess(bundle, destination, invoke)
+                print(f"Assessment report: {terminal_text(destination / 'results.md', 800)}", flush=True)
+                return code
             return report_matrix(ROOT, runner, options, options.matrix_report, fixtures, providers)
         if options.matrix_debug_run is not None:
             if options.matrix_role or options.matrix_packet or options.cases or options.target or options.all or options.artifact_dir:

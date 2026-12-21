@@ -550,6 +550,54 @@ same generated treatment across recipients. Keep the verification-plan
 task separate from requirements quality. A single authored control pair
 provides a diagnostic and needs further validation before promotion use.
 
+### Independent Architect assessment
+
+From Skills, choose a finalized v2 Architect work sample with at least one
+complete eight-treatment repetition. Use the original Architect and skill
+files. Their hashes must match. Use trusted checkouts for the assessor
+charters, companions and pilot criteria. These are executable model guidance.
+The report records their hashes separately from producer evidence.
+
+```sh
+ASSESS=(--matrix-report "$RUN" --independent-assessment ../agents
+        --assessment-reader comprehension "$RUN-comprehension"
+        --assessment-reader actionability "$RUN-actionability")
+uv run --no-project python -I -B scripts/run_evals.py "${ASSESS[@]}"
+uv run --no-project python -I -B scripts/run_evals.py "${ASSESS[@]}" \
+  --engine podman --image "$IMAGE" --report-model "$JUDGE_MODEL" --report-reasoning medium
+```
+
+Omit either reader option if unavailable. Each selector accepts a finalized
+artifact directory, never the report directory. The two shown are v2.
+For v3 add `--assessment-reader calibration PATH` for actionability controls
+only, `verification` for that full run, `neutral` for the full specification
+task and `specifier` for its professional counterpart. Runs are reverified
+against their original packet and producer, including recipient identity.
+Do not attribute changes to one factor if settings differ.
+
+Without --report-model this verifies evidence and prints a provider-free
+plan. Inspect scope_limit before spending. To fit the single prompt argument,
+the assessment can omit raw reader responses, then explanations for met
+rules, then reduce reader grades to rule outcomes. These limits appear in
+the plan, report and provenance. Use fewer readers to retain more detail.
+Oversize inputs remaining after these steps are rejected before inference.
+
+The live command sends selected documents, instructions and evidence to the
+selected provider. Four fresh no-tool analysis calls share one model.
+Critic discovery and Reviewer receive no recorded grades or other assessments.
+Evaluator receives grades but no prior opinions. Reviewer receives the
+ASSESSMENT companions and Critic the QA companions of agent-file-authoring,
+skill-authoring, architectural-decision and technical-communication. Critic
+then reconciles all accounts against the pilot criteria. This isolates
+contexts while retaining possible shared model biases. Native skill loading,
+human understanding and historical improvement remain outside this test.
+
+The separate private directory contains results.md, individual text responses
+and provenance.json. A missing preliminary response prevents adjudication.
+An unavailable or malformed adjudication yields an incomplete report and
+exit 2. Exit 0 means the assessment completed regardless of its advice.
+The command never reruns producers or readers, changes grades or promotes files.
+
 ## Dependency and image identity
 
 The execution dependency is the **clean checkout**, not an arbitrary executable

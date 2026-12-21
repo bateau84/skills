@@ -292,6 +292,50 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.load_packet(self.reader_path)
 
+    def test_independent_assessment(self):
+        import eval_independent as audit
+        agents = self.root / "agents"
+        pilot = agents / "evaluations/matrix-pilot"
+        pilot.mkdir(parents=True)
+        (agents / "agents").mkdir()
+        for role in ("architect", "critic", "reviewer", "evaluator"):
+            (agents / "agents" / (role + ".md")).write_bytes(self.options.matrix_role.read_bytes())
+        (pilot / "architect-assessment.v1.md").write_text("Test principles")
+        path = pilot / "architect-idea-work-sample.v2.json"
+        path.write_text(self.matrix_path.read_text().replace("Reader-Fixture", audit.CASE))
+        self.fixtures = load_response_matrix_packet(ROOT, path)
+        self.profile = ContentMatrixProfile(ROOT, self.runner, self.options, {}, self.fixtures, probe=self.probe)
+        source = self.producer_run(non_evidence=False)
+        bundle = audit.prepare(ROOT, agents, self.runner, source, [])
+        calls = []
+        def invoke(system, prompt):
+            calls.append((system, json.loads(prompt)))
+            return "APPROVED synthetic", {"status": "available"}
+        dest = self.root / "independent"
+        self.assertEqual(audit.assess(bundle, dest, invoke), 0)
+        self.assertEqual(len(calls), 4)
+        self.assertIn("skill-authoring/QA.md", calls[0][0])
+        self.assertIn("agent-file-authoring/ASSESSMENT.md", calls[2][0])
+        self.assertNotIn("recorded_grades", calls[0][1])
+        self.assertNotIn("recorded_grades", calls[2][1])
+        self.assertIn("recorded_grades", calls[1][1])
+        for _, payload in calls[:3]:
+            self.assertNotIn("prior_observations", payload)
+        self.assertEqual(len(calls[3][1]["prior_observations"]), 3)
+        self.assertTrue(json.loads((dest / "provenance.json").read_text())["complete"])
+        with self.assertRaises(ValueError):
+            audit.assess(bundle, source / "bad", invoke)
+        failed = Mock(return_value=(None, {"status": "invocation-failed"}))
+        self.assertEqual(audit.assess(bundle, self.root / "partial", failed), 2)
+        self.assertEqual(failed.call_count, 3)
+        (agents / "agents/architect.md").write_text("changed")
+        with self.assertRaises(ValueError):
+            audit.prepare(ROOT, agents, self.runner, source, [])
+        data = {"readers": {"neutral": {"answers": ["x"*110000]}}}
+        audit.fit(data, {"producer": [], "readers": {}})
+        self.assertIn("scope_limit", data)
+        self.assertNotIn("answers", data["readers"]["neutral"])
+
     def test_invalid_supplemental_and_matrix_plan(self):
         original = self.options.matrix_supplemental
         for invalid in ("../technical-communication", "architectural-decision", "missing-skill"):
