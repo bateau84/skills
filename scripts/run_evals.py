@@ -550,18 +550,22 @@ def qualification_command(root, options, catalog_lifetime):
     live = not options.qualification_report or bool(options.report_model)
     providers = {}
     if live:
+        print("Preparing qualification provider configuration ...", flush=True)
         provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
         freeze_environment(options)
+    print("Checking pinned evaluation runner ...", flush=True)
     runner = load_runner(runner_root(options))
     if options.qualification_report:
         metrics, interview = qual.verified_interview(runner, options.qualification_report, packet)
     if live:
+        print("Acquiring and validating model catalog ...", flush=True)
         try:
             options.models_catalog = catalog_lifetime.enter_context(runner.model_catalog.pinned_model_catalog(options.models_catalog))
         except Exception:
             raise ValueError("model catalog acquisition or validation failed") from None
         providers = compile_provider_settings(provider_doc, runner, os.environ, options.env)
         options.engine = runner.cli.resolve_engine(options.engine)
+        print("Checking local immutable runner image ...", flush=True)
         options.target_image_proof = verify_image(runner, options.engine, options.opencode_image, "opencode")
         options.target_image_id = options.judge_image_id = options.target_image_proof["image_id"]
         options.judge_image_proof = options.target_image_proof
@@ -578,16 +582,25 @@ def qualification_command(root, options, catalog_lifetime):
         from runner.eval_cli import run_eval
         options.qualification_runner_revision = RUNNER_REVISION
         source = artifact_directory(root, options, "qualification-" + uuid.uuid4().hex)
-        qual.ACTIVE_PROFILE = qual.QualificationProfile(root, runner, options, providers, packet, questions, roles)
+        def progress(message):
+            print(message, flush=True)
+
+        print(f"Qualification artifacts: {terminal_text(source, 800)}", flush=True)
+        qual.ACTIVE_PROFILE = qual.QualificationProfile(
+            root, runner, options, providers, packet, questions, roles, progress=progress)
         args = runner.cli.parser().parse_args(["eval", "--profile", "eval_qualification:ACTIVE_PROFILE", "--all",
             "--iterations", str(options.iterations), "--transport-retries", str(options.transport_retries),
             "--artifact-dir", str(source)])
-        code = run_eval(args)
+        code = run_eval(args, invoker=qual.ACTIVE_PROFILE.observe_invoker(runner.eval_execute.invoke_once))
         if code not in (0, 1):
             return code
         metrics, interview = qual.verified_interview(runner, source, packet)
         destination = source.parent / (source.name + "-report-" + uuid.uuid4().hex[:12])
-    analyst = (lambda evidence: qual.analyze_interview(runner, options, providers, evidence)) if options.report_model else None
+    def analyze(evidence):
+        print("Generating analytical qualification report from verified evidence ...", flush=True)
+        return qual.analyze_interview(runner, options, providers, evidence)
+
+    analyst = analyze if options.report_model else None
     report_code = qual.publish_interview(source, destination, metrics, interview, analyst)
     print(f"Qualification report: {destination / 'results.md'}", flush=True)
     if report_code:
