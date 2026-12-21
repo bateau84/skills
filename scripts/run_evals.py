@@ -537,6 +537,13 @@ def main(argv=None, *, report_root=None):
         options.engine = runner.cli.resolve_engine(options.engine)
         options.target_image_proof = verify_image(runner, options.engine, options.opencode_image, "opencode")
         options.target_image_id = options.target_image_proof["image_id"]
+        if matrix:
+            # Match the live matrix invoker's stricter local-image contract
+            # before any effective-config probes, artifact claims or inference.
+            try:
+                runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
+            except runner.cli.ImageSelectionError as exc:
+                raise ValueError("matrix image compatibility preflight failed; verify the immutable local image identity and runtime-version/adapter labels") from exc
         if options.judge_transport == "opencode":
             options.judge_image_proof = options.target_image_proof
         else:

@@ -51,7 +51,7 @@ jobs:
           test "$(git -C "$agents" rev-parse HEAD)" = 1163ddd9b4127b14dee485853d0e119a0cd8743d
           printf 'MATRIX_RUNNER=%s\nMATRIX_ROLE=%s\n' "$runner" "$agents/agents/architect.md" >> "$GITHUB_ENV"
       - name: Build pinned stock OpenCode image
-        run: docker build -f "$MATRIX_RUNNER/Containerfile" --target opencode -t skills-matrix-probe "$MATRIX_RUNNER"
+        run: docker build -f "$MATRIX_RUNNER/Containerfile" --target opencode --label org.opencontainers.image.version=opencode-edge -t skills-matrix-probe "$MATRIX_RUNNER"
       - name: Probe all four effective systems (no credentials or inference)
         shell: bash
         run: |

@@ -98,7 +98,13 @@ Bun is only an alias; `uv run --no-project python -I -B scripts/run_evals.py`
 with the same options is also suitable when uv is installed. The plan needs the
 clean runner checkout, not an image, catalog, or credentials. The probe uses
 no credentials or provider calls and returns its observations on stdout; keep
-that JSON private. It checks the stock runtime's reported effective target
+that JSON private. Matrix probes and live runs first enforce the same strict
+immutable local image and runtime/adapter metadata contract. A published
+release/edge tag may be the generic OCI version; the dedicated OpenCode runtime
+version label must identify the pinned runtime. Old locally built images with
+the exact legacy runtime label remain usable. Previously published images with
+only a release name for their version need a newly published immutable digest
+or an explicitly built compatible image. It checks the stock runtime's reported effective target
 system against the intended content, plus empty workspace/catalog and complete
 no-tool evidence. Live execution repeats preflight for every cell before the
 block begins. This is effective configuration evidence, not interception or
@@ -156,7 +162,7 @@ The execution dependency is the **clean checkout**, not an arbitrary executable
 found on PATH:
 
 - Runner: [`bateau84/opencode-eval-runner`](https://github.com/bateau84/opencode-eval-runner)
-  at `a2bbf812cfd8453a726fd544d1b584b2e0897fa7`.
+  at `a6981619797496040dd3550b6c2d74a67985f1ab`.
 - Resolution: `--runner-root /path/to/opencode-eval-runner`, then
   `SKILLS_EVAL_RUNNER_ROOT`, then the local sibling `../opencode-eval-runner`
   relative to this repository (not the current shell directory). In nested
@@ -193,15 +199,15 @@ documented explicit build procedure is, for example:
 ```sh
 # Explicit acquisition/build operations; NOT performed by this harness.
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target opencode -t skills-eval-opencode:a2bbf81 \
+  --target opencode -t skills-eval-opencode:a698161 \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-opencode:a2bbf81 --format '{{.Id}}'
+podman image inspect skills-eval-opencode:a698161 --format '{{.Id}}'
 
 # Only if a Copilot judge is intentionally needed:
 podman build -f /path/to/opencode-eval-runner/Containerfile \
-  --target copilot -t skills-eval-copilot:a2bbf81 \
+  --target copilot -t skills-eval-copilot:a698161 \
   /path/to/opencode-eval-runner
-podman image inspect skills-eval-copilot:a2bbf81 --format '{{.Id}}'
+podman image inspect skills-eval-copilot:a698161 --format '{{.Id}}'
 ```
 
 Keep the full printed IDs. A host OpenCode installation of a different version
