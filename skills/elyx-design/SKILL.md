@@ -58,6 +58,10 @@ When inspecting a real UI through a browser or other runtime, capture the actual
 
 Return the smallest actionable feedback: what was observed, where, what accepted intent applies, and which change or unresolved question follows. Separate visual drift from behavioral/accessibility failure and from a proposed change of intent. Use `design-validation` to observe representative actual journeys and keep validation evidence in the existing work record. Do not revise an accepted mockup simply to match an incorrect implementation.
 
+## Review and validation
+
+Use [ASSESSMENT.md](ASSESSMENT.md) to judge the delivered design and handoff against accepted obligations. Use [QA.md](QA.md) to investigate how a plausible result could pass review while pointing to the wrong occurrence, token or runtime behavior.
+
 ## Sources and version checks
 
 - [Language](https://elyx.design/docs/reference/elyx-language)
