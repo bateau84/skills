@@ -33,9 +33,9 @@ jobs:
           root="$RUNNER_TEMP/opencode-eval-runner"
           git init -q "$root"
           git -C "$root" remote add origin https://github.com/bateau84/opencode-eval-runner.git
-          git -C "$root" fetch -q --depth 1 origin a2bbf812cfd8453a726fd544d1b584b2e0897fa7
+          git -C "$root" fetch -q --depth 1 origin a6981619797496040dd3550b6c2d74a67985f1ab
           git -C "$root" checkout -q --detach FETCH_HEAD
-          test "$(git -C "$root" rev-parse HEAD)" = a2bbf812cfd8453a726fd544d1b584b2e0897fa7
+          test "$(git -C "$root" rev-parse HEAD)" = a6981619797496040dd3550b6c2d74a67985f1ab
           printf 'SKILLS_EVAL_RUNNER_ROOT=%s\n' "$root" >> "$GITHUB_ENV"
       - name: Run provider-free harness tests
         env:
