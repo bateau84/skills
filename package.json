@@ -5,6 +5,7 @@
     "eval:live": "python3 -I -B scripts/run_evals.py",
     "eval:list": "python3 -I -B scripts/run_evals.py --list",
     "eval:validate": "python3 -I -B scripts/run_evals.py --validate",
-    "eval:harness-test": "python3 -I -B scripts/run_evals.py --harness-test"
+    "eval:harness-test": "python3 -I -B scripts/run_evals.py --harness-test",
+    "eval:metrics": "python3 -I -B scripts/export_eval_metrics.py"
   }
 }
