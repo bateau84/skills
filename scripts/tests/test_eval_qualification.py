@@ -142,6 +142,8 @@ class QualificationTests(unittest.TestCase):
         analyst.assert_called_once()
         self.assertIn("All recorded answers were proportionate.", (report / "results.md").read_text())
         self.assertIn("Observed: Private grade anchor", (report / "results.md").read_text())
+        self.assertEqual((report / "results.md").read_text().count(
+            "Recorded answer length: 6 whitespace-separated words, 39 characters (not tokens)."), 6)
         self.assertEqual((report / "results.md").stat().st_mode & 0o777, 0o600)
         self.assertEqual(before, {p: p.read_bytes() for p in artifacts.rglob("*.json")})
         # Offline report must not prepare image, credentials or inference.
