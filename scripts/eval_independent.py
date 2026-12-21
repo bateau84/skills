@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 
 from eval_cases import digest, load_response_matrix_packet
-from eval_downstream_reader import load_packet, plan_readers, verified_readers
+from eval_downstream_reader import chain_specification, load_packet, plan_readers, verified_readers
+import eval_qualification as qualification
 from eval_matrix_report import analyze_evidence, complete_iterations, load_cases, prose
 
 CASE = "Architect-Readable-Decision"
@@ -17,6 +18,15 @@ READERS = {
     "verification": ("actionability.v3", False, False),
     "neutral": ("specification.v3", False, False),
     "specifier": ("specification.v3", True, False),
+}
+FOLLOWUP = {
+    "spec-calibration": ("specification.v4", False, True, None),
+    "spec-b": ("specification.v4", False, False, None),
+    "spec-a": ("specification.v4", True, False, None),
+    "spec-s": ("specification.v4", False, False, "behavioral-spec"),
+    "spec-as": ("specification.v4", True, False, "behavioral-spec"),
+    "test-direct": ("test-design.v1", False, False, None),
+    "test-handoff": ("test-design.v1", False, False, None),
 }
 STAGES = {
     "discovery": ("critic", "QA", "Record independent observations and counterexamples before seeing any verdict. Defer adjudication."),
@@ -51,7 +61,7 @@ def fit(data, grades, *, protected=False):
     def size():
         return len(encode(dict(data, recorded_grades=grades)).encode())
     if size() > 105000 and not protected:
-        data["scope_limit"] = ("Reader answers omitted for prompt size. Use recorded findings only where "
+        data["scope_limit"] = data.get("scope_limit", "") + (" Reader answers omitted for prompt size. Use recorded findings only where "
                                "supplied. Independent inspection of reader output is unavailable.")
         for values in data["readers"].values():
             values.pop("answers")
@@ -71,11 +81,26 @@ def fit(data, grades, *, protected=False):
                 if g:
                     row[2] = {"met": [e["met"] for e in g["expectations"]],
                               "violated": [e["violated"] for e in g["violations"]]}
+    if size() > 105000 and grades.get("qualifications"):
+        data["scope_limit"] = data.get("scope_limit", "") + " Interview grades reduced to criterion outcomes."
+        for rows in grades["qualifications"].values():
+            for row in rows:
+                g = row["grade"]
+                if g:
+                    row["grade"] = {"met": [e["met"] for e in g["expectations"]],
+                                    "violated": [e["violated"] for e in g["violations"]]}
+    if size() > 105000 and "spec-calibration" in data["readers"]:
+        data["scope_limit"] += " The standalone neutral calibration answers are omitted for prompt size; the four recipient control answers remain."
+        data["readers"]["spec-calibration"].pop("answers", None)
+    if size() > 105000 and data.get("qualifications"):
+        data["scope_limit"] += " Raw interview answers omitted for prompt size; qualification verdicts are not independent inspection."
+        for interview in data["qualifications"].values():
+            interview.pop("answers", None)
     if size() > 105000:
         raise ValueError("assessment exceeds prompt budget. Select fewer readers or use --assessment-focus AST#1")
 
 
-def prepare(root, agents, runner, source, readers, *, focus=(), export=False):
+def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qualifications=()):
     pilot = agents / "evaluations/matrix-pilot"
     packet = pilot / "architect-idea-work-sample.v2.json"
     fixtures = load_response_matrix_packet(root, packet)
@@ -105,18 +130,39 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False):
         files[path] = read(base, path)
         if any(cell.get(field, group.get(field)) != hashes[path] for cell in group["cells"]):
             raise ValueError("assessment needs the original producer revision of " + path)
+    followup = any(key in FOLLOWUP for key, _ in readers) or bool(qualifications)
+    if followup:
+        # Producer files are still verified against the source run above. The
+        # follow-up assesses recipient instructions, not another full authoring
+        # review of the unchanged producer charter and skills.
+        files = {}
+        for base, path in ((agents, "agents/specifier.md"), (root, "skills/behavioral-spec/SKILL.md")):
+            files[path] = read(base, path)
     principles = read(agents, "evaluations/matrix-pilot/architect-assessment.v1.md")
     systems = {}
     charters = {role: read(agents, "agents/" + role + ".md") for role in ("critic", "reviewer", "evaluator")}
     for stage, (role, companion, task) in STAGES.items():
         parts = [charters[role]]
         if companion:
-            for skill in ("agent-file-authoring", "skill-authoring", "architectural-decision", "technical-communication"):
+            skills = ("agent-file-authoring", "skill-authoring", "architectural-decision", "technical-communication")
+            if followup:
+                skills += ("behavioral-spec",)
+            for skill in skills:
                 path = f"skills/{skill}/{companion}.md"
                 parts.append(path + "\n" + read(root, path))
+        if followup:
+            task += (" Distinguish producer A/S/T from recipient B/A/S/AS. Compare control-specific "
+                     "blocking-gap detection, role-only versus skill-only versus both, and direct versus "
+                     "chained test designs. The previous v3 professional recipient already included behavioral-spec. "
+                     "Do not treat test-design ability as a mandatory architecture-document format. "
+                     "Use interview evidence only for the relevant qualification and never as a hiring score.")
         systems[stage] = "\n\n".join(parts + [principles, BOUNDARY, task])
     data = {"task": group["rubric"], "files": files, "cells": [], "readers": {},
             "legend": "B neutral, A Architect, S architectural-decision, T technical-communication. Combined letters include those bodies. Explicit content only."}
+    if followup:
+        data["scope_limit"] = ("Follow-up reviews Specifier instructions and the observed handoff. "
+                               "Unchanged producer instruction hashes are checked, but their bodies are "
+                               "not included; do not adjudicate producer authoring conformance anew.")
     grades = {"producer": [], "readers": {}}
     provenance = {"run": metrics["run_id"], "manifest": metrics["manifest_sha256"],
                   "matrix_packet": fixtures[0].source_sha256, "files": hashes, "readers": {},
@@ -131,6 +177,13 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False):
         grades["producer"].append({"id": label, "grade": c["grade"], "status": c["classification"],
                                    "judge": c["judge_model"], "reasoning": c["judge_reasoning"]})
         provenance.setdefault("producer_sources", {})[label] = c["source"]
+    def outcome(status, grade):
+        return {"status": status, "met": [r["met"] for r in grade["expectations"]] if grade else None,
+                "violated": [r["violated"] for r in grade["violations"]] if grade else None}
+    if followup and focus:
+        grades["context_outcomes"] = {"producer": {r["id"]: outcome(r["status"], r["grade"])
+                                                     for r in grades["producer"]},
+                                      "readers": {}}
     if focus:
         if set(focus) - set(provenance["producer_sources"]):
             raise ValueError("unknown assessment focus, expected labels such as AST#1")
@@ -139,36 +192,76 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False):
         data["focus"] = sorted(set(focus))
         provenance["focus"] = data["focus"]
         for stage in systems:
-            systems[stage] += ("\nFocused evidence only. Assess the selected documents and controls. "
-                               "Do not infer unobserved contrasts or claim full matrix coverage.")
+            systems[stage] += ("\nOriginal-answer evidence is focused. Assess the selected documents and controls. "
+                               "Do not infer unobserved contrasts or claim full original-answer coverage.")
+            if followup:
+                systems[stage] += (" Context outcomes for other cells are recorded verdicts only, "
+                                   "visible to effectiveness and adjudication; do not infer causes from them.")
     paths = [source.resolve()]
+    spec_plan = spec_path = None
     for key, directory in readers:
-        if key not in READERS or key in data["readers"]:
+        if key not in READERS and key not in FOLLOWUP or key in data["readers"]:
             raise ValueError("unknown or duplicate assessment reader")
-        name, professional, controls = READERS[key]
+        name, professional, controls, skill = FOLLOWUP[key] if key in FOLLOWUP else (*READERS[key], None)
         path = Path(directory).resolve()
         paths.append(path)
         rp = load_packet(pilot / ("architect-idea-" + name + ".json"))
         plan = plan_readers(runner, source, fixtures, rp, root=root, controls_only=controls,
-                            role=agents / "agents/specifier.md" if professional else None)
+                            role=agents / "agents/specifier.md" if professional else None, skill=skill)
+        if key == "spec-as":
+            spec_plan, spec_path = plan, path
+        if key == "test-handoff":
+            if spec_plan is None:
+                raise ValueError("test-handoff assessment requires the preceding spec-as run")
+            plan = chain_specification(runner, plan, rp, spec_path, spec_plan)
         rm, actual, config = verified_readers(runner, path, plan)
         provenance["readers"][key] = {"run": rm["run_id"], "manifest": rm["manifest_sha256"],
             "packet": rp["sha256"], "recipient": plan["recipient"], "controls": config, "sources": {}}
-        data["readers"][key] = {"task": rp, "answers": [], "controls": config}
+        task = rp
+        if followup:
+            task = rp["sha256"]
+            data.setdefault("reader_tasks", {})[task] = rp
+        data["readers"][key] = {"task": task, "answers": [], "controls": config,
+                               "recipient": plan["recipient"]}
+        if plan.get("specification"):
+            data["readers"][key]["specification"] = plan["specification"]
         grades["readers"][key] = []
         for r in plan["records"]:
             m = r["metadata"]
             label = f"{m['treatment']}#{m['source_iteration']}"
             if "reader_trial" in m:
                 label = m["input"] + "/trial-" + str(m["reader_trial"])
-            elif focus and "source_artifact" in m and label not in focus:
-                continue
             obs = actual.get(r["id"], {})
+            if followup and focus:
+                grades["context_outcomes"]["readers"].setdefault(key, {})[label] = outcome(
+                    obs.get("classification"), obs.get("grade"))
+            if "reader_trial" not in m and focus and "source_artifact" in m and label not in focus:
+                continue
             data["readers"][key]["answers"].append([label, obs.get("response")])
             if obs:
                 data["readers"][key].setdefault("measurements", {})[label] = measurements(obs["reader_target"])
             grades["readers"][key].append([label, obs.get("classification"), obs.get("grade")])
             provenance["readers"][key]["sources"][label] = obs.get("source")
+    if qualifications:
+        data["qualifications"] = {}
+        grades["qualifications"] = {}
+        provenance["qualifications"] = {}
+    for level, directory in qualifications:
+        if level not in ("personal", "organization") or level in data["qualifications"]:
+            raise ValueError("unknown or duplicate Specifier qualification level")
+        path = Path(directory).resolve()
+        paths.append(path)
+        qp = qualification.load_packet(agents / "evals/qualification" / f"specifier.{level}.v1.json")
+        qm, interview = qualification.verified_interview(runner, path, qp)
+        if interview["roles"].get("A") != hashes["agents/specifier.md"]:
+            raise ValueError("qualification Specifier charter revision differs from handoff")
+        data["qualifications"][level] = {k: v for k, v in interview.items() if k != "records"}
+        data["qualifications"][level]["answers"] = [{k: v for k, v in r.items() if k not in ("grade", "classification")}
+                                                    for r in interview["records"]]
+        grades["qualifications"][level] = [{k: v for k, v in r.items() if k != "response"}
+                                            for r in interview["records"]]
+        provenance["qualifications"][level] = {"run": qm["run_id"], "manifest": qm["manifest_sha256"],
+                                                "packet": qp["sha256"]}
     grades = copy.deepcopy(grades)
     if not export:
         fit(data, grades, protected=bool(focus))
@@ -259,5 +352,6 @@ def assess(bundle, destination, invoke):
     report = "\n".join(lines)
     write("results.md", report)
     write("provenance.json", json.dumps({**provenance, "schema": "idea/independent-assessment/v1",
-          "attempts": attempts, "complete": complete, "report_sha256": digest(report.encode())}, indent=2))
+          "attempts": attempts, "complete": complete, "report_sha256": digest(report.encode()),
+          "stage_sha256": {stage: digest(answer.encode()) for stage, answer in results.items()}}, indent=2))
     return 0 if complete else 2

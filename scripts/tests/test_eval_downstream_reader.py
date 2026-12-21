@@ -292,6 +292,67 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.load_packet(self.reader_path)
 
+    def test_v5_crossed_specification_and_chained_test_design(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        doc = json.loads(self.reader_path.read_text())
+        doc.update(schema=reader.V5, dimension="specification", reference="Rule. Never resume.",
+                   omission=" Never resume.", complete_expectations={"gaps": "Complete anchor"},
+                   incomplete_expectations={"gaps": "Missing anchor"})
+        doc["questions"][0]["id"] = "gaps"
+        self.reader_path.write_text(json.dumps(doc))
+        packet = reader.load_packet(self.reader_path)
+        plans = {}
+        for name, role, skill in (("B", None, None), ("A", self.options.matrix_role, None),
+                                  ("S", None, "behavioral-spec"), ("AS", self.options.matrix_role, "behavioral-spec")):
+            plan = reader.plan_readers(self.runner, source, self.fixtures, packet, root=ROOT,
+                                       role=role, skill=skill)
+            plans[name] = plan
+            self.assertEqual(plan["recipient"]["name"], name)
+            self.assertEqual(len(plan["records"]), 11)
+            self.assertEqual("Private role body." in plan["system"], bool(role))
+            self.assertEqual("skill_sha256" in plan["recipient"], bool(skill))
+            self.assertIn("Complete anchor", plan["records"][1]["rubric"]["expectations"][0])
+            self.assertIn("Missing anchor", plan["records"][2]["rubric"]["expectations"][0])
+            self.assertNotIn("Complete anchor", reader.reader_prompt(packet, plan["records"][1]["response"]))
+        self.assertEqual(len({p["recipient"]["system_sha256"] for p in plans.values()}), 4)
+        self.assertEqual(len({r["id"] for p in plans.values() for r in p["records"]}), 44)
+        self.assertEqual(len(reader.plan_readers(self.runner, source, self.fixtures, packet,
+                         root=ROOT, controls_only=True)["records"]), 3)
+        plan = plans["AS"]
+        run = self.root / "specifier"
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, packet, plan, probe=self.probe)
+        def invoke(spec):
+            if spec.agent == "eval-target":
+                return self.result(spec, "Exact specification answer")
+            return self.result(spec, self.grade(False))
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+                                                    "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO()), 1)
+        with self.assertRaises(ValueError):
+            reader.verified_readers(self.runner, run, plans["A"])
+        test_doc = json.loads(self.reader_path.read_text())
+        for name in ("reference", "omission", "complete_expectations", "incomplete_expectations"):
+            del test_doc[name]
+        test_doc.update(schema=reader.V2, dimension="actionability")
+        self.reader_path.write_text(json.dumps(test_doc))
+        action = reader.load_packet(self.reader_path)
+        direct = reader.plan_readers(self.runner, source, self.fixtures, action)
+        chained = reader.chain_specification(self.runner, direct, action, run, plan)
+        self.assertEqual(len(chained["records"]), 8)
+        self.assertEqual(chained["system"], direct["system"])
+        for d, c in zip(direct["records"], chained["records"], strict=True):
+            self.assertNotEqual(d["id"], c["id"])
+            self.assertEqual(d["metadata"]["source_artifact"], c["metadata"]["source_artifact"])
+            self.assertEqual(c["response"], "Exact specification answer")
+            self.assertEqual(c["metadata"]["specification_classification"], "fail")
+            self.assertTrue(c["eligible"])
+            prompt = reader.reader_prompt(action, c["response"])
+            self.assertNotIn("Document with a state rule.", prompt)
+        with self.assertRaises(ValueError):
+            reader.chain_specification(self.runner, direct, action, run, plans["A"])
+
     def test_independent_assessment(self):
         import eval_independent as audit
         agents = self.root / "agents"

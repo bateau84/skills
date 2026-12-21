@@ -48,6 +48,8 @@ def parser():
                    help="Keep original responses for a producer label like AST#1 and associated readers")
     p.add_argument("--assessment-export", type=Path, metavar="DIR",
                    help="Export original verified answers to a fresh private directory without inference")
+    p.add_argument("--assessment-qualification", nargs=2, action="append", default=[], metavar=("LEVEL", "RUN"),
+                   help="Include verified Specifier personal/organization interview in assessment")
     p.add_argument("--assessment-reader", nargs=2, action="append", default=[], metavar=("KIND", "RUN"),
                    help="Include a verified downstream run in the independent assessment")
     analysis = p.add_mutually_exclusive_group()
@@ -63,7 +65,10 @@ def parser():
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for response-only content matrix")
     p.add_argument("--matrix-supplemental", help="One distinct installed supplemental skill for eight-treatment content matrix")
-    p.add_argument("--reader-role", type=Path, help="Specification handoff charter with behavioral-spec")
+    p.add_argument("--reader-role", type=Path, help="Specification charter (v3 also loads behavioral-spec; v5 role alone)")
+    p.add_argument("--reader-skill", choices=("behavioral-spec",), help="Explicit v5 reader skill treatment")
+    p.add_argument("--reader-from-specification", nargs=3, metavar=("RUN", "PACKET", "ROLE"),
+                   help="Test design from a verified v5 role+skill specification run rather than the producer")
     p.add_argument("--reader-controls-only", action="store_true", help="Run just the three v3 calibration inputs")
     p.add_argument("--reader-packet", type=Path, help="Fixed question/rubric packet bound to the source matrix packet")
     reader = p.add_mutually_exclusive_group()
@@ -646,7 +651,17 @@ def reader_command(root, options, catalog_lifetime):
     fixtures = load_response_matrix_packet(root, options.matrix_packet)
     runner = load_runner(runner_root(options))
     plan = reader.plan_readers(runner, source, fixtures, packet, root=root, role=options.reader_role,
-                               controls_only=options.reader_controls_only)
+                               controls_only=options.reader_controls_only, skill=options.reader_skill)
+    if options.reader_from_specification:
+        if options.reader_role or options.reader_skill or options.reader_controls_only:
+            raise ValueError("chained test design must have neutral test designer")
+        upstream_run, upstream_packet, upstream_role = map(Path, options.reader_from_specification)
+        upstream = reader.load_packet(upstream_packet)
+        if upstream["schema"] != reader.V5:
+            raise ValueError("chained test design requires a v5 specification packet")
+        upstream_plan = reader.plan_readers(runner, source, fixtures, upstream, root=root,
+                                            role=upstream_role, skill="behavioral-spec")
+        plan = reader.chain_specification(runner, plan, packet, upstream_run, upstream_plan)
     count = sum(r["eligible"] for r in plan["records"])
     budget = {"dimension": packet.get("dimension", reader.COMPREHENSION), "producer_cells": len(plan["records"]), "eligible_reader_cells": count,
               "skipped_non_evidence": len(plan["records"]) - count, "nominal_reader_calls": count,
@@ -654,7 +669,7 @@ def reader_command(root, options, catalog_lifetime):
               "maximum_judge_attempts": count * (1 + options.transport_retries)}
     if packet["schema"] == reader.V4:
         budget.update(producer_cells=1, conditions=3, trials_per_condition=2)
-    if packet["schema"] == reader.V3:
+    if packet["schema"] in (reader.V3, reader.V5):
         budget.update(reader_controls=3, producer_cells=len(plan["records"]) - 3,
                       recipient=plan["recipient"]["name"])
     if options.reader_plan:
@@ -675,7 +690,10 @@ def reader_command(root, options, catalog_lifetime):
         # modify producer evidence.
         reader_run = artifact_directory(root, options, "reader-" + uuid.uuid4().hex)
         source_root, reader_root = source.resolve(), reader_run.resolve()
-        if reader_root.is_relative_to(source_root) or source_root.is_relative_to(reader_root):
+        protected = [source_root]
+        if options.reader_from_specification:
+            protected.append(Path(options.reader_from_specification[0]).resolve())
+        if any(reader_root.is_relative_to(p) or p.is_relative_to(reader_root) for p in protected):
             raise ValueError("reader run must be separate from the producer run")
         print("Preparing isolated downstream reader configuration ...", flush=True)
         provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
@@ -705,6 +723,10 @@ def reader_command(root, options, catalog_lifetime):
         if code not in (0, 1):
             return code
         destination = reader_run.parent / (reader_run.name + "-report-" + uuid.uuid4().hex[:12])
+    if options.reader_from_specification:
+        upstream_path = Path(options.reader_from_specification[0]).resolve()
+        if destination.resolve().is_relative_to(upstream_path) or upstream_path.is_relative_to(destination.resolve()):
+            raise ValueError("reader report must be separate from specification run")
     metrics, observations, controls = reader.verified_readers(runner, reader_run, plan)
     reader.publish_reader_report(source, reader_run, destination, plan, metrics, observations, controls, packet)
     print(f"Reader report: {destination / 'results.md'}", flush=True)
@@ -721,7 +743,7 @@ def main(argv=None, *, report_root=None):
     try:
         if not sys.flags.isolated:
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
-        if (options.assessment_reader or options.assessment_focus or options.assessment_export) and not options.independent_assessment:
+        if (options.assessment_reader or options.assessment_focus or options.assessment_export or options.assessment_qualification) and not options.independent_assessment:
             raise ValueError("assessment options require --independent-assessment")
         if options.assessment_export and (options.report_model or options.artifact_dir):
             raise ValueError("assessment export is offline and requires its own directory")
@@ -731,7 +753,7 @@ def main(argv=None, *, report_root=None):
             raise ValueError("use --matrix-report RUN --independent-assessment AGENTS_ROOT with optional --report-model and no retries")
         if options.matrix_reader_run is not None:
             return reader_command(ROOT, options, catalog_lifetime)
-        if options.reader_packet or options.reader_plan or options.reader_report or options.reader_role or options.reader_controls_only:
+        if options.reader_packet or options.reader_plan or options.reader_report or options.reader_role or options.reader_controls_only or options.reader_skill or options.reader_from_specification:
             raise ValueError("reader options require --matrix-reader-run")
         if (options.qualification_packet or options.qualification_role or options.qualification_candidate
                 or options.qualification_plan or options.qualification_report):
@@ -766,7 +788,7 @@ def main(argv=None, *, report_root=None):
                 import eval_independent as independent
                 bundle = independent.prepare(ROOT, options.independent_assessment, runner, options.matrix_report,
                                              options.assessment_reader, focus=options.assessment_focus,
-                                             export=bool(options.assessment_export))
+                                             export=bool(options.assessment_export), qualifications=options.assessment_qualification)
                 if options.assessment_export:
                     independent.export_answers(bundle, options.assessment_export)
                     print("Private answer export: " + terminal_text(options.assessment_export / "answers.json", 800))
