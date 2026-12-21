@@ -86,6 +86,7 @@ def boundary_error(exc):
         "credential inventory import resolved outside pinned checkout; remove conflicting Python imports and retry",
         "no supported container engine found; install podman or docker",
         "--matrix-plan requires --matrix-role",
+        "--matrix-debug-run reads an existing run; do not supply live selection or output options",
         "--matrix-packet requires --matrix-role",
         "matrix packet must be a regular JSON file",
         "matrix packet must use explicit response-matrix-packet/v1 contract",
