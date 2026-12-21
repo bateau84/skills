@@ -23,6 +23,7 @@ from eval_quality import judge_relationship, public_axes
 from eval_runner import RUNNER_REVISION, load_runner, verify_image
 from eval_reporting import EvalReporter, boundary_error, invocation_return_state, terminal_text
 from eval_matrix_debug import MatrixDebug, host_detail
+from eval_matrix_report import load_cases as load_matrix_cases, publish as publish_matrix_report, analyze as analyze_matrix_case
 from eval_markdown import LATEST_NAME, ReportPublicationError, publish_report, read_report_evidence, validate_latest_destination
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,10 +38,15 @@ def parser():
     mode.add_argument("--matrix-plan", action="store_true", help="Plan an explicit role/skill content matrix without preparation or inference")
     mode.add_argument("--probe", action="store_true", help="Check existing immutable images without provider inference or acquisition")
     mode.add_argument("--matrix-debug-run", type=Path, help="Read-only bounded diagnostics from an existing finalized matrix run; no inference")
+    mode.add_argument("--matrix-report", type=Path, help="Generate a prose report from an existing finalized matrix run; optional analyst inference")
+    analysis = p.add_mutually_exclusive_group()
+    analysis.add_argument("--report-model", help="Analyst provider/model; defaults to judge model for live matrices; explicit for retained-run inference")
+    analysis.add_argument("--no-report-inference", action="store_true", help="Write recorded observations only, without a separate analyst invocation")
+    p.add_argument("--report-reasoning", help="Reasoning control for the optional report model")
     output = p.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Live JSONL events with artifact/report locations; human notices on stderr")
     output.add_argument("--verbose", "--debug", action="store_true", help="Live human results plus bounded attempt/preflight diagnostics (no payload dumps)")
-    p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role")
+    p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for four-treatment response-only content matrix")
     p.add_argument("--runner-root", type=Path, help="Clean pinned checkout; default SKILLS_EVAL_RUNNER_ROOT or local sibling opencode-eval-runner")
     p.add_argument("--cases", help="Comma-separated canonical IDs or skill:source-id selectors")
@@ -456,6 +462,35 @@ def run_probe(root, runner, options, case, probe=None):
     return {"artifact": str(store.run_manifest_path), "summary": durable["summary"]}
 
 
+def report_matrix(root, runner, options, source, fixtures, providers, *, destination=None):
+    metrics, groups = load_matrix_cases(runner, source, fixtures)
+    destination = destination or artifact_directory(root, options, "report-" + uuid.uuid4().hex)
+    analyst = None
+    if options.report_model:
+        print(f"Matrix analysis: at most {len(groups)} additional model invocation(s); no target/judge reruns.", flush=True)
+        analyst = lambda group: analyze_matrix_case(runner, options, providers, group)
+    failures = publish_matrix_report(source, destination, metrics, groups, analyst=analyst)
+    print(f"Matrix report: {destination / 'results.md'}", flush=True)
+    if failures:
+        print(f"Analytical synthesis unavailable for {failures} case(s); recorded observations retained.", file=sys.stderr)
+    return 2 if failures else 0
+
+
+def validate_report_options(options):
+    if options.report_reasoning is not None and not options.report_model:
+        raise ValueError("--report-reasoning requires --report-model")
+    if options.report_model is not None:
+        model = options.report_model
+        provider, sep, name = model.partition("/")
+        if not provider or not sep or not name or any(c.isspace() for c in model):
+            raise ValueError("--report-model requires a qualified provider/model ID")
+        if options.report_reasoning is not None and (not options.report_reasoning.strip()
+                or options.report_reasoning != options.report_reasoning.strip() or "#" in model):
+            raise ValueError("invalid --report-reasoning or model variant conflict")
+        if options.timeout_seconds < 1 or options.container_timeout < max(300, options.timeout_seconds + 60):
+            raise ValueError("outer timeout must be >=300 and at least inner timeout +60 seconds")
+
+
 def main(argv=None, *, report_root=None):
     options = parser().parse_args(argv)
     reporter = EvalReporter(json_output=options.json, verbose=options.verbose)
@@ -470,6 +505,44 @@ def main(argv=None, *, report_root=None):
             os.environ["SKILLS_EVAL_RUNNER_ROOT"] = str(runner_root(options))
             suite = unittest.defaultTestLoader.discover(str(ROOT / "scripts" / "tests"))
             return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+        # Live matrices produce an analytical report by default. The report-only
+        # command stays provider-free unless the user explicitly selects a model.
+        if (options.matrix_role and not options.no_report_inference and not options.report_model
+                and not (options.matrix_plan or options.probe or options.list or options.validate or options.harness_test)):
+            options.report_model = options.judge_model or options.model
+            if options.report_reasoning is None:
+                options.report_reasoning = options.judge_reasoning or options.reasoning
+        validate_report_options(options)
+        if options.report_model and (not (options.matrix_role or options.matrix_report)
+                or options.list or options.validate or options.harness_test or options.probe
+                or options.matrix_debug_run):
+            raise ValueError("--report-model requires a live content matrix or --matrix-report")
+        if options.matrix_report is not None:
+            if (options.matrix_role or options.cases or options.target or options.all or options.json
+                    or options.model or options.judge_model or options.comparison != "skill"):
+                raise ValueError("--matrix-report reads a finalized run; do not supply live selection or target/judge models")
+            fixtures = (load_response_matrix_packet(ROOT, options.matrix_packet) if options.matrix_packet else discover(ROOT))
+            providers = {}
+            if options.report_model:
+                provider_doc = strict_json(options.provider_config.read_text()) if options.provider_config else {}
+                freeze_environment(options)
+            runner = load_runner(runner_root(options))
+            # Verify retained evidence before image/catalog prep or paid calls.
+            load_matrix_cases(runner, options.matrix_report, fixtures)
+            if options.report_model:
+                try:
+                    options.models_catalog = catalog_lifetime.enter_context(
+                        runner.model_catalog.pinned_model_catalog(options.models_catalog))
+                except Exception:
+                    raise ValueError("model catalog acquisition or validation failed") from None
+                providers = compile_provider_settings(provider_doc, runner, os.environ, options.env)
+                options.engine = runner.cli.resolve_engine(options.engine)
+                options.target_image_proof = verify_image(runner, options.engine, options.opencode_image, "opencode")
+                options.target_image_id = options.target_image_proof["image_id"]
+                runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
+                os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
+                print("Live network/provider analysis; original target and judge results remain unchanged.", flush=True)
+            return report_matrix(ROOT, runner, options, options.matrix_report, fixtures, providers)
         if options.matrix_debug_run is not None:
             if options.matrix_role or options.matrix_packet or options.cases or options.target or options.all or options.artifact_dir:
                 raise ValueError("--matrix-debug-run reads an existing run; do not supply live selection or output options")
@@ -524,7 +597,16 @@ def main(argv=None, *, report_root=None):
                 "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--matrix-plan",
                 "--all", "--iterations", str(options.iterations),
                 "--transport-retries", str(options.transport_retries)])
-            return run_eval(args)
+            import io
+            output = io.StringIO()
+            code = run_eval(args, stdout=output)
+            if code:
+                print(output.getvalue(), end="")
+                return code
+            plan = json.loads(output.getvalue())
+            plan["maximum_report_attempts"] = 0 if options.no_report_inference else len(selected)
+            print(json.dumps(plan, indent=2))
+            return code
         if options.probe and options.judge_transport != "opencode":
             raise ValueError("--probe verifies OpenCode configuration only; Copilot runtime proof is separate")
         if not options.probe:
@@ -533,6 +615,7 @@ def main(argv=None, *, report_root=None):
             if matrix:
                 blocks = budget.pop("pairs")
                 budget = {"blocks": blocks, **{key: 2 * value for key, value in budget.items()}}
+                budget["maximum_report_calls"] = len(selected) if options.report_model else 0
                 print(json.dumps({"matrix_budget": budget}), flush=True)
             else:
                 reporter.budget(budget)
@@ -644,13 +727,19 @@ def main(argv=None, *, report_root=None):
                 "--target-model", options.model, "--iterations", str(options.iterations),
                 "--transport-retries", str(options.transport_retries),
                 "--artifact-dir", str(options.artifact_dir)])
-            if not debug:
-                return run_eval(args)
-            code = run_eval(args, invoker=debug.observe_invoker(runner.eval_execute.invoke_once))
-            try:
-                debug.replay(runner, options.artifact_dir)
-            except Exception:
-                debug.event("retained-diagnostics-unavailable")
+            code = (run_eval(args, invoker=debug.observe_invoker(runner.eval_execute.invoke_once))
+                    if debug else run_eval(args))
+            if debug:
+                try:
+                    debug.replay(runner, options.artifact_dir)
+                except Exception:
+                    debug.event("retained-diagnostics-unavailable")
+            if code in (0, 1):
+                destination = options.artifact_dir.parent / (options.artifact_dir.name + "-report-" + uuid.uuid4().hex[:12])
+                report_code = report_matrix(ROOT, runner, options, options.artifact_dir, selected, providers,
+                                            destination=destination)
+                if report_code:
+                    return report_code
             return code
         normalized = SkillsProfile(ROOT, runner, options, "candidate", providers).discover_cases()
         plan = runner.eval_plan.build_run_plan(run_id, normalized, selectors=tuple(c.id for c in selected),
@@ -678,4 +767,3 @@ def main(argv=None, *, report_root=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
