@@ -1,0 +1,219 @@
+"""Provider-free composition and downstream-comprehension acceptance."""
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from eval_cases import digest, load_response_matrix_packet
+from eval_content_matrix import ContentMatrixProfile, matrix_system
+from eval_profile import JUDGE_SCHEMA
+from eval_runner import load_runner, RUNNER_REVISION
+from eval_matrix_report import load_cases, publish
+import eval_downstream_reader as reader
+from run_evals import parser, main
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class DownstreamReaderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runner = load_runner(Path(os.environ.get("SKILLS_EVAL_RUNNER_ROOT", str(ROOT.parent / "opencode-eval-runner"))))
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        role, catalog = self.root / "role.md", self.root / "catalog.json"
+        role.write_text("---\nmode: subagent\n---\nPrivate role body.\n")
+        catalog.write_text("{}")
+        self.options = parser().parse_args(["--matrix-role", str(role), "--matrix-supplemental",
+            "technical-communication", "--model", "provider/target", "--judge-model", "provider/judge",
+            "--models-catalog", str(catalog)])
+        self.options.target_image_id = self.options.judge_image_id = "a"*64
+        self.options.target_image_proof = self.options.judge_image_proof = {"image_id": "a"*64}
+        self.options.matrix_runner_revision = self.options.reader_runner_revision = RUNNER_REVISION
+        self.options.matrix_judge_relationship = "different-selectors-unverified"
+        self.matrix_path = self.root / "matrix.json"
+        self.matrix_path.write_text(json.dumps({"schema": "idea/response-matrix-packet/v1", "mode": "response",
+            "skill": "architectural-decision", "description": "synthetic", "common_instruction": "Producer-only instruction",
+            "cases": [{"id": "Reader-Fixture", "name": "Fixture",
+                "source": {"revision": "a"*40, "path": "evals/fixture.json", "case": "fixture"},
+                "prompt": "PRIVATE ORIGINAL SCENARIO", "expectations": ["Producer-only anchor"],
+                "negative_expectations": ["Producer-only violation"], "trap": "",
+                "evaluation": {"mode": "response", "purpose": "contrast",
+                               "criterion_types": {"E1": "outcome", "N1": "outcome"}}}]}))
+        self.fixtures = load_response_matrix_packet(ROOT, self.matrix_path)
+        self.reader_path = self.root / "reader.json"
+        self.reader_path.write_text(json.dumps({"schema": reader.SCHEMA,
+            "source": {"skill": "architectural-decision", "case": "Reader-Fixture",
+                       "packet_sha256": digest(self.matrix_path.read_bytes())},
+            "questions": [{"id": "state", "prompt": "What is the state?", "expectation": "PRIVATE ANSWER ANCHOR"}],
+            "negative_expectations": ["Do not invent a result."]}))
+        self.packet = reader.load_packet(self.reader_path)
+        self.probe = Mock(side_effect=lambda runner, options, workspace, config, scratch, expected: {
+            "scope": "synthetic", "system_sha256": digest(expected["system"].encode()), "provider_calls": 0})
+        self.profile = ContentMatrixProfile(ROOT, self.runner, self.options, {}, self.fixtures, probe=self.probe)
+
+    def result(self, spec, text):
+        from container.runtime_evidence import build_runtime_evidence
+        return 0, {"schema": "opencode-eval-runner/v1", "transport": "opencode",
+            "model": spec.model, "reasoning": "provider-default", "reasoning_source": "provider-default",
+            "agent": spec.agent, "skill": spec.skill, "exit_code": 0, "text": text, "stderr": "",
+            "tools": [], "actions": [], "skills_loaded": [], "session_id": "synthetic",
+            "runtime_evidence": build_runtime_evidence({"capture_started": True, "capture_ended": True,
+                "records": [], "observer_failures": 0, "callback_failures": 0, "issues": []})}
+
+    def grade(self, met=True):
+        return json.dumps({"schema": JUDGE_SCHEMA, "passed": met,
+            "expectations": [{"id": "E1", "met": met, "evidence": "synthetic observation"}],
+            "violations": [{"id": "N1", "violated": False, "evidence": "none"}],
+            "trap_observed": False, "trap_evidence": "none", "summary": "synthetic verdict"})
+
+    def producer_run(self, *, non_evidence=True):
+        import eval_content_matrix as matrix
+        from runner.eval_cli import run_eval
+        source = self.root / "producer"
+        def invoke(spec):
+            treatment = spec.workspace.parent.name
+            if spec.agent == "eval-target":
+                config = json.loads(spec.config.read_text())
+                system = config["agents"]["eval-target"]["system"]
+                self.assertEqual(system, matrix_system(self.profile.role, self.profile.skill, treatment,
+                                                       self.profile.supplemental))
+                self.assertNotIn("Producer-only anchor", spec.prompt + system)
+                self.assertFalse(list(spec.workspace.iterdir()))
+                self.assertFalse(list(spec.config_root.iterdir()))
+                # A behavioral FAIL remains eligible; an invocation failure is non-evidence.
+                if non_evidence and treatment == "T":
+                    status, failed = self.result(spec, "")
+                    failed["exit_code"] = 1
+                    return status, failed
+                return self.result(spec, "Document with a state rule.")
+            return self.result(spec, self.grade(met=treatment != "A"))
+        cli = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE",
+            "--matrix", "--matrix-three-factor", "--all", "--target-model", self.options.model,
+            "--artifact-dir", str(source)])
+        invoke = Mock(side_effect=invoke)
+        with patch.object(matrix, "ACTIVE_PROFILE", self.profile):
+            self.assertEqual(run_eval(cli, invoker=invoke, stdout=io.StringIO(), stderr=io.StringIO()), 1)
+        self.assertEqual(invoke.call_count, 15 if non_evidence else 16)
+        return source
+
+    def test_eight_treatments_then_reader_only_inputs_and_report(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run()
+        metrics, groups = load_cases(self.runner, source, self.fixtures)
+        self.assertEqual(len(next(iter(groups.values()))["cells"]), 8)
+        report = self.root / "matrix-report"
+        self.assertEqual(publish(source, report, metrics, groups), 0)
+        text = next((report / "architectural-decision").glob("*.md")).read_text()
+        self.assertIn("Supplemental skill (T): technical-communication", text)
+        self.assertIn("Agent, skill and supplemental", text)
+        preserved = {p: p.read_bytes() for p in source.rglob("*.json")}
+        plan = reader.plan_readers(self.runner, source, self.fixtures, self.packet)
+        self.assertEqual(sum(r["eligible"] for r in plan["records"]), 7)
+        self.assertTrue(any(r["eligible"] and r["producer_classification"] == "fail" for r in plan["records"]))
+        # Plan is verified before provider setup, does not call a model.
+        with patch("run_evals.load_runner", return_value=self.runner), patch("run_evals.runner_root", return_value=self.root), patch(
+                "run_evals.verify_image", side_effect=AssertionError("image")), patch(
+                "run_evals.freeze_environment", side_effect=AssertionError("provider")):
+            self.assertEqual(main(["--matrix-reader-run", str(source), "--matrix-packet", str(self.matrix_path),
+                                   "--reader-packet", str(self.reader_path), "--reader-plan"]), 0)
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, self.packet, plan, probe=self.probe)
+        reader_run = self.root / "reader"
+        def invoke(spec):
+            self.assertTrue(spec.require_local_image)
+            self.assertIsNone(spec.skill)
+            self.assertFalse(list(spec.workspace.iterdir()))
+            self.assertFalse(list(spec.config_root.iterdir()))
+            if spec.agent == "eval-target":
+                data = json.loads(spec.prompt.split("\n", 1)[1])
+                self.assertEqual(set(data), {"document", "questions"})
+                self.assertEqual(data["document"], "Document with a state rule.")
+                self.assertNotIn("PRIVATE ORIGINAL SCENARIO", spec.prompt)
+                self.assertNotIn("PRIVATE ANSWER ANCHOR", spec.prompt)
+                self.assertNotIn("Private role body", spec.config.read_text())
+                self.assertIn(reader.READER_SYSTEM.splitlines()[0], json.loads(spec.config.read_text())["agents"]["eval-target"]["system"])
+                return self.result(spec, "Reader answer")
+            self.assertIn("PRIVATE ANSWER ANCHOR", spec.prompt)
+            self.assertIn("Document with a state rule.", spec.prompt)
+            self.assertIn("Reader answer", spec.prompt)
+            self.assertNotIn("PRIVATE ORIGINAL SCENARIO", spec.prompt)
+            return self.result(spec, self.grade())
+        invoker = Mock(side_effect=invoke)
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+            "--all", "--artifact-dir", str(reader_run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoker, stdout=io.StringIO(), stderr=io.StringIO()), 0)
+        self.assertEqual(invoker.call_count, 14)
+        reader_metrics, actual, controls = reader.verified_readers(self.runner, reader_run, plan)
+        destination = self.root / "reader-report"
+        reader.publish_reader_report(source, reader_run, destination, plan, reader_metrics, actual, controls, self.packet)
+        self.assertEqual(preserved, {p: p.read_bytes() for p in source.rglob("*.json")})
+        report = (destination / "results.md").read_text()
+        self.assertIn("0 complete matched reader repetition", report)
+        self.assertIn("Reader not run: producer did not have a verified behavioral verdict", report)
+        self.assertIn("Recovered: synthetic observation", report)
+        self.assertIn("Producer verdict: fail", report)
+        self.assertNotIn("## Supporting observations", report)
+        self.assertEqual((destination / "results.md").stat().st_mode & 0o777, 0o600)
+        # Reader report can be rebuilt with no provider preparation.
+        with patch("run_evals.load_runner", return_value=self.runner), patch("run_evals.runner_root", return_value=self.root), patch(
+                "run_evals.verify_image", side_effect=AssertionError("image")), patch(
+                "run_evals.freeze_environment", side_effect=AssertionError("provider")):
+            self.assertEqual(main(["--matrix-reader-run", str(source), "--matrix-packet", str(self.matrix_path),
+                                   "--reader-packet", str(self.reader_path), "--reader-report", str(reader_run),
+                                   "--artifact-dir", str(self.root / "rebuilt")]), 0)
+        changed = {**self.packet, "sha256": "b"*64}
+        with self.assertRaises(ValueError):
+            reader.verified_readers(self.runner, reader_run, reader.plan_readers(self.runner, source, self.fixtures, changed))
+        changed = {**self.packet, "source": {**self.packet["source"], "packet_sha256": "b"*64}}
+        with self.assertRaises(ValueError):
+            reader.plan_readers(self.runner, source, self.fixtures, changed)
+
+    def test_complete_match_report_counts_reader_findings(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        plan = reader.plan_readers(self.runner, source, self.fixtures, self.packet)
+        self.assertEqual(sum(r["eligible"] for r in plan["records"]), 8)
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, self.packet, plan, probe=self.probe)
+        reader_run = self.root / "reader"
+        def invoke(spec):
+            if spec.agent == "eval-target":
+                return self.result(spec, "Reader answer")
+            return self.result(spec, self.grade())
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+            "--all", "--artifact-dir", str(reader_run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO(), stderr=io.StringIO()), 0)
+        metrics, actual, controls = reader.verified_readers(self.runner, reader_run, plan)
+        destination = self.root / "reader-report"
+        reader.publish_reader_report(source, reader_run, destination, plan, metrics, actual, controls, self.packet)
+        report = (destination / "results.md").read_text()
+        self.assertIn("1 complete matched reader repetition", report)
+        self.assertIn("## Supporting observations", report)
+        self.assertIn("| 1 | " + " | ".join(["1/1"] * 8) + " |", report)
+
+    def test_invalid_supplemental_and_matrix_plan(self):
+        original = self.options.matrix_supplemental
+        for invalid in ("../technical-communication", "architectural-decision", "missing-skill"):
+            self.options.matrix_supplemental = invalid
+            with self.assertRaises(ValueError):
+                ContentMatrixProfile(ROOT, self.runner, self.options, {}, self.fixtures)
+        self.options.matrix_supplemental = original
+        with patch("run_evals.load_runner", return_value=self.runner), patch("run_evals.runner_root", return_value=self.root), patch(
+                "run_evals.verify_image", side_effect=AssertionError("image")):
+            self.assertEqual(main(["--matrix-role", str(self.options.matrix_role),
+                "--matrix-supplemental", "technical-communication", "--matrix-packet", str(self.matrix_path),
+                "--cases", "architectural-decision:Reader-Fixture", "--matrix-plan"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

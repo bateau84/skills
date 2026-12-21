@@ -10,7 +10,7 @@ from pathlib import Path
 from eval_cases import strict_json
 from eval_reporting import invocation_return_state, runtime_error_detail, terminal_text
 
-TREATMENTS = {"B", "A", "S", "AS"}
+TREATMENTS = {"B", "A", "S", "AS", "T", "AT", "ST", "AST"}
 HOST_DETAILS = {
     "built-in eval requires an immutable local OpenCode image identity",
     "built-in eval image identity must be a full image ID or digest-qualified reference",
