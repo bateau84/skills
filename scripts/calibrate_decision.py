@@ -1,4 +1,4 @@
-"""Four independent Decision-03 judge controls. No producer calls."""
+"""Decision-03 judge controls, repeatability and cost assessment. No producer calls."""
 import argparse
 from dataclasses import replace
 import json
@@ -15,7 +15,7 @@ from eval_calibration import FIXTURE, load_cases, export_packet, check_blinded_r
 from eval_profile import SkillsProfile, effective_config
 
 
-def judge(profile, item):
+def judge(profile, item, guidance=None):
     runner = profile.runner
     with tempfile.TemporaryDirectory() as directory:
         base = Path(directory)
@@ -27,6 +27,8 @@ def judge(profile, item):
         target = SimpleNamespace(result={"text": item["response"]})
         prepared = {"judge": workspace, "configs": {"judge": (seed,)}}
         spec = replace(profile.judge_spec(case, prepared, target, ()), config_root=empty, require_local_image=True)
+        if guidance:
+            spec = replace(spec, prompt=guidance + "\n" + spec.prompt)
         attempt = runner.eval_execute.run_judge_attempts(spec, max_attempts=1).final_attempt
         if attempt.failure or (attempt.result or {}).get("agent") != "eval-judge":
             return None
@@ -158,31 +160,40 @@ def main():
     parser.add_argument("--models-catalog", type=Path)
     parser.add_argument("--image")
     parser.add_argument("--engine", choices=("podman", "docker"), default="podman")
-    parser.add_argument("--repeat", nargs=2, type=Path, metavar=("CURRENT", "CANDIDATE"),
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dimensions", nargs=2, type=Path, metavar=("CURRENT", "CANDIDATE"),
+                      help="Assess five E2 dimensions on every saved Decision-03 response")
+    mode.add_argument("--repeat", nargs=2, type=Path, metavar=("CURRENT", "CANDIDATE"),
                         help="Rejudge six saved Decision-03 answers three times each, using the complete rubric")
     args = parser.parse_args()
     o = cli.parser().parse_args([])
     o.judge_model, o.judge_reasoning = args.judge_model, args.judge_reasoning
     o.models_catalog, o.engine = args.models_catalog, args.engine
-    if args.repeat or args.live:
+    inputs = args.dimensions or args.repeat
+    if inputs or args.live:
         root = cli.runner_root(o)
         cli.freeze_environment(o)
         runner = cli.load_runner(root)
-    if args.repeat:
+    if inputs:
         from eval_matrix_report import load_cases as read_matrix
         fixtures = cli.discover(cli.ROOT)
         groups = {}
         sources = []
-        for role, directory in zip(SELECTION, args.repeat):
+        for role, directory in zip(SELECTION, inputs):
             metrics, matrix = read_matrix(runner, directory, fixtures)
             if set(matrix) != {"SKILL-architectural-decision-Decision-03"} or metrics["run_id"] in sources:
                 parser.error("supply two distinct Decision-03 runs")
             sources.append(metrics["run_id"])
             groups[role] = next(iter(matrix.values()))
-        selected = select_answers(groups)
+        if args.dimensions:
+            import eval_decision_cost as cost
+            selected = cost.select(groups)
+        else:
+            selected = select_answers(groups)
         if len({c["skill_sha256"] for g in groups.values() for c in g["cells"]}) != 1:
             parser.error("expected the same skill revision in both runs")
-        print("Decision-03 repeatability. Maximum 18 judge calls, zero target calls.")
+        budget = len(selected) if args.dimensions else 3 * len(selected)
+        print(f"Maximum {budget} judge calls, zero target calls.", flush=True)
         if not args.live:
             return 0
         if any((c["model"], c["reasoning"]) != (args.judge_model, args.judge_reasoning)
@@ -206,8 +217,10 @@ def main():
         dest = Path(tempfile.mkdtemp(dir=folder, prefix="decision-calibration-"))
         info = dict(model=o.judge_model, reasoning=o.judge_reasoning, runner=cli.RUNNER_REVISION,
                     image=o.judge_image_id, catalog_sha256=cli.digest(catalog.read_bytes()))
-        if args.repeat:
+        if inputs:
             info["source_runs"] = sources
+            if args.dimensions:
+                return cost.regrade(selected, lambda item: judge(profile, item, cost.GUIDANCE), dest, info)
             return repeat(selected, lambda item: judge(profile, item), dest, info)
         return run(cases, lambda item: judge(profile, item), dest, info)
 

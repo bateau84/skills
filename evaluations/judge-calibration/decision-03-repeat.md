@@ -22,3 +22,18 @@ Review repeat.tar.gz before sharing. It includes the selected answers and new gr
 ## Independent review of the saved work
 
 Evaluator and Reviewer found that candidate combined repetition 2 explains why a single policy review still requires tests at all three callers. Repeated openings and summaries added little. Evaluator also found that candidate combined repetition 3 omitted the valid-input check present in the shorter role-only answer. Critic flagged both grading distinctions above. These reviews assess the written answers. No human reading time or downstream implementation outcome was measured.
+
+## Diagnose E2 disagreements
+
+Use the same two finalized run directories. This mode checks every graded answer in the pair of complete four-treatment matrices. Omit --live to verify the source and budget without inference.
+
+```bash
+uv run --no-project python -I -B scripts/calibrate_decision.py \
+  --dimensions "$RUN/current" "$RUN/candidate" \
+  --live --engine podman --image "$IMAGE" --models-catalog "$CATALOG" \
+  --judge-model "$JUDGE_MODEL" --judge-reasoning medium
+```
+
+Each isolated call judges preparation, ownership, recurring cost, assurance and delivery together. These are separate observations. One sentence can support several dimensions. The judge receives the original scenario and response without the original grade or treatment labels. The response itself can disclose its instructions. The local rule numbers refer only to the five dimensions in order. The original E5 maintenance check remains separate from delivery.
+
+The report preserves original E2 evidence alongside the five findings. No overall grade is recalculated. Review decision03-e2.tar.gz before sharing. It contains results.md and dimensions.json with answer text, evidence and run references. Exit 0 means every answer received a usable assessment, even if dimensions were unmet. Exit 2 indicates a setup failure or incomplete evidence.
