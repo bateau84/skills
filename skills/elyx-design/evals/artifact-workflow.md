@@ -52,11 +52,37 @@ From the skills checkout, use a temporary directory to keep dependencies out of 
 
 If the servers are only configured inside your host, export `OKF_MCP_BIN` and `CODE_INTEL_MCP_BIN` with absolute paths to their executables before running the block. The probe starts its own stdio processes in the disposable project. It does not reuse host sessions or their launch arguments. Omit the last command for a fixture-only check.
 
-Bun 1.4.5 passed the fixture check and stdio transport with test doubles without Node on PATH. Actual server compatibility remains unverified.
+Bun 1.4.5 passed the fixture check and stdio transport with test doubles without Node on PATH.
 
 The probe follows a document declaration through its file and symbol, checks inverse lookup, reads the resolved instance and token, then matches the linked JS definition and its reverse comment to the shared component. It tests a scoped height override, partial index (injected in both modes), lost metadata and a rename. The caller supplies tool access. The exercise covers one known fixture and uses exact expected values. It does not implement general discovery, browser instrumentation or an OpenCode extension.
 
 ### Observations on 2026-12-21
 
-- Elyx 1.0.2, Node 24.24.0, Linux x64. The fixture run passed. Changing a 7px bar to 5px preserved the other PNG byte for byte. Replacing instance metadata removed the inherited code link. Renaming the layer broke the old lookup while design diagnostics stayed clean. The MCP transport also ran against two test doubles. Real server binaries were unavailable, so native resolution remains open.
+- Elyx 1.0.2, Node 24.24.0, Linux x64. The fixture run passed. Changing a 7px bar to 5px preserved the other PNG byte for byte. Replacing instance metadata removed the inherited code link. Renaming the layer broke the old lookup while design diagnostics stayed clean. The MCP transport also ran against two test doubles. See the later installed run below.
 - Separate browser check on Agent Bench 0.3, index.html SHA-256 `c7b93e1f6932d9053ee0407231ef2808f3e4de19803b0d6ec7b2ab3882fd73be`. In Chromium 158 at 1300 × 900, call the existing drawProgress function with a synthetic running state (3 of 5), inspect the main bar, open the detail dialog and inspect the second bar. Hit testing identified #activity and #modalActivity respectively. Instrumenting the progress value setter showed both writes coming from drawProgress at line 79. Both shared the Evaluation progress label, 7px height and accent color. A synthetic completion left no visible bars. This exercised the real view with supplied state only. It did not run an evaluation, resolve inline HTML through the code index or connect the browser to a design automatically.
+
+### Installed stdio result and Code Mode experiment, 2026-12-22
+
+The operator reported both runs of trace.mjs passing on c8a8943661c8 with Bun 1.4.5, Elyx 1.0.2, OKF using its default profile (version unreported) and code-intel v0.28.0. The probe verified forward and inverse references, occurrence and token resolution, a fresh definition and its reverse comment. The partial index was injected. The earlier failure came from treating code-intel's zero-based definition row as one-based.
+
+[The Code Mode experiment](codemode.mjs) runs a separate two-occurrence fixture. It starts a private OpenCode process with temporary home and project directories. A loopback provider supplies one fixed JavaScript program to execute without a paid inference request. The fixture-only Elyx MCP adapter accepts two known targets and runs fixed CLI operations. No global registration is needed. Use trusted binaries that can launch directly with a clean environment.
+
+Run from the skills checkout on Linux x64 with Bun, OpenCode v2, okf-mcp and code-intel-mcp on PATH. The probe also recognizes absolute executable overrides OPENCODE_BIN, OKF_MCP_BIN and CODE_INTEL_MCP_BIN.
+
+```sh
+(
+  set -e
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  cp skills/elyx-design/evals/codemode.mjs "$work/"
+  cd "$work"
+  echo '{"private":true}' > package.json
+  bun add --ignore-scripts @elyx-design/cli@1.0.2 @modelcontextprotocol/sdk@1.32.3 zod@4.6.7
+  export ELYX_BIN="$PWD/node_modules/@elyx-design/cli-linux-x64/bin/elyx"
+  bun ./codemode.mjs
+)
+```
+
+One document lookup feeds two concurrent Elyx inspections. The program reuses the pending definition lookup for their shared code address. The host checks the returned tree and, when exposed, the nested tool calls. Expect heights 5 and 7 on different occurrences, both pointing to the same accent token and drawProgress definition at zero-based row 1.
+
+OpenCode 2.6.3, Bun 1.4.5 and Elyx 1.0.2 passed locally with OKF and code-intel stdio doubles. Four nested calls completed. A simulated partial index stopped the join. The real-server Code Mode combination, model tool selection and token savings remain unmeasured. This experiment deliberately omits browser mapping, general repository discovery and general reverse-link verification. The earlier trace.mjs checks the reverse comment in its own fixture.
