@@ -49,6 +49,7 @@ In a disposable trusted Elyx project save these as `Type.css` and `Type.tsx`. Ru
 .outer { width: 450px; font: 400 16px/20px sans-serif; }
 .original { font: 700 32px/40px var(--face); }
 .literal { font: 700 32px/40px monospace; }
+.serif { font: 700 32px/40px serif; }
 .split { font: 700 32px/40px sans-serif; font-family: var(--face); }
 .expanded { font-weight: 700; font-size: 32px; line-height: 40px; font-family: var(--face); }
 ```
@@ -61,13 +62,14 @@ function sample(name: string) {
 export function Baseline() { return sample('') }
 export function Original() { return sample('original') }
 export function Literal() { return sample('literal') }
+export function Serif() { return sample('serif') }
 export function Split() { return sample('split') }
 export function Expanded() { return sample('expanded') }
 ```
 
-1. Compare pixels within Elyx. In 1.0.2 the original emitted `Unsupported: font` and matched the 20 px baseline. The split and literal previews matched at 40 px. If the original already matches the literal control without warnings, skip the workaround.
+1. Compare pixels within Elyx. First confirm that Literal and Serif are distinct 40 px controls and differ from Baseline. If either control fails, leave family fidelity unverified. In 1.0.2 the original emitted `Unsupported: font` and matched the 20 px baseline. The split and literal previews matched at 40 px.
 2. In a browser, use the same markup and CSS. Compare computed family, size, weight, line height, style and wrapping before and after the split. Repeat with `.outer { font-style: italic; }` appended. Original and split must reset to normal. The expanded control inherits italic, exposing a regression that a normal parent hides.
-3. Change only `--face` to `serif`. Confirm that the split follows the token while the literal stays fixed. If fonts are unavailable or indistinguishable, leave family fidelity unverified. Recheck the affected application views before claiming equivalence.
+3. Change only `--face` to `serif`. Repeat both checks. Split must now match Serif in Elyx while Literal stays fixed. If Original matches the correct control for both families without warnings, skip the workaround. Recheck the affected application views before claiming equivalence.
 
 ## Integration witness (separate from skill comparison)
 
