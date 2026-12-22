@@ -29,6 +29,8 @@ React supplies the drawing and default height. Elyx places the instances and sel
 
 Use a preview root for existing CSS or providers and deterministic adapters for complex data where needed. Keep preview setup out of production behavior. Inspect the rendered instance and its warnings. If the props analyzer is unavailable, check the packaged CLI launcher. Try rendering the imported instance with explicit props before redrawing it. Report any unverified prop or default separately from what rendered. Use a bounded native approximation or derived asset only where useful, naming its source and how to refresh it. Verify motion, live data and interactions in the running application.
 
+For typography drift, check the installed version and available fonts. Elyx 1.0.2 React previews can ignore `font: 700 32px/40px var(--face)` while accepting a literal family. [Reproduce the warning](evals/artifact-workflow.md#6-qualify-react-font-shorthand) before proposing a change. For affected rules with a defined family token, try `font: 700 32px/40px sans-serif; font-family: var(--face);` to retain shorthand resets. Verify token changes in Elyx and browser equivalence under inherited styles. Avoid blanket rewrites.
+
 ## Author and refine
 
 1. Reuse and extend the project's components, variants, tokens, imports and assets. Split files by useful component/screen/flow boundaries; avoid an application-sized board or per-element files without consumer value.

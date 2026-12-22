@@ -6,6 +6,7 @@ Start with a consequential claim that survived review. Identify an assumption sh
 
 | Claim at risk | Discriminating experiment | Evidence that defeats the claim |
 | --- | --- | --- |
+| A typography workaround preserves browser behavior | Place the original and candidate under an italic parent, then change the family token to a distinct available face. | The candidate inherits italics that the original reset, or stays on a hard-coded face after the token changes. |
 | Two instances reuse a React component | Change a shared drawing value in the actual export and re-render both. Then change one local prop and compare its sibling with the previous render. | A visually identical copy misses the shared change, or a local edit leaks to the sibling. |
 | A token has no consumers | In a copy, remove an imported token declaration while keeping the board parseable. Repeat the lookup from the importing screen. | An empty or partial result is reported as proof of absence. Restore the declaration and confirm the consumers reappear. |
 | A nested handoff is reversible | Follow a `contains` edge where parent and child share the same compact address. Reopen the child via `destinationTarget` and walk back. | The handoff loses the override path or selects the parent twice. |
