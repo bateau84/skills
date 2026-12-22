@@ -35,7 +35,8 @@ export function Meter({height = 7}: {height?: number}) {
 
 1. Check diagnostics and render both occurrences separately. For the example saved as `board.elyx` use `elyx render board.elyx --ref main --no-annotations -o main.png` and repeat for `dialog`. Measure the painted bars (5 and 7 px), not the 12 px frames.
 2. Change only `accent` to `#008855` in React. Re-render both. Both bars must change color without editing the board or duplicating the color in `DESIGN.md`.
-3. Change only the main instance's height prop to 6. Its sibling must remain visually unchanged. As a negative control, substitute a matching static copy for one instance before repeating the shared change. An appearance-only check will miss the broken reuse. Discard the copy after testing.
+3. Change only the main instance's height prop to 6. Re-render both. Require a 6 px main bar and a visually unchanged 7 px dialog, both with the new accent. An ignored prop must fail even if the sibling stayed unchanged.
+4. Start from the original baseline in a fresh copy. Replace the dialog with a static lookalike and verify that the initial renders match. Repeat step 2. The main bar must change and the static dialog must retain the old accent. If the reuse check accepts this pair, it missed the defect. Discard the test copies.
 
 With Elyx 1.0.2, the standalone native binary can lack the props analyzer required by `elyx code preview`. Check the packaged launcher and its runtime. Record unavailable prop inspection separately from actual instance render results. This exercise does not qualify browser behavior.
 

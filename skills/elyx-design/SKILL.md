@@ -27,7 +27,7 @@ dialog = frame : meter.Meter { left: 0px, top: 20px, width: 100px, height: 12px 
 
 React supplies the drawing and default height. Elyx places the instances and selects a local height for `main`. A `meta.code` link alone does not render React. Converted layers and snapshots need a separate update path.
 
-Use a preview root for existing CSS or providers and deterministic adapters for complex data where needed. Keep preview setup out of production behavior. Inspect the rendered instance, including warnings. If preview tooling or rendering support is missing, identify the gap. Use a bounded native approximation or derived asset only where useful, naming its source and how to refresh it. Verify motion, live data and interactions in the running application.
+Use a preview root for existing CSS or providers and deterministic adapters for complex data where needed. Keep preview setup out of production behavior. Inspect the rendered instance and its warnings. If the props analyzer is unavailable, check the packaged CLI launcher. Try rendering the imported instance with explicit props before redrawing it. Report any unverified prop or default separately from what rendered. Use a bounded native approximation or derived asset only where useful, naming its source and how to refresh it. Verify motion, live data and interactions in the running application.
 
 ## Author and refine
 
