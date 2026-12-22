@@ -3,7 +3,7 @@
 set -eu
 umask 077
 if [[ $# -lt 1 ]]; then
-  echo 'Usage: bash scripts/architect_repair.sh PRODUCER_RUN [--live] [--all-recipients | --isolated-recipients]' >&2
+  echo 'Usage: bash scripts/architect_repair.sh PRODUCER_RUN [--live] [--all-recipients | --isolated-recipients | --skill-recipients]' >&2
   exit 2
 fi
 source_dir=$(realpath -e -- "$1")
@@ -13,9 +13,9 @@ selection=default
 for arg in "$@"; do
   case "$arg" in
     --live) live_mode=1 ;;
-    --all-recipients|--isolated-recipients)
+    --all-recipients|--isolated-recipients|--skill-recipients)
       if [[ $selection != default && $selection != "$arg" ]]; then
-        echo 'Choose either --all-recipients or --isolated-recipients.' >&2
+        echo 'Choose only one recipient selection.' >&2
         exit 2
       fi
       selection=$arg ;;
@@ -30,6 +30,7 @@ case "$selection" in
   default) tasks=(spec-b spec-as test-calibration) ;;
   --all-recipients) tasks=(spec-b spec-a spec-s spec-as test-calibration) ;;
   --isolated-recipients) tasks=(spec-a spec-s) ;;
+  --skill-recipients) tasks=(spec-s spec-as) ;;
 esac
 run_reader() {
   local task=$1
@@ -48,6 +49,8 @@ run_reader() {
 for task in "${tasks[@]}"; do run_reader "$task" --reader-plan; done
 if [[ $selection == --isolated-recipients ]]; then
   echo "Specifier alone and behavioral-spec alone. Up to 10 reader and 10 judge calls. No producer or test-design calls."
+elif [[ $selection == --skill-recipients ]]; then
+  echo "behavioral-spec alone and Specifier with behavioral-spec. Up to 10 reader and 10 judge calls. No producer or test-design calls."
 else
   echo "No producer calls. Each specification recipient: five reader and five judge calls; test-design calibration: six each."
 fi

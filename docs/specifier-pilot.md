@@ -211,8 +211,7 @@ bash scripts/architect_repair.sh "$RUN" --isolated-recipients --live
 This selects the Specifier charter alone (A) and behavioral-spec alone (S).
 The live run budgets up to ten reader calls and ten judge calls. It skips
 the neutral and combined recipients and all test-design trials. The new
-archive covers only the selected recipients. The two selection flags are
-mutually exclusive.
+archive covers only the selected recipients. The recipient selection flags are mutually exclusive.
 
 Before comparing separate runs, check the producer and document identities,
 packet, rubrics, relevant charter and skill hashes, model settings and image.
@@ -220,3 +219,37 @@ Keep observations from separate runs labeled as such. Compare whether each
 recipient preserves agreed work, asks about a consequential in-scope gap and
 leaves excluded behavior undecided. A correct answer to an explicit interview
 question alone cannot establish that the recipient detects a gap in an ADR.
+
+### Compare a behavioral-spec revision
+
+The isolated comparison found an unresolved-policy omission with the original
+skill, while the charter alone identified the missing rule. Both recipients
+preserved settled policy and excluded policy on the corresponding controls.
+The original generated architecture decision also failed on the concurrency
+acceptance condition. This is one observation per cell and separate runs; it
+does not establish the cause of the failures.
+
+A candidate skill revision asks the practitioner to locate actual rules for
+material in-scope decisions and carry binding constraints into acceptance
+conditions. The charter, original producer output, reference documents and
+rubrics remain unchanged.
+
+From a checkout of either skill revision, with the same original producer
+directory and Agents checkout, use:
+
+```sh
+bash scripts/architect_repair.sh "$RUN" --skill-recipients
+bash scripts/architect_repair.sh "$RUN" --skill-recipients --live
+```
+
+This runs S and AS only (five reader and five judge calls each), creating the
+same private comparison archive. A clean sibling worktree permits testing a
+candidate without modifying the working checkout. Use the original absolute
+producer path and the same target, judge, reasoning, image and catalog where
+available. Keep the old and revised skill hashes in the evidence; record any
+control differences. Existing observations can guide a smoke comparison,
+but a matched fresh old/revised comparison is needed for stronger attribution.
+Check for regressions on all controls, including the excluded policy case.
+Before promoting a change based on this pilot, exercise independent relevant
+behavioral-spec cases. No runtime verification or native skill discovery is
+established by these reports.

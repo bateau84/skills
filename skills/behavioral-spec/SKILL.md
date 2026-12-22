@@ -49,7 +49,9 @@ Where the anchor uses these headings, interpret them by semantic role; other anc
 | Not this        | Scope exclusions, distinguished from actual prohibitions.                           |
 | Forces          | Binding constraints, preferences, and tensions, preserving their strength.          |
 
-Preserve source modality. A suggestion, example, preference, possibility, or exploration prompt does not become a mandatory guarantee merely because it appears in accepted context. An excluded capability is not automatically forbidden. Resolve consequential meanings of words such as _shared_, _automatic_, _available_, _cancelled_, and _complete_: could two implementers interpret them differently and produce observably different outcomes?
+Preserve source modality. Suggestions, examples, preferences, and possibilities do not become mandatory guarantees merely by appearing in accepted context. An excluded capability is not automatically forbidden. Carry binding constraints into the acceptance conditions even when stated in a scope paragraph. Resolve consequential terms such as _shared_, _automatic_, _available_, _cancelled_, and _complete_.
+
+For each material behavior or decision explicitly included in scope, find the actual rule in the accepted source. A reference to a policy, an accepted status, or a mechanism compatible with several outcomes does not settle that policy. If two observably different outcomes fit the source, determine whether the choice is delegated. Where it is reserved, ask the smallest question that resolves it and preserve unaffected work.
 
 For each candidate normative claim distinguish:
 
@@ -141,7 +143,7 @@ BR, QS, and OC have **equal normative standing when applicable** but cover diffe
 
 Before handoff, apply three bounded counterexample checks:
 
-- **Omission:** could a plausible system satisfy every written obligation yet violate an accepted anchor commitment? Add missing meaning or expose the unresolved gap.
+- **Omission:** could a plausible system satisfy every written obligation yet violate an accepted commitment? Does every in-scope decision with material consequences have an actual rule? Add missing meaning or expose the unresolved gap.
 - **Invention:** could a system satisfy the accepted authority while violating a supposedly derived obligation? It is not necessary as claimed; establish it as a legitimate specified choice, route a material decision to its owner, or remove it.
 - **Composition:** can all applicable BRs, QSs, and OCs hold together in the same execution? For material overlaps, follow one concrete event sequence across baseline behavior, the QS operating condition/response, and OC participant semantics—particularly cancellation versus recovery, or authorization versus a new execution attempt. If they conflict, repair the unsupported or ordinarily specified clause within the authoring authority; when accepted sources genuinely conflict or a reserved policy is missing, identify the decision owner and keep only affected work open. Never resolve it by assuming one artifact type outranks another.
 
