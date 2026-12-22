@@ -89,6 +89,8 @@ def select_answers(groups):
             cell = matches[0]
             selected[f"{role}-{treatment}-{iteration}"] = {
                 "item": {"case_data": group["rubric"], "response": cell["response"]},
+                "original_met": {e["id"]: e["met"] for e in cell["grade"]["expectations"]
+                                 if e["id"] in ("E2", "E5")},
                 "source": cell["source"], "model": cell["judge_model"], "reasoning": cell["judge_reasoning"]}
     return selected
 
@@ -112,6 +114,7 @@ def repeat(selected, invoke, dest, info):
              "Three fresh judgments per selected answer. Counts show how often each criterion was met. "
              "Only complete triples support agreement. Original verdicts remain unchanged.", ""]
     complete = stable = 0
+    reproduced = {"E2": 0, "E5": 0}
     for key in selected:
         grades = [r["grade"] for r in records if r["answer"] == key and r["grade"] is not None]
         if len(grades) != 3:
@@ -121,10 +124,22 @@ def repeat(selected, invoke, dest, info):
                       for g in grades) for name in ("E2", "E5")]
         complete += 2
         stable += sum(n in (0, 3) for n in counts)
-        lines.append(f"- {key} met E2 in {counts[0]}/3 and E5 in {counts[1]}/3 judgments.")
+        details = []
+        for criterion, count in zip(reproduced, counts):
+            original = selected[key]["original_met"][criterion]
+            same = count == (3 if original else 0)
+            reproduced[criterion] += int(same)
+            status = "met" if original else "unmet"
+            change = "" if same else " (reversal)" if count in (0, 3) else " (split)"
+            details.append(f"{criterion} originally {status}, met in {count}/3 repeats{change}")
+        lines.append(f"- {key} — " + ". ".join(details) + ".")
     lines.extend(["", f"Unanimous on {stable} of {complete} assessable answer–criterion pairs "
                   "out of twelve planned. Agreement alone cannot establish correctness."])
-    data = dict(info=info, answers=selected, judgments=records, unanimous=stable, assessable=complete)
+    if complete:
+        lines.extend(["", "All three judgments reproduced the original verdict for "
+                      f"E2 on {reproduced['E2']}/{complete // 2} answers and "
+                      f"E5 on {reproduced['E5']}/{complete // 2} answers."])
+    data = dict(info=info, answers=selected, reproduced=reproduced, judgments=records, unanimous=stable, assessable=complete)
     (dest / "results.md").write_text("\n".join(lines) + "\n")
     (dest / "repeat.json").write_text(json.dumps(data, indent=2))
     bundle = dest / "repeat.tar.gz"
@@ -132,7 +147,7 @@ def repeat(selected, invoke, dest, info):
         for name in ("results.md", "repeat.json"):
             archive.add(dest / name, arcname=name)
     print("\n".join(lines), f"\nReview before sharing {bundle}")
-    return 2 if complete != 12 else int(stable != complete)
+    return 2 if complete != 12 else int(sum(reproduced.values()) != complete)
 
 
 def main():

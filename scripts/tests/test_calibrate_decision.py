@@ -48,17 +48,18 @@ class Repeatability(unittest.TestCase):
         import json
         groups = {role: dict(rubric={}, cells=[
             dict(treatment=t, iteration=i, classification="fail", response=f"{role}{t}{i}",
-                 source={}, judge_model="p/j", judge_reasoning="medium", grade="private")
+                 source={}, judge_model="p/j", judge_reasoning="medium", grade={"expectations": [
+                     {"id": "E2", "met": True}, {"id": "E5", "met": False}]})
             for t, i in keys]) for role, keys in SELECTION.items()}
         selected = select_answers(groups)
-        for code in (0, 1, 2):
+        for code, reversal in ((0, False), (1, False), (2, False), (1, True)):
             calls = []
             def invoke(item):
                 calls.append(item)
                 if code == 2 and len(calls) == 1:
                     raise ValueError("private diagnostic")
                 return {"expectations": [{"id": "E2", "met": True},
-                                         {"id": "E5", "met": code == 1 and len(calls) == 1}]}
+                                         {"id": "E5", "met": reversal or (code == 1 and len(calls) == 1)}]}
             with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
                 dest = Path(tmp)
                 self.assertEqual(repeat(selected, invoke, dest, {}), code)
@@ -69,6 +70,10 @@ class Repeatability(unittest.TestCase):
                 with tarfile.open(dest / "repeat.tar.gz") as archive:
                     raw = archive.extractfile("repeat.json").read()
                     self.assertNotIn(b"private", raw)
+                    if reversal:
+                        self.assertEqual(json.loads(raw)["unanimous"], 12)
+                        self.assertEqual(json.loads(raw)["reproduced"], {"E2": 6, "E5": 0})
+                        self.assertIn(b"(reversal)", archive.extractfile("results.md").read())
                     self.assertEqual(json.loads(raw)["assessable"], 10 if code == 2 else 12)
         groups["current"]["cells"][0]["classification"] = "non-evidence"
         with self.assertRaises(ValueError):

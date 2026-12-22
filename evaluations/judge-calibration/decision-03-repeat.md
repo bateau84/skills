@@ -17,7 +17,7 @@ uv run --no-project python -I -B scripts/calibrate_decision.py \
 
 Omit --live for a provider-free plan. Each of three shuffled rounds judges each unchanged answer once in isolation against the full original rubric. Treatment labels, prior grades and other answers stay outside the prompt. An answer can identify its own instructions. No producer or analyst runs.
 
-Review repeat.tar.gz before sharing. It includes the selected answers and new grades. Exit 0 indicates unanimity, 1 disagreement, and 2 incomplete evidence or setup failure. A consistent judge can still apply different standards to similar wording. Inspect the quoted evidence across answers before acting on a score.
+Review repeat.tar.gz before sharing. It includes the selected answers and new grades. Exit 0 means all complete triples unanimously reproduced their original E2 and E5 grades, 1 indicates a split or a unanimous reversal, and 2 incomplete evidence or setup failure. A consistent judge can still apply different standards to similar wording. Inspect the quoted evidence across answers before acting on a score.
 
 ## Independent review of the saved work
 
