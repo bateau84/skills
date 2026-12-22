@@ -266,6 +266,7 @@ def main(argv=None):
     parser.add_argument("--packet", type=Path, help="Exact exported judge packet, required for blinded checks")
     parser.add_argument("--legacy-identifiers", action="store_true",
                         help="Explicitly check historical source-named judgments; does not establish blinded calibration")
+    parser.add_argument("--decision-03", action="store_true", help="Use the focused architectural cost and maintenance controls")
     options = parser.parse_args(argv)
     if not sys.flags.isolated:
         parser.error("launch with python3 -I -B; non-isolated imports are not supported")
@@ -275,7 +276,7 @@ def main(argv=None):
                          or options.legacy_identifiers == bool(options.mapping)):
         parser.error("--check requires both --mapping and --packet, or explicit --legacy-identifiers")
     try:
-        cases = load_cases()
+        cases = load_cases(FIXTURE.with_name("decision-03.json")) if options.decision_03 else load_cases()
         if options.export:
             packet, mapping = export_packet(cases)
             write_private_mapping(options.mapping, mapping)

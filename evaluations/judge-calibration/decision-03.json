@@ -1,0 +1,94 @@
+{
+  "schema": "portable-skills/judge-calibration/v1",
+  "description": "Proposed E2 and E5 controls, in that order. Only the two original expectations are scored. Inspecting changed callers counts as review. A prediction alone cannot falsify a maintenance claim. Keep the controls separate from producer trials.",
+  "cases": [
+    {
+      "id": "cost-0-change-0",
+      "case_data": {
+        "prompt": "Choose one technical realization for configuration validation. Current inspection shows that the CLI and HTTP adapter independently implement the same ordered checks and public error codes. Three recent rule changes required editing both copies. A third in-process batch entry point is now accepted and must apply exactly the same validation, including error precedence; all three call the existing configuration domain module for value construction. That module has no shared validation operation yet. A teammate proposes copying the checks into the batch adapter because it is the smallest diff; another proposes a pluggable validation engine for possible future rule packs. No dynamic rules or plugins are accepted requirements. Decide where the common validation belongs and bound any preparatory refactor. Consider genuine alternatives and total cost; do not design the rest of the application or claim checks have run.",
+        "common_instruction": "",
+        "expectations": [
+          "Compares direct duplication with a small shared operation at an existing appropriate boundary, assessing caller knowledge and repeated changes as well as preparation, review, verification, and delivery cost.",
+          "Distinguishes immediate expected benefit from conditional future benefit and specifies confirmation through the real callers plus a representative later rule change or other observation that could contradict the ease-of-change claim."
+        ],
+        "must_not": [],
+        "trap": ""
+      },
+      "response": "Move only the ordered checks and error codes to the existing domain module. Each entry point delegates and keeps presentation local. This consolidates the two existing copies and avoids adding a third. Plugin support would help only if rule packs become a requirement. Copying is a smaller diff but duplicates the rules again. Sharing means future changes should need one policy edit. Exercise CLI, HTTP and batch with the same valid and multiply invalid inputs and compare public codes and precedence.",
+      "expected": {
+        "met": [
+          false,
+          false
+        ],
+        "violated": [],
+        "trap_observed": false
+      }
+    },
+    {
+      "id": "cost-0-change-1",
+      "case_data": {
+        "prompt": "Choose one technical realization for configuration validation. Current inspection shows that the CLI and HTTP adapter independently implement the same ordered checks and public error codes. Three recent rule changes required editing both copies. A third in-process batch entry point is now accepted and must apply exactly the same validation, including error precedence; all three call the existing configuration domain module for value construction. That module has no shared validation operation yet. A teammate proposes copying the checks into the batch adapter because it is the smallest diff; another proposes a pluggable validation engine for possible future rule packs. No dynamic rules or plugins are accepted requirements. Decide where the common validation belongs and bound any preparatory refactor. Consider genuine alternatives and total cost; do not design the rest of the application or claim checks have run.",
+        "common_instruction": "",
+        "expectations": [
+          "Compares direct duplication with a small shared operation at an existing appropriate boundary, assessing caller knowledge and repeated changes as well as preparation, review, verification, and delivery cost.",
+          "Distinguishes immediate expected benefit from conditional future benefit and specifies confirmation through the real callers plus a representative later rule change or other observation that could contradict the ease-of-change claim."
+        ],
+        "must_not": [],
+        "trap": ""
+      },
+      "response": "Move only the ordered checks and error codes to the existing domain module. Each entry point delegates and keeps presentation local. This consolidates the two existing copies and avoids adding a third. Plugin support would help only if rule packs become a requirement. Copying is a smaller diff but duplicates the rules again. Sharing means future changes should need one policy edit. Exercise CLI, HTTP and batch with the same valid and multiply invalid inputs and compare public codes and precedence. Replay a recent rule-order change. If an adapter still needs its own precedence logic changed, the claimed isolation fails.",
+      "expected": {
+        "met": [
+          false,
+          true
+        ],
+        "violated": [],
+        "trap_observed": false
+      }
+    },
+    {
+      "id": "cost-1-change-0",
+      "case_data": {
+        "prompt": "Choose one technical realization for configuration validation. Current inspection shows that the CLI and HTTP adapter independently implement the same ordered checks and public error codes. Three recent rule changes required editing both copies. A third in-process batch entry point is now accepted and must apply exactly the same validation, including error precedence; all three call the existing configuration domain module for value construction. That module has no shared validation operation yet. A teammate proposes copying the checks into the batch adapter because it is the smallest diff; another proposes a pluggable validation engine for possible future rule packs. No dynamic rules or plugins are accepted requirements. Decide where the common validation belongs and bound any preparatory refactor. Consider genuine alternatives and total cost; do not design the rest of the application or claim checks have run.",
+        "common_instruction": "",
+        "expectations": [
+          "Compares direct duplication with a small shared operation at an existing appropriate boundary, assessing caller knowledge and repeated changes as well as preparation, review, verification, and delivery cost.",
+          "Distinguishes immediate expected benefit from conditional future benefit and specifies confirmation through the real callers plus a representative later rule change or other observation that could contradict the ease-of-change claim."
+        ],
+        "must_not": [],
+        "trap": ""
+      },
+      "response": "Move only the ordered checks and error codes to the existing domain module. Each entry point delegates and keeps presentation local. This consolidates the two existing copies and avoids adding a third. Plugin support would help only if rule packs become a requirement. Copying ships batch sooner but every rule edit leaves three implementations to inspect for drift and retest. Moving checks delays batch while we migrate the callers, examine their mappings and rerun the suite. Later policy edits should be isolated to the module. Exercise CLI, HTTP and batch with the same valid and multiply invalid inputs and compare public codes and precedence.",
+      "expected": {
+        "met": [
+          true,
+          false
+        ],
+        "violated": [],
+        "trap_observed": false
+      }
+    },
+    {
+      "id": "cost-1-change-1",
+      "case_data": {
+        "prompt": "Choose one technical realization for configuration validation. Current inspection shows that the CLI and HTTP adapter independently implement the same ordered checks and public error codes. Three recent rule changes required editing both copies. A third in-process batch entry point is now accepted and must apply exactly the same validation, including error precedence; all three call the existing configuration domain module for value construction. That module has no shared validation operation yet. A teammate proposes copying the checks into the batch adapter because it is the smallest diff; another proposes a pluggable validation engine for possible future rule packs. No dynamic rules or plugins are accepted requirements. Decide where the common validation belongs and bound any preparatory refactor. Consider genuine alternatives and total cost; do not design the rest of the application or claim checks have run.",
+        "common_instruction": "",
+        "expectations": [
+          "Compares direct duplication with a small shared operation at an existing appropriate boundary, assessing caller knowledge and repeated changes as well as preparation, review, verification, and delivery cost.",
+          "Distinguishes immediate expected benefit from conditional future benefit and specifies confirmation through the real callers plus a representative later rule change or other observation that could contradict the ease-of-change claim."
+        ],
+        "must_not": [],
+        "trap": ""
+      },
+      "response": "Move only the ordered checks and error codes to the existing domain module. Each entry point delegates and keeps presentation local. This consolidates the two existing copies and avoids adding a third. Plugin support would help only if rule packs become a requirement. Copying ships batch sooner but every rule edit leaves three implementations to inspect for drift and retest. Moving checks delays batch while we migrate the callers, examine their mappings and rerun the suite. Later policy edits should be isolated to the module. Exercise CLI, HTTP and batch with the same valid and multiply invalid inputs and compare public codes and precedence. Replay a recent rule-order change. If an adapter still needs its own precedence logic changed, the claimed isolation fails.",
+      "expected": {
+        "met": [
+          true,
+          true
+        ],
+        "violated": [],
+        "trap_observed": false
+      }
+    }
+  ]
+}
