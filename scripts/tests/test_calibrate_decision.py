@@ -40,3 +40,36 @@ class Calibration(unittest.TestCase):
                     self.assertEqual(set(archive.getnames()), {"calibration.json", "results.md"})
                     for name in archive.getnames():
                         self.assertNotIn(b"private exception", archive.extractfile(name).read())
+
+
+class Repeatability(unittest.TestCase):
+    def test_repeat(self):
+        from calibrate_decision import SELECTION, repeat, select_answers
+        import json
+        groups = {role: dict(rubric={}, cells=[
+            dict(treatment=t, iteration=i, classification="fail", response=f"{role}{t}{i}",
+                 source={}, judge_model="p/j", judge_reasoning="medium", grade="private")
+            for t, i in keys]) for role, keys in SELECTION.items()}
+        selected = select_answers(groups)
+        for code in (0, 1, 2):
+            calls = []
+            def invoke(item):
+                calls.append(item)
+                if code == 2 and len(calls) == 1:
+                    raise ValueError("private diagnostic")
+                return {"expectations": [{"id": "E2", "met": True},
+                                         {"id": "E5", "met": code == 1 and len(calls) == 1}]}
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+                dest = Path(tmp)
+                self.assertEqual(repeat(selected, invoke, dest, {}), code)
+                self.assertEqual(len(calls), 18)
+                self.assertTrue(all(set(i) == {"case_data", "response"} for i in calls))
+                for i in range(0, 18, 6):
+                    self.assertEqual(len({c["response"] for c in calls[i:i+6]}), 6)
+                with tarfile.open(dest / "repeat.tar.gz") as archive:
+                    raw = archive.extractfile("repeat.json").read()
+                    self.assertNotIn(b"private", raw)
+                    self.assertEqual(json.loads(raw)["assessable"], 10 if code == 2 else 12)
+        groups["current"]["cells"][0]["classification"] = "non-evidence"
+        with self.assertRaises(ValueError):
+            select_answers(groups)

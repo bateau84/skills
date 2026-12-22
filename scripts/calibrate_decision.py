@@ -73,6 +73,68 @@ def run(cases, invoke, dest, info):
     return {"match": 0, "diff": 1, "incomplete": 2}[report["status"]]
 
 
+
+# Purposefully selected boundary cases. The original labels are never judge inputs.
+SELECTION = {"current": (("S", 2), ("S", 3), ("AS", 1)), "candidate": (("S", 1), ("AS", 2), ("A", 2))}
+
+
+def select_answers(groups):
+    selected = {}
+    for role, keys in SELECTION.items():
+        group = groups[role]
+        for treatment, iteration in keys:
+            matches = [c for c in group["cells"] if (c["treatment"], c["iteration"]) == (treatment, iteration)]
+            if len(matches) != 1 or matches[0]["classification"] not in ("pass", "fail"):
+                raise ValueError("missing graded Decision-03 answer")
+            cell = matches[0]
+            selected[f"{role}-{treatment}-{iteration}"] = {
+                "item": {"case_data": group["rubric"], "response": cell["response"]},
+                "source": cell["source"], "model": cell["judge_model"], "reasoning": cell["judge_reasoning"]}
+    return selected
+
+
+def repeat(selected, invoke, dest, info):
+    import secrets
+    order = []
+    for _ in range(3):
+        batch = list(selected)
+        secrets.SystemRandom().shuffle(batch)
+        order.extend(batch)
+    records = []
+    for i, key in enumerate(order, 1):
+        print(f"Independent judgment {i}/{len(order)} ...", flush=True)
+        try:
+            grade = invoke(selected[key]["item"])
+        except Exception:
+            grade = None
+        records.append(dict(answer=key, grade=grade))
+    lines = ["# Decision-03 repeatability", "",
+             "Three fresh judgments per selected answer. Counts show how often each criterion was met. "
+             "Only complete triples support agreement. Original verdicts remain unchanged.", ""]
+    complete = stable = 0
+    for key in selected:
+        grades = [r["grade"] for r in records if r["answer"] == key and r["grade"] is not None]
+        if len(grades) != 3:
+            lines.append(f"- {key} has {len(grades)}/3 usable judgments. Agreement is unknown.")
+            continue
+        counts = [sum(next(e["met"] for e in g["expectations"] if e["id"] == name)
+                      for g in grades) for name in ("E2", "E5")]
+        complete += 2
+        stable += sum(n in (0, 3) for n in counts)
+        lines.append(f"- {key} met E2 in {counts[0]}/3 and E5 in {counts[1]}/3 judgments.")
+    lines.extend(["", f"Unanimous on {stable} of {complete} assessable answer–criterion pairs "
+                  "out of twelve planned. Agreement alone cannot establish correctness."])
+    data = dict(info=info, answers=selected, judgments=records, unanimous=stable, assessable=complete)
+    (dest / "results.md").write_text("\n".join(lines) + "\n")
+    (dest / "repeat.json").write_text(json.dumps(data, indent=2))
+    bundle = dest / "repeat.tar.gz"
+    with tarfile.open(bundle, "x:gz") as archive:
+        for name in ("results.md", "repeat.json"):
+            archive.add(dest / name, arcname=name)
+    print("\n".join(lines), f"\nReview before sharing {bundle}")
+    return 2 if complete != 12 else int(stable != complete)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
@@ -81,19 +143,43 @@ def main():
     parser.add_argument("--models-catalog", type=Path)
     parser.add_argument("--image")
     parser.add_argument("--engine", choices=("podman", "docker"), default="podman")
+    parser.add_argument("--repeat", nargs=2, type=Path, metavar=("CURRENT", "CANDIDATE"),
+                        help="Rejudge six saved Decision-03 answers three times each, using the complete rubric")
     args = parser.parse_args()
-    cases = load_cases(FIXTURE.with_name("decision-03.json"))
-    print(f"Decision-03 controls. Maximum {len(cases)} judge calls, zero target calls.", flush=True)
+    o = cli.parser().parse_args([])
+    o.judge_model, o.judge_reasoning = args.judge_model, args.judge_reasoning
+    o.models_catalog, o.engine = args.models_catalog, args.engine
+    if args.repeat or args.live:
+        root = cli.runner_root(o)
+        cli.freeze_environment(o)
+        runner = cli.load_runner(root)
+    if args.repeat:
+        from eval_matrix_report import load_cases as read_matrix
+        fixtures = cli.discover(cli.ROOT)
+        groups = {}
+        sources = []
+        for role, directory in zip(SELECTION, args.repeat):
+            metrics, matrix = read_matrix(runner, directory, fixtures)
+            if set(matrix) != {"SKILL-architectural-decision-Decision-03"} or metrics["run_id"] in sources:
+                parser.error("supply two distinct Decision-03 runs")
+            sources.append(metrics["run_id"])
+            groups[role] = next(iter(matrix.values()))
+        selected = select_answers(groups)
+        if len({c["skill_sha256"] for g in groups.values() for c in g["cells"]}) != 1:
+            parser.error("expected the same skill revision in both runs")
+        print("Decision-03 repeatability. Maximum 18 judge calls, zero target calls.")
+        if not args.live:
+            return 0
+        if any((c["model"], c["reasoning"]) != (args.judge_model, args.judge_reasoning)
+               for c in selected.values()):
+            parser.error("use the original judge model and reasoning")
+    else:
+        cases = load_cases(FIXTURE.with_name("decision-03.json"))
+        print(f"Decision-03 controls. Maximum {len(cases)} judge calls, zero target calls.", flush=True)
     if not args.live:
         return 0
     if not args.image or not args.models_catalog or "/" not in (args.judge_model or ""):
         parser.error("--live requires --image, --models-catalog and --judge-model provider/model")
-    o = cli.parser().parse_args([])
-    o.judge_model, o.judge_reasoning = args.judge_model, args.judge_reasoning
-    o.models_catalog, o.engine = args.models_catalog, args.engine
-    root = cli.runner_root(o)
-    cli.freeze_environment(o)
-    runner = cli.load_runner(root)
     with runner.model_catalog.pinned_model_catalog(o.models_catalog) as catalog:
         o.models_catalog = catalog
         o.judge_image_id = cli.verify_image(runner, o.engine, args.image, "opencode")["image_id"]
@@ -105,6 +191,9 @@ def main():
         dest = Path(tempfile.mkdtemp(dir=folder, prefix="decision-calibration-"))
         info = dict(model=o.judge_model, reasoning=o.judge_reasoning, runner=cli.RUNNER_REVISION,
                     image=o.judge_image_id, catalog_sha256=cli.digest(catalog.read_bytes()))
+        if args.repeat:
+            info["source_runs"] = sources
+            return repeat(selected, lambda item: judge(profile, item), dest, info)
         return run(cases, lambda item: judge(profile, item), dest, info)
 
 

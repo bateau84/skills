@@ -17,7 +17,7 @@ When a choice materially changes autonomy, billing, retention, shared meaning, d
 
 Lead with the selected option, its main reason and its material cost or limitation. Then give enough context and comparison for someone who missed the discussion to challenge the choice. A proposed or blocked choice must say so beside the recommendation.
 
-For initial sizing, think of roughly 1–2 rendered pages for one decision. This is a scope cue, not a cap. Keep genuine alternatives and consequential assumptions even when they need more space. A small choice can be a few coherent paragraphs. Move system-wide structure to `architectural-design` and exact interface details to `architectural-spec` when they have an independent purpose. Reuse existing records and keep descriptive links to their authority. Use `technical-communication` for substantial rewrites or decisions whose explanation spans several documents.
+For a bounded choice, start with a few coherent paragraphs. Expand where a reader needs to challenge a trade-off, implement a boundary or verify a claim. State the decision once. Move system-wide structure to `architectural-design` and exact interface details to `architectural-spec` when they have an independent purpose. Reuse existing records and keep descriptive links to their authority. Use `technical-communication` for substantial rewrites or decisions whose explanation spans several documents.
 
 ## Method
 
@@ -36,7 +36,7 @@ For initial sizing, think of roughly 1–2 rendered pages for one decision. This
 4. **Compare on the drivers that actually matter.** Eliminate any option that cannot preserve accepted guarantees. Distinguish evidence, assumptions, and preference. When maintainability matters, walk one representative change through each option. Compare what callers must know and who edits, reviews and verifies what. Weigh recurring coordination against preparation, migration risk and any delay to delivery.
 5. **Choose the least complex complete option.** State why it wins and why each serious rejected option loses. The decision should be strong enough that downstream implementation does not need to reopen the same question.
 6. **Record the price.** State positive, negative, and neutral consequences where material, including migration, operations, security, maintenance, lock-in, and reversibility. When easier evolution drives the choice, separate immediate benefit from benefit conditional on accepted upcoming work or uncertain assumptions. Keep speculative features outside the requirements.
-7. **Define falsification.** Name concrete confirmation evidence and the condition that would force reconsideration: benchmark, integration proof, compatibility test, runtime observation, security proof, changed premise, or similar. For a maintenance claim, check preserved behavior through the affected callers. Describe how to replay that representative change and what would disprove the expected saving. Callers can agree on every result while still needing coordinated policy edits. Bound preparation by the accepted enabling outcome; a deferred improvement needs a useful revisit condition, not automatic reopening whenever the code is touched.
+7. **Define falsification.** Name concrete confirmation evidence and the condition that would force reconsideration: benchmark, integration proof, compatibility test, runtime observation, security proof, changed premise, or similar. Verify preserved behavior through the affected callers. Bound preparation by the accepted enabling outcome; a deferred improvement needs a useful revisit condition, not automatic reopening whenever the code is touched.
 8. Keep load-bearing confirmation criteria with the decision; track performing those checks in the project's operational records. Use `technical-communication` when substantively creating, reviewing or editing the record to preserve meaningful decision history without accumulating review or implementation progress.
 
 ## Choosing modeling and validation tools
@@ -68,17 +68,6 @@ Separate evidence needed to choose now from confirmation that requires the event
 
 ## Durable decision shape
 
-Use this compact default, adapting or combining headings for the size of the choice. Preserve project-required metadata, status and relationship sections, including `Satisfies` when required.
+Use the shortest form that lets a human or downstream agent act without reconstructing the argument. Combine context, alternatives and consequences where they explain the choice. Use headings when they aid navigation. Preserve required metadata, status and relationship sections, including `Satisfies` when required. Keep each relationship link under its configured heading when the documentation profile derives link types from headings.
 
-When a documentation profile assigns relationship types from headings, retain those configured headings and keep each relationship link under its intended heading. Adapt explanatory headings around those relationship sections.
-
-```markdown
-## Decision
-## Problem
-## Decision drivers
-## Options and comparison
-## Consequences
-## Confirmation
-```
-
-The opening states what was chosen and why. Put constraints with their drivers, explain why serious alternatives lost, and include both the benefit and the price of the choice. Confirmation names the evidence, remaining uncertainty and conditions for reconsideration. Keep viable alternatives substantial enough that the choice is real. Record useful rationale rather than every intermediate check, and use natural sentences without requiring a fixed decision formula.
+Close with the evidence still needed and what would reopen the choice. For a claimed maintenance saving, turn the comparison into a check. Replay the change, inspect which owners still need to edit policy and say which result would contradict the saving. Keep this distinct from verifying preserved behavior.
