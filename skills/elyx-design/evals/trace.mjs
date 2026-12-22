@@ -62,7 +62,17 @@ const doc = 'progress.md', path = 'screen.elyx', symbol = 'bar'
 const declaration = {document:doc,relation:'illustrated_by',path,symbol}
 const source = 'progress.js', fn = 'drawProgress'
 const okfFixture = async () => ({references:[declaration]})
-const codeFixture = async () => ({index_status:'fresh',definitions:[{file:source,symbol_name:fn,line:2}]})
+const codeFixture = async () => ({index_status:'fresh',definitions:[{file:source,symbol_name:fn,line:1}]})
+// code-intel returns zero-based source coordinates. Check the actual
+// declaration too, so an offset error cannot attach a nearby link.
+function checkReverseLink(lines, row) {
+  assert.ok(Number.isInteger(row) && row >= 0 && row < lines.length,
+    'Invalid code-intel row for drawProgress: ' + row)
+  assert.ok(lines[row].startsWith('export function drawProgress('),
+    'Expected drawProgress at zero-based row ' + row)
+  assert.ok(row > 0 && lines[row-1] === '// @elyx controls.elyx#progress',
+    'Missing or misplaced @elyx link immediately above drawProgress')
+}
 function one(items) {
   assert.equal(items.length,1,'missing or ambiguous match')
   return items[0]
@@ -83,7 +93,7 @@ async function trace(okf,code) {
   assert.ok(!result.incomplete)
   const def = one(result.definitions.filter(d=>resolve(root,d.file)===join(root,file)&&d.symbol_name===name))
   const lines = readFileSync(join(root,file),'utf8').split('\n')
-  assert.equal(lines[def.line-2],'// @elyx controls.elyx#progress')
+  checkReverseLink(lines, def.line)
   assert.equal(layer.instanceOf.file,join(root,'controls.elyx'))
   assert.equal(layer.instanceOf.symbol,'progress')
   const color = layer.style.fills[0].color
@@ -126,6 +136,10 @@ secondary = frame : Controls.progress { left: 10px, top: 10px }
   const png = name => execFileSync(elyx,['render',path,'--ref',name,'-o','-'],{cwd:root})
   check()
   console.log(await trace(okf,code))
+  const [link, signature] = readFileSync(join(root,source),'utf8').split('\n')
+  assert.throws(()=>checkReverseLink([signature],0),/Missing or misplaced/)
+  assert.throws(()=>checkReverseLink([link,'',signature],2),/Missing or misplaced/)
+  assert.throws(()=>checkReverseLink([link,signature,''],2),/Expected drawProgress/)
   const before = png('secondary')
   assert.deepEqual(png('bar'),before)
   assert.equal(before.readUInt32BE(20),7)
