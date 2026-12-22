@@ -196,3 +196,27 @@ provenance, exact documents and reader responses, and bounded diagnostics;
 the local sealed evidence is retained separately. Behavioral FAIL does
 not stop the experiment. Non-evidence stops later stages, with available
 reports packaged. No agent or skill instructions are changed by the pilot.
+
+### Separate the role and skill after the default run
+
+Run the two remaining recipients against the same original decision, repair,
+and three other controls. From the Skills checkout, use the original producer
+directory for `RUN`. Keep the previous comparison archive for reference.
+
+```sh
+bash scripts/architect_repair.sh "$RUN" --isolated-recipients
+bash scripts/architect_repair.sh "$RUN" --isolated-recipients --live
+```
+
+This selects the Specifier charter alone (A) and behavioral-spec alone (S).
+The live run budgets up to ten reader calls and ten judge calls. It skips
+the neutral and combined recipients and all test-design trials. The new
+archive covers only the selected recipients. The two selection flags are
+mutually exclusive.
+
+Before comparing separate runs, check the producer and document identities,
+packet, rubrics, relevant charter and skill hashes, model settings and image.
+Keep observations from separate runs labeled as such. Compare whether each
+recipient preserves agreed work, asks about a consequential in-scope gap and
+leaves excluded behavior undecided. A correct answer to an explicit interview
+question alone cannot establish that the recipient detects a gap in an ADR.
