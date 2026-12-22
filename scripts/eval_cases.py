@@ -142,10 +142,10 @@ def load_response_matrix_packet(root: Path, path: Path) -> tuple[Case, ...]:
         raise ValueError("matrix packet must be a regular JSON file")
     raw = path.read_bytes()
     doc = strict_json(raw.decode("utf-8"))
-    if (not isinstance(doc, dict) or doc.get("schema") != "idea/response-matrix-packet/v1"
+    if (not isinstance(doc, dict) or doc.get("schema") not in ("idea/response-matrix-packet/v1", "idea/response-matrix-packet/v2")
             or doc.get("mode") != "response" or set(doc) - {
                 "schema", "mode", "skill", "description", "common_instruction", "cases"}):
-        raise ValueError("matrix packet must use explicit response-matrix-packet/v1 contract")
+        raise ValueError("matrix packet must use explicit response-matrix-packet/v1 or v2 contract")
     skill = doc.get("skill")
     if (not isinstance(skill, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", skill)
             or not (root / "skills" / skill / "SKILL.md").is_file()):
@@ -153,9 +153,10 @@ def load_response_matrix_packet(root: Path, path: Path) -> tuple[Case, ...]:
     cases = doc.get("cases")
     if not isinstance(cases, list) or not cases:
         raise ValueError("matrix packet contains no response cases")
+    v2 = doc["schema"].endswith("/v2")
     for case in cases:
         if (not isinstance(case, dict) or set(case) != {
-                "id", "name", "source", "prompt", "expectations", "negative_expectations", "trap", "evaluation"}
+                "id", "name", "source", "prompt", "expectations", "negative_expectations", "trap", "evaluation"} | ({"dimensions"} if v2 else set())
                 or not isinstance(case["evaluation"], dict) or case["evaluation"].get("mode") != "response"):
             raise ValueError("matrix packet case must explicitly define response rubric and source")
         source = case["source"]
@@ -164,6 +165,9 @@ def load_response_matrix_packet(root: Path, path: Path) -> tuple[Case, ...]:
                 or not re.fullmatch(r"[0-9a-f]{40}", source["revision"])):
             raise ValueError("matrix packet case requires exact source revision and identity")
     normalized = normalize_document(doc, skill, path.name, digest(raw))
+    if v2:
+        from eval_applicability import extend_case
+        normalized = tuple(extend_case(c, row["dimensions"]) for c, row in zip(normalized, cases, strict=True))
     return tuple(replace(case, id=f"AGENT-RESPONSE-{skill}-{case.source_id}", source_origin=source["source"])
                  for case, source in zip(normalized, cases, strict=True))
 

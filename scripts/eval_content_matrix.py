@@ -230,6 +230,11 @@ class ContentMatrixProfile(SkillsProfile):
     def parse_judge(self, case, prepared, judge):
         semantic = super().parse_judge(case, prepared, judge)
         data = dict(semantic.data)
+        if case.project_data.get("evaluation", {}).get("dimensions"):
+            from eval_applicability import project
+            data = project(data, case.project_data)
+            grade = data["grade"]
+            semantic = replace(semantic, status="pass" if grade["passed"] else "fail", summary=grade["summary"])
         measures = {"rubric-satisfaction": {"unit": "ratio", "value": data["score"]}}
         for name, axis in data["scores"].items():
             measures["axis-" + name] = {"unit": "ratio", "value": axis["score"]}
@@ -241,5 +246,7 @@ class ContentMatrixProfile(SkillsProfile):
             measures["criterion-" + item["id"].lower()] = {"unit": "binary", "value": int(not item["violated"])}
         if case.project_data["trap"]:
             measures["criterion-t1"] = {"unit": "binary", "value": int(not grade["trap_observed"])}
+        for d in data.get("dimensions", []):
+            measures["dimension-" + d["name"]] = {"unit": "binary", "value": int(d["met"])}
         data["matrix_measures"] = measures
         return replace(semantic, data=data)

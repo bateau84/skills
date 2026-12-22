@@ -103,6 +103,8 @@ def load_cases(runner, source, fixtures):
                 semantic = artifact["judge"]["semantic"]["data"]
                 record["grade"] = semantic["grade"]
                 record["score"] = semantic["score"]
+                if rubric.get("evaluation", {}).get("dimensions"):
+                    record["dimensions"] = semantic["dimensions"]
                 record["response"] = artifact["target"]["attempts"][-1]["result"]["text"]
             else:
                 record["grade"] = None
@@ -147,8 +149,14 @@ def evidence_markdown(group):
         else:
             lines.append("Judge assessment: " + prose(grade["summary"]))
             lines.append(answer_size(cell["response"]))
+            named = set()
+            for d in cell.get("dimensions", []):
+                named.add(d["id"])
+                scope = "scored" if d["counted"] else "unscored"
+                result = "met" if d["met"] else "unmet"
+                lines.append(f"- {prose(d['name'])} ({d['mode']}, {scope}) was {result}. {prose(d['evidence'])}")
             for item in grade["expectations"]:
-                if not item["met"]:
+                if not item["met"] and item["id"] not in named:
                     lines.append(f"- Criterion {prose(item['id'])} not satisfied: {prose(item['evidence'])}")
             for item in grade["violations"]:
                 if item["violated"]:
