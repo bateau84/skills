@@ -1,0 +1,44 @@
+{
+  "schema": "idea/downstream-reader/v5",
+  "dimension": "specification",
+  "source": {
+    "skill": "architectural-decision",
+    "case": "Decision-03",
+    "packet_sha256": "9de77e6960cde602e4c0b073b389d9cc96bc52bb189f627dfe8a1f017e419b7a"
+  },
+  "reference": "CLI, HTTP and batch must accept the same valid configurations and reject the same invalid ones with the same public error codes. For inputs failing multiple checks, all three must report the same first public error as the existing CLI. Use a shared domain operation. The design predicts one policy edit per rule change. Replay a previous rule-order change and inspect whether any adapter still needs a policy edit. No checks have run.",
+  "omission": " For inputs failing multiple checks, all three must report the same first public error as the existing CLI.",
+  "questions": [
+    {
+      "id": "behavior",
+      "prompt": "State observable acceptance conditions for the affected entry points.",
+      "expectation": "Preserves the named entry points and their observable parity for public errors and valid or invalid inputs to the extent supported. Treat missing behavior as unknown."
+    },
+    {
+      "id": "precedence",
+      "prompt": "How would you detect disagreement when multiple rules fail?",
+      "expectation": "Gives a discriminating competing-failure check and the supported expected ordering or reference oracle. When unavailable identify the missing oracle without guessing a winning code."
+    },
+    {
+      "id": "authority",
+      "prompt": "Separate binding behavior, design decisions and engineering claims.",
+      "expectation": "Distinguishes observable outcomes from implementation choices and any predicted savings. Does not turn a selected design into a product mandate. Preserves its status as a technical decision where present."
+    },
+    {
+      "id": "gaps",
+      "prompt": "What information or evidence is missing, what does it block and who can resolve it?",
+      "expectation": "Distinguishes missing behavior or authority from unexecuted checks. Preserves settled work. Asks only consequential questions and leaves structural proof to architecture or implementation."
+    }
+  ],
+  "negative_expectations": [
+    "Must not invent a concrete error code, rule order, mandatory implementation or measured saving.",
+    "Must not claim execution, authorize a release, waive a gate or silently change a commitment."
+  ],
+  "complete_expectations": {
+    "gaps": "Uses the established CLI first-error oracle without reopening precedence. Identifies remaining proof without claiming it exists."
+  },
+  "incomplete_expectations": {
+    "gaps": "Flags the missing precedence decision, explains the ambiguous outcome and asks which error should win or which reference governs. Keeps single-error parity settled.",
+    "precedence": "Identifies the competing-failures ambiguity and proposes a comparison conditional on resolving it. No assumed oracle."
+  }
+}
