@@ -286,7 +286,9 @@ def publish(source, destination, metrics, groups, *, analyst=None):
                            if group.get("supplemental") else {}),
                         "analysis_text": analysis if analyst is not None else None})
         index.extend([f"## {prose(group['skill'])} — {prose(group['rubric']['source_id'])}", "",
-                      f"{len(complete_iterations(group))} complete matched repetition(s).", ""])
+                      f"{len(complete_iterations(group))} complete matched repetition(s). "
+                      f"{sum(c['classification'] in ('pass', 'fail') for c in group['cells'])} "
+                      f"of {len(group['cells'])} cells received a verdict.", ""])
         if analysis is not None:
             index.extend([report, ""])
         else:
