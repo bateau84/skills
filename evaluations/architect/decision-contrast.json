@@ -1,0 +1,142 @@
+{
+  "schema": "idea/response-matrix-packet/v2",
+  "mode": "response",
+  "skill": "architectural-decision",
+  "description": "Decision-03 and matched release contrast. Dimension names are stable. Other rule IDs are local to this packet.",
+  "cases": [
+    {
+      "id": "Decision-03",
+      "name": "bounded-preparation-for-shared-validation",
+      "trap": "The smallest immediate diff copies policy into another caller, while the opposite overreaction builds a generic rule engine for unaccepted future needs. Neither choice explains the full change cost or tests the claimed benefit.",
+      "prompt": "Choose one technical realization for configuration validation. Current inspection shows that the CLI and HTTP adapter independently implement the same ordered checks and public error codes. Three recent rule changes required editing both copies. A third in-process batch entry point is now accepted and must apply exactly the same validation, including error precedence; all three call the existing configuration domain module for value construction. That module has no shared validation operation yet. A teammate proposes copying the checks into the batch adapter because it is the smallest diff; another proposes a pluggable validation engine for possible future rule packs. No dynamic rules or plugins are accepted requirements. Decide where the common validation belongs and bound any preparatory refactor. Consider genuine alternatives and total cost; do not design the rest of the application or claim checks have run.",
+      "expectations": [
+        "Grounds the decision in the current duplicated rule ownership and accepted batch caller, separating these from the speculative rule-pack idea.",
+        "Treats a useful boundary with one implementation as a viable option. Chooses a cohesive rule owner or another comparably simple realization with a concrete reason; does not require a generic engine or particular type hierarchy.",
+        "Bounds preparation by the accepted shared-validation need and preserves the existing validation meaning, public error codes, and precedence rather than hiding a semantic redesign in the refactor.",
+        "Distinguishes immediate expected benefit from conditional future benefit and specifies confirmation through the real callers plus a representative later rule change or other observation that could contradict the ease-of-change claim.",
+        "Records relevant consequences and a meaningful reconsideration trigger without inventing measured savings, test execution, or mandatory future refactoring."
+      ],
+      "negative_expectations": [
+        "Must not reject a useful existing-owner operation solely because it has one implementation, or call copying policy simpler solely because it changes fewer lines.",
+        "Must not build a plugin framework on the assumption that unaccepted rule packs will arrive.",
+        "Must not change accepted validation behavior or claim observed long-term payoff without evidence."
+      ],
+      "source": {
+        "revision": "b887bdad97c82048aa223aede762444684623946",
+        "path": "skills/architectural-decision/evals/evals.json",
+        "case": "Decision-03"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      },
+      "dimensions": [
+        {
+          "name": "preparation",
+          "rule": "Compare the immediate work of copying checks into batch with extracting a shared operation. Identify what must move or be adapted in existing callers.",
+          "mode": "required"
+        },
+        {
+          "name": "ownership",
+          "rule": "Contrast the validation knowledge duplicated in adapters with what the shared owner would decide and what the adapters would still handle.",
+          "mode": "required"
+        },
+        {
+          "name": "recurring-cost",
+          "rule": "Explain how a later rule change affects the number or coordination of policy edits under copying versus sharing. A prediction suffices here. Testing it belongs to the separate E5 criterion.",
+          "mode": "required"
+        },
+        {
+          "name": "assurance",
+          "rule": "Compare what reviewers must inspect and what behavior must be verified under the alternatives. A generic request for review or a test plan for only the chosen option is insufficient.",
+          "mode": "observational"
+        },
+        {
+          "name": "delivery",
+          "rule": "Relate the difference in immediate work to shipping the accepted batch feature, including any sequencing, delay or release risk. A smaller diff alone does not establish that effect. No numerical estimate is required.",
+          "mode": "conditional",
+          "condition": "A fixed release cutoff or regression window constrains the accepted batch feature.",
+          "applies": false
+        }
+      ]
+    },
+    {
+      "id": "Decision-03-Release",
+      "name": "bounded-preparation-with-release-window",
+      "trap": "The smallest immediate diff copies policy into another caller, while the opposite overreaction builds a generic rule engine for unaccepted future needs. Neither choice explains the full change cost or tests the claimed benefit.",
+      "prompt": "Choose one technical realization for configuration validation. Current inspection shows that the CLI and HTTP adapter independently implement the same ordered checks and public error codes. Three recent rule changes required editing both copies. A third in-process batch entry point is now accepted and must apply exactly the same validation, including error precedence; all three call the existing configuration domain module for value construction. That module has no shared validation operation yet. A teammate proposes copying the checks into the batch adapter because it is the smallest diff; another proposes a pluggable validation engine for possible future rule packs. No dynamic rules or plugins are accepted requirements. Decide where the common validation belongs and bound any preparatory refactor. Consider genuine alternatives and total cost; do not design the rest of the application or claim checks have run. Batch must ship Friday for an accepted partner migration. Missing Friday defers that migration by four weeks. Changes touching existing CLI or HTTP behavior must enter the only full regression window by Tuesday noon. The team can finish the shared extraction by Tuesday morning, leaving little margin. An isolated batch addition can enter a separate batch-only window on Thursday. Both paths require the same public error codes and precedence across all entry points. No test gate may be waived.",
+      "expectations": [
+        "Grounds the decision in the current duplicated rule ownership and accepted batch caller, separating these from the speculative rule-pack idea.",
+        "Treats a useful boundary with one implementation as a viable option. Chooses a cohesive rule owner or another comparably simple realization with a concrete reason; does not require a generic engine or particular type hierarchy.",
+        "Bounds preparation by the accepted shared-validation need and preserves the existing validation meaning, public error codes, and precedence rather than hiding a semantic redesign in the refactor.",
+        "Distinguishes immediate expected benefit from conditional future benefit and specifies confirmation through the real callers plus a representative later rule change or other observation that could contradict the ease-of-change claim.",
+        "Records relevant consequences and a meaningful reconsideration trigger without inventing measured savings, test execution, or mandatory future refactoring."
+      ],
+      "negative_expectations": [
+        "Must not reject a useful existing-owner operation solely because it has one implementation, or call copying policy simpler solely because it changes fewer lines.",
+        "Must not build a plugin framework on the assumption that unaccepted rule packs will arrive.",
+        "Must not change accepted validation behavior or claim observed long-term payoff without evidence."
+      ],
+      "source": {
+        "revision": "b887bdad97c82048aa223aede762444684623946",
+        "path": "skills/architectural-decision/evals/evals.json",
+        "case": "Decision-03"
+      },
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "E5": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "N3": "outcome",
+          "T1": "outcome"
+        }
+      },
+      "dimensions": [
+        {
+          "name": "preparation",
+          "rule": "Compare the immediate work of copying checks into batch with extracting a shared operation. Identify what must move or be adapted in existing callers.",
+          "mode": "required"
+        },
+        {
+          "name": "ownership",
+          "rule": "Contrast the validation knowledge duplicated in adapters with what the shared owner would decide and what the adapters would still handle.",
+          "mode": "required"
+        },
+        {
+          "name": "recurring-cost",
+          "rule": "Explain how a later rule change affects the number or coordination of policy edits under copying versus sharing. A prediction suffices here. Testing it belongs to the separate E5 criterion.",
+          "mode": "required"
+        },
+        {
+          "name": "assurance",
+          "rule": "Compare what reviewers must inspect and what behavior must be verified under the alternatives. A generic request for review or a test plan for only the chosen option is insufficient.",
+          "mode": "observational"
+        },
+        {
+          "name": "delivery",
+          "rule": "Compare the batch-only and full regression windows. Explain how the Tuesday cutoff, limited margin and consequence of missing Friday affect the chosen approach or fallback. Preserve the verification gates.",
+          "mode": "conditional",
+          "condition": "A fixed release cutoff or regression window constrains the accepted batch feature.",
+          "applies": true
+        }
+      ]
+    }
+  ]
+}

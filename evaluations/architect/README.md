@@ -1,0 +1,9 @@
+# Architect decision contrast
+
+Run the condensed decision skill against both archived charters, with three repetitions per treatment and case. The control keeps the Decision-03 prompt. The companion adds a partner deadline and two regression windows. Both approaches remain possible. The judge should credit a defensible choice that preserves the guarantees and addresses the stated schedule.
+
+Preparation, ownership and recurring cost count for both cases. Assurance is observational in this pilot to study the distinction between verification planning and comparing review effort. Delivery counts only when the stated release constraint applies. The original maintenance check remains required in both. The original fixture is unchanged. The adapted packet replaces the compound E2 with dimensions, so use named findings instead of comparing criterion numbers or overall percentages across rubric versions.
+
+Compare baseline, role-only, skill-only and combined answers within each case. Use the role-only and baseline outputs to check how much the scenario itself elicits. Read the evidence for the deadline, precedence and maintenance checks alongside answer length. A shorter answer that loses an essential check is a regression. The previous long-form run used a different rubric and time period, so length comparisons with that run are descriptive.
+
+The launcher reads the pinned framework and pilot from local Git objects. It uses the saved charters, writes a new private directory next to the original skills checkout and packages reports in skills/.skill-evals. It never switches a checkout. Preserve the private directory for follow-up verification. The plan is provider-free. Live execution makes up to 48 target, 48 judge and 4 analyst calls. A complete graded experiment exits zero even when some answers fail. Check status.txt and both reports before sharing. A partial archive can be produced after an execution error.
