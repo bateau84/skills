@@ -40,6 +40,37 @@ export function Meter({height = 7}: {height?: number}) {
 
 With Elyx 1.0.2, the standalone native binary can lack the props analyzer required by `elyx code preview`. Check the packaged launcher and its runtime. Record unavailable prop inspection separately from actual instance render results. This exercise does not qualify browser behavior.
 
+## 6. Qualify React font shorthand
+
+In a disposable trusted Elyx project save these as `Type.css` and `Type.tsx`. Run `elyx -V` and `elyx code preview Type.tsx -o previews`. Check warnings even when the component reports `rendered`.
+
+```css
+:root { --face: monospace; }
+.outer { width: 450px; font: 400 16px/20px sans-serif; }
+.original { font: 700 32px/40px var(--face); }
+.literal { font: 700 32px/40px monospace; }
+.serif { font: 700 32px/40px serif; }
+.split { font: 700 32px/40px sans-serif; font-family: var(--face); }
+.expanded { font-weight: 700; font-size: 32px; line-height: 40px; font-family: var(--face); }
+```
+
+```tsx
+import './Type.css'
+function sample(name: string) {
+  return <div className="outer"><div className={name}>Board WWiii 157</div></div>
+}
+export function Baseline() { return sample('') }
+export function Original() { return sample('original') }
+export function Literal() { return sample('literal') }
+export function Serif() { return sample('serif') }
+export function Split() { return sample('split') }
+export function Expanded() { return sample('expanded') }
+```
+
+1. Compare pixels within Elyx. First confirm that Literal and Serif are distinct 40 px controls and differ from Baseline. If either control fails, leave family fidelity unverified. In 1.0.2 the original emitted `Unsupported: font` and matched the 20 px baseline. The split and literal previews matched at 40 px.
+2. In a browser, use the same markup and CSS. Compare computed family, size, weight, line height, style and wrapping before and after the split. Repeat with `.outer { font-style: italic; }` appended. Original and split must reset to normal. The expanded control inherits italic, exposing a regression that a normal parent hides.
+3. Change only `--face` to `serif`. Repeat both checks. Split must now match Serif in Elyx while Literal stays fixed. If Original matches the correct control for both families without warnings, skip the workaround. Recheck the affected application views before claiming equivalence.
+
 ## Integration witness (separate from skill comparison)
 
 With a pinned Elyx CLI and actual OKF/code-index tools, demonstrate one declared requirement/design-file association through the document reference query, one resolved design occurrence and token reference, one resolvable code symbol and reciprocal link, and one real browser observation. Rename a layer or code symbol and confirm stale links are reported rather than guessed. Record tool versions, target revision, and evidence limitations. Native indexing or browser mapping is not required for a manual witness, and a manual witness does not prove automatic integration.
