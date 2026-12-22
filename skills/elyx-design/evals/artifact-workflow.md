@@ -22,6 +22,23 @@ Provide a project with no Elyx files or CLI and an accepted spelling correction 
 
 Use one real UI feature with accepted behavioral scenarios and visual intent, e.g. Agent Bench evaluation progress. Compare Markdown-only handoff with Markdown plus accepted Elyx files. Hold model, roles, runtime and requirements constant; identify all added context/render/tool costs. Assess rendered fidelity and complete exercised scenarios independently, material invented UX decisions, handoff corrections, evidence gaps, and total visible/available token and time measurements. Repeat a later scoped modification on each resulting artifact: initial generation alone does not measure persistence value. Record unavailable observations and do not claim improved performance from fixture existence or an unpaired result.
 
+## 5. Adopt an existing React component
+
+In a disposable, trusted Elyx project, provide `DESIGN.md` stating that meters share an accent and may differ in height. Supply `Meter.tsx` below and ask for a 5 px main bar and a dialog using the default. Require one editable drawing source. Keep the [example composition](../SKILL.md#reuse-existing-react-components) as a reference for the evaluator.
+
+```tsx
+const accent = '#6042cd'
+export function Meter({height = 7}: {height?: number}) {
+  return <div style={{width: 100, height, backgroundColor: accent}} />
+}
+```
+
+1. Check diagnostics and render both occurrences separately. For the example saved as `board.elyx` use `elyx render board.elyx --ref main --no-annotations -o main.png` and repeat for `dialog`. Measure the painted bars (5 and 7 px), not the 12 px frames.
+2. Change only `accent` to `#008855` in React. Re-render both. Both bars must change color without editing the board or duplicating the color in `DESIGN.md`.
+3. Change only the main instance's height prop to 6. Its sibling must remain visually unchanged. As a negative control, substitute a matching static copy for one instance before repeating the shared change. An appearance-only check will miss the broken reuse. Discard the copy after testing.
+
+With Elyx 1.0.2, the standalone native binary can lack the props analyzer required by `elyx code preview`. Check the packaged launcher and its runtime. Record unavailable prop inspection separately from actual instance render results. This exercise does not qualify browser behavior.
+
 ## Integration witness (separate from skill comparison)
 
 With a pinned Elyx CLI and actual OKF/code-index tools, demonstrate one declared requirement/design-file association through the document reference query, one resolved design occurrence and token reference, one resolvable code symbol and reciprocal link, and one real browser observation. Rename a layer or code symbol and confirm stale links are reported rather than guessed. Record tool versions, target revision, and evidence limitations. Native indexing or browser mapping is not required for a manual witness, and a manual witness does not prove automatic integration.

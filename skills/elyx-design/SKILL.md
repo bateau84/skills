@@ -1,6 +1,6 @@
 ---
 name: elyx-design
-description: "Persist, navigate, render and trace concrete visual designs as local .elyx files. Use when creating or refining Elyx mockups, consuming a renderable design for implementation, inspecting designs via elyx-mcp, linking design layers and tokens to code, or investigating design-to-code drift. Not for deciding human experience (design-specification) or proving real implemented behavior (design-validation)."
+description: "Persist, navigate, render and trace concrete visual designs as local .elyx files. Use when creating or refining Elyx mockups, reusing React components on the canvas, consuming a renderable design for implementation, inspecting designs via elyx-mcp, linking design layers and tokens to code, or investigating design-to-code drift. Not for deciding human experience (design-specification) or proving real implemented behavior (design-validation)."
 ---
 
 # Elyx Design
@@ -12,7 +12,22 @@ Use Elyx as an optional design medium when a durable, renderable representation 
 - Read accepted experience, relevant states and visual intent before authoring or modifying a design. Use `design-specification`, `visual-art-direction` and `visual-interface-design` for the applicable decisions, not for routine translation of settled choices.
 - Discover existing .elyx files, project configuration, shared assets, components, token ownership and code conventions. Establish whether the target is exploratory, accepted, or a representation of the implementation as observed. Never silently promote the first or last into the accepted design.
 - Preserve the repository's artifact and tool permissions. Elyx CLI and editor are external dependencies; check availability and installed version, and use `elyx --help`, command-specific help and `elyx man` for the installed syntax. The upstream `elyx` and `elyx-code` skills are optional technical references. If tooling is unavailable, continue with useful ordinary file/prose work and mark rendering or resolution unverified. Do not require a paid service or auto-install tooling.
-- Keep experience rationale, behavioral states/transitions, recovery, accessibility and acceptance criteria in their existing authoritative documents. Keep the concrete composition and reusable visual model in the design source. For design tokens, preserve the existing normative source (which may be DESIGN.md, Elyx, or the production design system); derive or check other representations rather than maintaining independent copies.
+- Read `DESIGN.md` where present for visual identity, principles, rationale and any values it governs. Use `.elyx` for concrete compositions, occurrences and representative states. A rendered example cannot silently revise a design rule. Flag conflicts with accepted intent and identify which source needs a decision.
+- Keep behavior, recovery, accessibility and acceptance criteria in their existing specifications. For each shared value, follow the project's authoritative source (`DESIGN.md`, Elyx or the production design system). Derive or check other representations. Avoid copying the same rules and values into every artifact.
+
+## Reuse existing React components
+
+In a trusted React project, try the existing export before redrawing it. Opening or rendering a code component executes project code. Check `elyx man code` and preview a representative case with `elyx code preview Meter.tsx#Meter --prop height=5`. Import the module directly in the `.elyx` file:
+
+```elyx
+import "Meter.tsx" as meter
+main = frame : meter.Meter { left: 0px, top: 0px, width: 100px, height: 12px, props: {height: 5} }
+dialog = frame : meter.Meter { left: 0px, top: 20px, width: 100px, height: 12px }
+```
+
+React supplies the drawing and default height. Elyx places the instances and selects a local height for `main`. A `meta.code` link alone does not render React. Converted layers and snapshots need a separate update path.
+
+Use a preview root for existing CSS or providers and deterministic adapters for complex data where needed. Keep preview setup out of production behavior. Inspect the rendered instance, including warnings. If preview tooling or rendering support is missing, identify the gap. Use a bounded native approximation or derived asset only where useful, naming its source and how to refresh it. Verify motion, live data and interactions in the running application.
 
 ## Author and refine
 
