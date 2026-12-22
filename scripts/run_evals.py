@@ -64,6 +64,8 @@ def parser():
     p.add_argument("--qualification-role", type=Path, help="Current role Markdown body for qualification")
     p.add_argument("--qualification-candidate", type=Path, help="Optional revised role Markdown body for qualification")
     p.add_argument("--matrix-packet", type=Path, help="Curated explicit response-matrix-packet/v1 JSON; requires --matrix-role or --matrix-report")
+    p.add_argument("--matrix-recover", type=Path, metavar="RUN",
+                   help="Explicit one-shot recovery of matrix WebSocket 1006 gaps in a separate report")
     p.add_argument("--matrix-role", type=Path, help="Explicit agent Markdown body for response-only content matrix")
     p.add_argument("--matrix-supplemental", help="One distinct installed supplemental skill for eight-treatment content matrix")
     p.add_argument("--reader-role", type=Path, help="Specification charter (v3 also loads behavioral-spec; v5 role alone)")
@@ -498,7 +500,9 @@ def report_matrix(root, runner, options, source, fixtures, providers, *, destina
     if options.report_model:
         print(f"Matrix analysis: at most {len(groups)} additional model invocation(s); no target/judge reruns.", flush=True)
         analyst = lambda group: analyze_matrix_case(runner, options, providers, group)
+    from eval_matrix_recovery import package_report
     failures = publish_matrix_report(source, destination, metrics, groups, analyst=analyst)
+    package_report(runner, source, destination, metrics, groups)
     print(f"Matrix report: {destination / 'results.md'}", flush=True)
     if failures:
         print(f"Analytical synthesis unavailable for {failures} case(s); recorded observations retained.", file=sys.stderr)
@@ -780,6 +784,14 @@ def main(argv=None, *, report_root=None):
     reporter = EvalReporter(json_output=options.json, verbose=options.verbose)
     catalog_lifetime = ExitStack()
     try:
+        if options.matrix_recover is not None:
+            if (not options.matrix_role or options.matrix_reader_run or options.rejudge_source
+                    or options.matrix_report or options.matrix_debug_run or options.report_model
+                    or options.qualification_packet or options.qualification_report or options.qualification_plan
+                    or options.probe or options.harness_test or options.transport_retries or options.iterations != 1):
+                raise ValueError("--matrix-recover requires --matrix-role, source repetitions and no retries or other modes")
+            import eval_matrix_recovery as recovery
+            options.no_report_inference = True
         if not sys.flags.isolated:
             raise ValueError("launch with python3 -I -B (or the Bun aliases); non-isolated imports are not supported")
         if (options.assessment_reader or options.assessment_focus or options.assessment_export or options.assessment_qualification) and not options.independent_assessment:
@@ -910,10 +922,15 @@ def main(argv=None, *, report_root=None):
         if matrix and len({case.skill for case in selected}) != 1:
             raise ValueError("content matrix requires cases from exactly one skill")
         root = runner_root(options)
+        if options.matrix_recover and len(selected) != 1:
+            raise ValueError("recover a single-case matrix at a time")
         if matrix and options.matrix_plan:
             if options.artifact_dir is not None:
                 raise ValueError("--matrix-plan does not write artifacts")
             runner = load_runner(root)
+            if options.matrix_recover:
+                recovery.plan(runner, options.matrix_recover, selected)
+                return 0
             from eval_content_matrix import ContentMatrixProfile
             import eval_content_matrix as module
             module.ACTIVE_PROFILE = ContentMatrixProfile(ROOT, runner, options, {}, selected)
@@ -938,7 +955,9 @@ def main(argv=None, *, report_root=None):
         if not options.probe:
             validate_live(options, selected)
             budget = call_budget(len(selected), options)
-            if matrix:
+            if options.matrix_recover:
+                pass  # Exact budget follows source verification.
+            elif matrix:
                 blocks = budget.pop("pairs")
                 budget = {"blocks": blocks, **{key: (4 if options.matrix_supplemental else 2) * value for key, value in budget.items()}}
                 budget["maximum_report_calls"] = len(selected) if options.report_model else 0
@@ -957,6 +976,8 @@ def main(argv=None, *, report_root=None):
                         judge_reasoning=terminal_text(options.judge_reasoning or options.reasoning or "provider-default", 80))
         freeze_environment(options)  # once, before any runner imports or parallel work
         runner = load_runner(root)
+        if options.matrix_recover:
+            planned = recovery.plan(runner, options.matrix_recover, selected)
         if debug:
             debug.event("runner-loaded")
 
@@ -1048,6 +1069,9 @@ def main(argv=None, *, report_root=None):
             if debug:
                 module.ACTIVE_PROFILE.probe = debug.observe_probe(module.ACTIVE_PROFILE.probe)
             os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
+            if options.matrix_recover:
+                return recovery.recover(module.ACTIVE_PROFILE, options.matrix_recover,
+                                        options.artifact_dir, planned, runner.eval_execute.invoke_once)
             args = runner.cli.parser().parse_args([
                 "eval", "--profile", "eval_content_matrix:ACTIVE_PROFILE", "--matrix", "--all",
                 "--target-model", options.model, "--iterations", str(options.iterations),
