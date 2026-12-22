@@ -292,6 +292,63 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.load_packet(self.reader_path)
 
+    def test_focused_document_comparison_with_outside_scope_control(self):
+        from runner.eval_cli import run_eval
+        source = self.producer_run(non_evidence=False)
+        doc = json.loads(self.reader_path.read_text())
+        doc["questions"][0]["id"] = "gaps"
+        doc.update(schema=reader.V5, dimension="specification",
+                   reference="Resumption is in scope. Never resume.",
+                   omission=" Never resume.",
+                   complete_expectations={"gaps": doc["questions"][0]["expectation"]},
+                   incomplete_expectations={"gaps": "MISSING PRIVATE ANCHOR"},
+                   outside_scope="Resumption is out of scope.",
+                   outside_scope_expectations={"gaps": "OUTSIDE PRIVATE ANCHOR"},
+                   reference_binding={"label": "AST#1", "document_sha256": digest(b"Document with a state rule.")})
+        self.reader_path.write_text(json.dumps(doc))
+        packet = reader.load_packet(self.reader_path)
+        plan = reader.plan_readers(self.runner, source, self.fixtures, packet, root=ROOT, focus=["AST#1"])
+        self.assertEqual(len(plan["records"]), 5)
+        self.assertEqual([r["metadata"]["input"] for r in plan["records"]],
+                         ["scenario", "reference", "incomplete", "outside_scope", "generated"])
+        self.assertEqual(plan["records"][1]["metadata"]["rubric_sha256"], plan["records"][-1]["metadata"]["rubric_sha256"])
+        self.assertNotEqual(plan["records"][2]["metadata"]["rubric_sha256"], plan["records"][3]["metadata"]["rubric_sha256"])
+        with self.assertRaises(ValueError):
+            reader.plan_readers(self.runner, source, self.fixtures, packet, root=ROOT, focus=["AST#2"])
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, packet, plan, probe=self.probe)
+        run = self.root / "focus"
+        def invoke(spec):
+            if spec.agent == "eval-target":
+                self.assertNotIn("PRIVATE ANCHOR", spec.prompt)
+                return self.result(spec, "Original focused reader response")
+            return self.result(spec, self.grade())
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+                                                    "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=invoke, stdout=io.StringIO()), 0)
+        dest = self.root / "focused-report"
+        reader.publish_reader_report(source, run, dest, plan, *reader.verified_readers(self.runner, run, plan), packet)
+        report = (dest / "results.md").read_text()
+        self.assertIn("Matched document contrast: AST#1", report)
+        self.assertIn("not a complete producer treatment matrix", report)
+        self.assertIn("outside_scope", report)
+        self.assertNotIn("## Supporting observations", report)
+        raw = (dest / "answers.json").read_bytes()
+        self.assertEqual(json.loads((dest / "provenance.json").read_text())["answers_sha256"], digest(raw))
+        self.assertEqual(len(json.loads(raw)["records"]), 5)
+        self.assertEqual(json.loads(raw)["records"][-1]["response"], "Original focused reader response")
+        import package_reader_comparison as packaging
+        run.rename(self.root / "spec-b")
+        dest.rename(self.root / "spec-b-report-1")
+        files = packaging.collect(self.runner, self.root, ["spec-b", "test-calibration"])
+        self.assertIn("spec-b/answers.json", files)
+        self.assertIn("not-available", files["diagnostics.json"].decode())
+        doc["reference_binding"]["document_sha256"] = "a" * 64
+        self.reader_path.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError, "reference does not match"):
+            reader.plan_readers(self.runner, source, self.fixtures, reader.load_packet(self.reader_path),
+                                root=ROOT, focus=["AST#1"])
+
     def test_v5_crossed_specification_and_chained_test_design(self):
         from runner.eval_cli import run_eval
         source = self.producer_run(non_evidence=False)
@@ -353,6 +410,78 @@ class DownstreamReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.chain_specification(self.runner, direct, action, run, plans["A"])
 
+    def test_verified_judge_failures_packaged_and_stop_stage(self):
+        from runner.eval_cli import run_eval
+        from contextlib import redirect_stdout, redirect_stderr
+        import tarfile
+        import pilot_diagnostics as diagnostics
+        source = self.producer_run(non_evidence=False)
+        plan = reader.plan_readers(self.runner, source, self.fixtures, self.packet)
+        progress = []
+        profile = reader.ReaderProfile(ROOT, self.runner, self.options, {}, self.packet, plan,
+                                       probe=self.probe, progress=progress.append)
+        out = self.root / "partial-pilot"
+        out.mkdir()
+        run = out / "spec-calibration"
+        def invoke(spec):
+            code, result = self.result(spec, "PRIVATE_TARGET_ANSWER")
+            if spec.agent == "eval-judge":
+                result.update(exit_code=1, stderr="PRIVATE_RAW_LOG", stdout=json.dumps({
+                    "type": "error", "error": {"type": "provider.no-route",
+                    "message": "Model unavailable: provider/judge"}}))
+            return code, result
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_downstream_reader:ACTIVE_PROFILE",
+                                                    "--all", "--artifact-dir", str(run)])
+        with patch.object(reader, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=profile.observe_invoker(invoke), stdout=io.StringIO()), 1)
+        self.assertTrue(any("judge attempt 1 reported-error" in line for line in progress))
+        self.assertNotIn("PRIVATE_RAW_LOG", "\n".join(progress))
+        metrics, observations, controls = reader.verified_readers(self.runner, run, plan)
+        reader.publish_reader_report(source, run, out / "spec-calibration-report-1",
+                                     plan, metrics, observations, controls, self.packet)
+        before = {p: p.read_bytes() for p in run.rglob("*.json")}
+        console = io.StringIO()
+        with redirect_stdout(console), redirect_stderr(console):
+            self.assertEqual(diagnostics.check_stage(self.runner, run), 2)
+        self.assertIn("Model unavailable: provider/judge", console.getvalue())
+        self.assertIn("judge product_no_route", console.getvalue())
+        path = diagnostics.package_diagnostics(self.runner, out)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        with tarfile.open(path) as archive:
+            payload = archive.extractfile("diagnostics.json").read().decode()
+            self.assertIn("product_no_route", payload)
+            self.assertIn("not-available", payload)
+            self.assertNotIn("PRIVATE_TARGET_ANSWER", payload)
+            self.assertNotIn("PRIVATE_RAW_LOG", payload)
+            self.assertIn("spec-calibration/results.md", archive.getnames())
+            self.assertFalse(any("iteration-1.json" in n for n in archive.getnames()))
+        self.assertEqual(before, {p: p.read_bytes() for p in run.rglob("*.json")})
+        import eval_rejudge as recovery
+        calls = []
+        def judge_only(spec):
+            self.assertEqual(spec.agent, "eval-judge")
+            calls.append(spec.agent)
+            return self.result(spec, self.grade())
+        recovered = out / "recovered"
+        self.options.models_catalog = self.root / "fresh-catalog.json"
+        self.options.models_catalog.write_text('{"fresh":true}')
+        self.options.judge_model = "provider/other-judge"
+        self.assertEqual(recovery.run_rejudge(self.runner, run, recovered, profile, invoker=judge_only), 0)
+        m, observations, controls = reader.verified_readers(self.runner, recovered, plan)
+        self.assertEqual(len(calls), len(observations))
+        self.assertTrue(all(v["classification"] == "pass" for v in observations.values()))
+        self.assertEqual(m["retained_judgment"]["new_target_calls"], 0)
+        self.assertEqual(m["retained_judgment"]["source_run"], metrics["run_id"])
+        self.assertEqual(controls["catalog_sha256"], reader.verified_readers(self.runner, run, plan)[2]["catalog_sha256"])
+        self.assertEqual(controls["judge_catalog_sha256"], digest(self.options.models_catalog.read_bytes()))
+        self.assertEqual(controls["judge_model"], "provider/other-judge")
+        self.assertEqual(before, {p: p.read_bytes() for p in run.rglob("*.json")})
+        with self.assertRaises(ValueError):
+            recovery.source_plan(self.runner, recovered)
+        reader.publish_reader_report(source, recovered, out / "recovered-report-1",
+                                     plan, m, observations, controls, self.packet)
+        self.assertIn("No new reader calls", (out / "recovered-report-1" / "results.md").read_text())
+
     def test_independent_assessment(self):
         import eval_independent as audit
         agents = self.root / "agents"
@@ -400,6 +529,23 @@ class DownstreamReaderTests(unittest.TestCase):
         audit.fit(data, {"producer": [], "readers": {}})
         self.assertIn("scope_limit", data)
         self.assertNotIn("answers", data["readers"]["neutral"])
+
+    def test_followup_prompt_retains_missing_information_and_focused_answers(self):
+        import eval_independent as audit
+        data = {"files": {"specifier.md": "x" * 62000}, "readers": {
+            "spec-as": {"measurements": {"AST#1": "x" * 1000},
+                        "answers": [["scenario#0", "a" * 18000],
+                                    ["reference#0", "b" * 18000],
+                                    ["incomplete#0", "c" * 10000],
+                                    ["AST#1", "d" * 10000]]}}}
+        grades = {"producer": [], "readers": {"spec-as": []}}
+        audit.fit(data, grades, protected=True)
+        retained = dict(data["readers"]["spec-as"]["answers"])
+        self.assertEqual(retained, {"incomplete#0": "c" * 10000, "AST#1": "d" * 10000})
+        self.assertIn("spec-as/scenario#0", data["scope_limit"])
+        self.assertIn("spec-as/reference#0", data["scope_limit"])
+        self.assertIn("do not infer causes", data["scope_limit"])
+        self.assertLessEqual(len(audit.encode(dict(data, recorded_grades=grades)).encode()), 105000)
 
     def test_calibration_trials_and_evidence_export(self):
         import eval_independent as audit

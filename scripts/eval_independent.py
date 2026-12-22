@@ -96,8 +96,35 @@ def fit(data, grades, *, protected=False):
         data["scope_limit"] += " Raw interview answers omitted for prompt size; qualification verdicts are not independent inspection."
         for interview in data["qualifications"].values():
             interview.pop("answers", None)
+    if size() > 105000 and protected and any(k in FOLLOWUP for k in data["readers"]):
+        # The retained measurements are available in the original reports.
+        # Keep verbatim focused answers before spending prompt space on metrics.
+        for values in data["readers"].values():
+            values.pop("measurements", None)
+        data["scope_limit"] = data.get("scope_limit", "") + " Reader measurements omitted for prompt size; see the full reports."
+    if size() > 105000 and protected and any(k in FOLLOWUP for k in data["readers"]):
+        # The complete scenario/reference controls are useful calibration
+        # contrasts but lower priority than the failed missing-information
+        # control and the selected producer/recipient work sample.
+        omitted = []
+        for key in ("spec-b", "spec-a", "spec-s", "spec-as"):
+            values = data["readers"].get(key, {})
+            if "answers" not in values:
+                continue
+            keep = []
+            for label, answer in values["answers"]:
+                if label in ("scenario#0", "reference#0"):
+                    omitted.append(key + "/" + label)
+                else:
+                    keep.append([label, answer])
+            values["answers"] = keep
+        if omitted:
+            data["scope_limit"] = data.get("scope_limit", "") + (
+                " Original positive-control answers omitted for prompt size (" + ", ".join(omitted) +
+                "). The corresponding recorded grades remain; do not infer causes from omitted answers. "
+                "The full export contains all originals. Missing-information controls and focused handoff answers remain.")
     if size() > 105000:
-        raise ValueError("assessment exceeds prompt budget. Select fewer readers or use --assessment-focus AST#1")
+        raise ValueError("assessment exceeds prompt budget after bounded scope reduction; use the evidence archive or select fewer readers")
 
 
 def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qualifications=()):
@@ -164,6 +191,12 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qu
                                "Unchanged producer instruction hashes are checked, but their bodies are "
                                "not included; do not adjudicate producer authoring conformance anew.")
     grades = {"producer": [], "readers": {}}
+    if followup:
+        grades["recorded_controls"] = {}
+        for stage in ("effectiveness", "adjudication"):
+            systems[stage] += ("\nThe named recorded_controls findings are authoritative recorded verdicts, "
+                               "not interpretations. Verify claims about control success or omission detection against "
+                               "these fields. A missing original answer cannot justify an independent cause claim.")
     provenance = {"run": metrics["run_id"], "manifest": metrics["manifest_sha256"],
                   "matrix_packet": fixtures[0].source_sha256, "files": hashes, "readers": {},
                   "complete_iterations": complete_iterations(group)}
@@ -217,6 +250,8 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qu
         rm, actual, config = verified_readers(runner, path, plan)
         provenance["readers"][key] = {"run": rm["run_id"], "manifest": rm["manifest_sha256"],
             "packet": rp["sha256"], "recipient": plan["recipient"], "controls": config, "sources": {}}
+        if rm.get("retained_judgment"):
+            provenance.setdefault("retained_judgments", {})[key] = rm["retained_judgment"]
         task = rp
         if followup:
             task = rp["sha256"]
@@ -226,6 +261,22 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qu
         if plan.get("specification"):
             data["readers"][key]["specification"] = plan["specification"]
         grades["readers"][key] = []
+        if followup:
+            control_rows = []
+            gap_index = next((i for i, q in enumerate(rp["questions"]) if q["id"] == "gaps"), None)
+            for record in plan["records"]:
+                meta = record["metadata"]
+                if "source_artifact" in meta or gap_index is None:
+                    continue
+                obs = actual.get(record["id"], {})
+                grade = obs.get("grade")
+                control_rows.append({"input": meta["input"],
+                                     "classification": obs.get("classification") or "non-evidence",
+                                     "missing_information_criterion": (
+                                         "met" if grade["expectations"][gap_index]["met"] else "unmet"
+                                     ) if grade else "unavailable"})
+            if control_rows:
+                grades["recorded_controls"][key] = control_rows
         for r in plan["records"]:
             m = r["metadata"]
             label = f"{m['treatment']}#{m['source_iteration']}"
@@ -255,6 +306,8 @@ def prepare(root, agents, runner, source, readers, *, focus=(), export=False, qu
         qm, interview = qualification.verified_interview(runner, path, qp)
         if interview["roles"].get("A") != hashes["agents/specifier.md"]:
             raise ValueError("qualification Specifier charter revision differs from handoff")
+        if qm.get("retained_judgment"):
+            provenance.setdefault("retained_judgments", {})["qual-" + level] = qm["retained_judgment"]
         data["qualifications"][level] = {k: v for k, v in interview.items() if k != "records"}
         data["qualifications"][level]["answers"] = [{k: v for k, v in r.items() if k not in ("grade", "classification")}
                                                     for r in interview["records"]]
@@ -340,6 +393,15 @@ def assess(bundle, destination, invoke):
                       ". Attached controls and three-way trials remain in scope.", ""])
     if provenance.get("scope_limit"):
         lines.extend([provenance["scope_limit"], ""])
+    if grades.get("recorded_controls"):
+        lines.extend(["## Recorded calibration observations (not model-written)", "",
+                      "| Reader | Input | Verdict | Missing-information criterion |",
+                      "|---|---|---|---|"])
+        for name, rows in grades["recorded_controls"].items():
+            for row in rows:
+                lines.append(f"| {name} | {row['input']} | {row['classification']} | {row['missing_information_criterion']} |")
+        lines.extend(["", "These are retained rubric findings, not independent confirmation of rubric validity. "
+                      "Use them to check statements in the narrative.", ""])
     for stage, trace in attempts.items():
         if trace["status"] != "available":
             lines.extend([stage + " unavailable (" + trace["status"] + ").", ""])

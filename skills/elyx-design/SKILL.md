@@ -1,6 +1,6 @@
 ---
 name: elyx-design
-description: "Persist, navigate, render and trace concrete visual designs as local .elyx files. Use when creating or refining Elyx mockups, consuming a renderable design for implementation, linking design layers and tokens to code, or investigating design-to-code drift. Not for deciding human experience (design-specification) or proving real implemented behavior (design-validation)."
+description: "Persist, navigate, render and trace concrete visual designs as local .elyx files. Use when creating or refining Elyx mockups, consuming a renderable design for implementation, inspecting designs via elyx-mcp, linking design layers and tokens to code, or investigating design-to-code drift. Not for deciding human experience (design-specification) or proving real implemented behavior (design-validation)."
 ---
 
 # Elyx Design
@@ -22,31 +22,31 @@ Use Elyx as an optional design medium when a durable, renderable representation 
 4. Run diagnostics on the affected files, inspect the resolved layer structure and render the relevant contexts and states. Inspect actual previews against the brief; a clean parse is not visual quality, and one attractive screenshot does not prove behavior or accessibility. Fix problems and repeat only the affected checks.
 5. Persist the accepted visual source with its dependencies under project conventions. Keep exploratory designs separate from approved references. Retain only the evidence and previews useful to a consumer; do not commit redundant generated output by default.
 
-## Resolve the design, not just its file
+## Inspect a specific occurrence
 
-Use the CLI for focused inspections. Confirm flags against installed help, especially for different releases.
+Discover the host's catalog. When [elyx-mcp](https://github.com/bateau84/elyx-mcp) is available for the intended trusted checkout, use its read-only tools for focused inspection. Use the installed CLI directly when appropriate. No server is required. Keep edits in the authorized design source or editor.
 
-| Need | Tool |
-| --- | --- |
-| Find the relevant named layer, resolved instances or token use | `elyx find`, `elyx tree` |
-| Verify sources and imports | `elyx diagnostics` (inspect report, not just exit code) |
-| Inspect rendered appearance | `elyx render` |
-| Inspect or export token values and CSS | `elyx tokens`, `elyx css` |
-| Look up syntax | `elyx man` |
-| Preview/convert supported React components where appropriate | `elyx code preview`, `elyx code convert` |
+| Question | MCP tool | CLI fallback |
+| --- | --- | --- |
+| Which layer did the designer mean? | `design_find` by `ref`, board point `at`, rectangle `in` or name/metadata `query` | `elyx find` or inspect `elyx tree` |
+| What does this use inherit or override? | `design_tree` with only the needed `fields` | `elyx tree` |
+| Which token supplies this value? | `design_tokens` by file and qualified `name` | `elyx tokens` |
+| What else might change? | `design_references` by `address` and `direction` | Inspect resolved trees and importer candidates |
+| Are imports and expressions valid? | `design_diagnostics` with optional `importers` for a file | `elyx diagnostics` |
+| What changed visually? | `design_render`, optionally with Git `base` for baseline then working PNG | `elyx render` |
 
-For an instance, use the resolved target returned by inspection (documented as `filePath`, `sourceRef`, `overridePath`), rather than guessing from its display name. Use the context, token declaration reference and resolved value together when a theme or variant changes the result. If a target is absent or ambiguous, identify the unresolved occurrence instead of inventing an address. Use JSON output where supported for automated consumers; select only the affected subtree and dependencies rather than flooding context with the entire project.
+Carry board, `target.filePath`, `sourceRef`, `overridePath` and context together. Convert a verified in-root file to a project-relative `path` and pass `sourceRef` as `ref`. Keep token file, declaration and resolved value together. A board point is only a candidate. Confirm the intended view. Inspect both images when comparing revisions.
 
 ## Connect the design to code and knowledge
 
-Treat each lookup as an input to the next. With Code Mode or a local script, start from one document's external references, pass its design path and declaration to Elyx, then use the resolved layer's code path and symbol to query the code index. Keep the occurrence, token origin and context alongside the definition. Follow the inverse lookup when starting with a selected element. Check that all observations belong to the same revision and root. A partial index, ambiguous match or stale address leaves that branch unresolved.
+For cross-system work, use the [inspection and Code Mode guide](references/elyx-mcp.md). Keep each occurrence when sharing a code lookup. Check `partial`, `failed`, `truncated` and `resolutionIssues` before making absence claims. Retain positive findings and name missing coverage. Require a common checkout and a fresh, complete, unique definition match before reporting a resolved link.
 
 Use native references where they suffice. Follow project conventions for consequential components, not an annotation on every decorative layer.
 
-- Elyx supports layer documentation and custom metadata. Its documented code link is a `code` field such as `src/components/EvaluationProgress.tsx#EvaluationProgress`; the corresponding code comment is `// @elyx design/evaluation/progress.elyx#progress`. An instance-level `meta` map can replace the inherited map entirely. Inspect the resolved result after adding fields. Resolve both references after a rename even when diagnostics pass, since external links can silently go stale. Add or amend code comments only within authorized implementation/documentation work; a design-only assignment can return the intended link to its implementer.
+- Elyx supports layer documentation and custom metadata. The adapter reads the resolved `meta.code` link such as `src/components/EvaluationProgress.tsx#EvaluationProgress`; the corresponding code comment is `// @elyx design/evaluation/progress.elyx#progress`. An instance-level `meta` map can replace the inherited map entirely. Inspect the resolved result after adding fields. Resolve both references after a rename even when diagnostics pass, since external links can silently go stale. Add or amend code comments only within authorized implementation/documentation work; a design-only assignment can return the intended link to its implementer.
 - Resolve code symbols and affected callers/consumers through available semantic code tools or ordinary source inspection. A naming resemblance or static link is not evidence of runtime behavior. Verify the exact symbol and source revision.
 - When the repository already uses OKF, its supported external reference mechanism can declare an associated design file, code file/symbol or test. Resolve design declarations through Elyx, not an assumed code-index provider. Do not treat an external declaration as a concept edge, verified symbol or implemented behavior. Use project-supported relation names and verify the applicable profile. Do not introduce OKF or MCP as a prerequisite.
-- Use the existing authoritative facts plus their links. If the toolchain cannot resolve an occurrence, token, relationship or test, state the gap. A prototype adapter or export is useful only if it removes demonstrated repeated manual work. Native Elyx CLI structured output and existing file references are the first integration surface.
+- Use the existing authoritative facts plus their links. If the toolchain cannot resolve an occurrence, token, relationship or test, state the gap.
 
 Keep a separate distinction between *declared*, *resolved*, and *observed* links. Check for renamed files or symbols, deleted layers, one-sided links, stale generated tokens and changed shared-component consumers when they affect the task.
 

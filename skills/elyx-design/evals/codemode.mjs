@@ -5,56 +5,59 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
-import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
-import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
-import {z} from 'zod'
 
-// One fixture-specific operation. Neither a path nor a command is supplied to the CLI by the caller.
-if (process.argv[2] === '--adapter') {
-  const server = new McpServer({name:'elyx-lab',version:'1'})
-  const inspect = (...args) => JSON.parse(execFileSync(process.argv[3],args,{encoding:'utf8'}))
-  server.registerTool('inspect',{description:'Resolve a progress fixture occurrence',
-    inputSchema:{path:z.literal('screen.elyx'),symbol:z.enum(['bar','secondary'])}},({symbol})=>{
-    const {tree,contexts} = inspect('tree','screen.elyx','--ref',symbol,'--depth','full')
-    const {target,instanceOf,meta,style,resolvedSize} = tree
-    assert.equal(target.filePath,resolve('screen.elyx'))
-    assert.equal(target.sourceRef,symbol)
-    assert.equal(instanceOf.file,resolve('controls.elyx'))
-    const fill=style.fills[0].color
-    const {tokens,source}=inspect('tokens','controls.elyx')
-    const matches=tokens.filter(t=>source+'#'+[...t.scope,t.name].join('.')===fill.token)
-    assert.equal(matches.length,1)
-    assert.equal(matches[0].value,fill.value)
-    const data={occurrence:'screen.elyx#'+target.sourceRef,override:target.overridePath,
+const partial = process.argv.includes('--partial')
+await run()
+
+// Serialized for OpenCode. This fixture has two top-level uses of one token.
+async function compose(root, tools, limit) {
+  const decode = x => typeof x === 'string' ? JSON.parse(x) : x
+  const document = 'progress.md'
+  const okf = decode(await tools.okf.external_references({expected_root: root, document}))
+  const refs = okf.references.filter(r => r.relation === 'illustrated_by')
+  const expected = new Set(['bar', 'secondary'])
+  if (refs.length !== 2 || refs.some(r => r.document !== document ||
+      r.path !== 'screen.elyx' || !expected.delete(r.symbol))) throw Error('unexpected illustrations')
+
+  const trees = await Promise.all(refs.map(r => tools.elyx.design_tree({
+    path:r.path, ref:r.symbol, fields:['instanceOf','style','resolvedSize','meta']
+  })))
+  const designs = trees.map((reply,i) => {
+    const {tree,contexts} = decode(reply)
+    const {target,instanceOf,style,resolvedSize,meta} = tree
+    if (target.filePath !== root+'/'+refs[i].path || target.sourceRef !== refs[i].symbol ||
+        target.overridePath !== '' || instanceOf.file !== root+'/controls.elyx' ||
+        instanceOf.symbol !== 'progress') throw Error('wrong occurrence or component')
+    const color = style.fills[0].color
+    if (color.token !== root+'/controls.elyx#colors.accent' ||
+        meta?.code !== 'progress.js#drawProgress') throw Error('unexpected binding')
+    return {occurrence:refs[i].path+'#'+target.sourceRef,override:target.overridePath,
       component:'controls.elyx#'+instanceOf.symbol,contexts,height:resolvedSize.height,
-      token:'controls.elyx#'+fill.token.split('#')[1],value:fill.value,code:meta?.code}
-    return {content:[{type:'text',text:JSON.stringify(data)}]}
+      token:color.token.slice(root.length+1),value:color.value,code:meta.code}
   })
-  await server.connect(new StdioServerTransport())
-} else {
-  await run()
-}
+  const address = designs[0].token
+  const [path,name] = address.split('#')
+  const tokens = decode(await tools.elyx.design_tokens({path,name}))
+  if (tokens.source !== root+'/'+path || tokens.tokens.length !== 1 ||
+      designs.some(d => d.value !== tokens.tokens[0].value)) throw Error('wrong token value')
 
-// This function is sent as source to OpenCode. Only catalog tools run inside it.
-async function compose(root) {
-  const decode = x => typeof x==='string' ? JSON.parse(x) : x
-  const refs = decode(await tools.okf.external_references({expected_root:root,document:'progress.md'}))
-  const targets = refs.references.filter(r=>r.relation==='illustrated_by')
-  const definitions = new Map()
-  const branches = await Promise.all(targets.map(async ref=>{
-    const design=decode(await tools.elyx.inspect({path:ref.path,symbol:ref.symbol}))
-    if (design.occurrence!==ref.path+'#'+ref.symbol || !design.code) throw Error('unresolved occurrence')
-    const [file,symbol] = design.code.split('#')
-    if (!definitions.has(design.code)) {
-      definitions.set(design.code,tools.intel.symbol_definition({project_root:root,file,symbol}))
-    }
-    const result=decode(await definitions.get(design.code))
-    if(result.index_status!=='fresh'||result.incomplete) throw Error('incomplete index')
-    const hits=result.definitions.filter(d=>(d.file===file||d.file===root+'/'+file)&&d.symbol_name===symbol)
-    if(hits.length!==1) throw Error('missing or ambiguous definition')
-    return {design,definition:{file,symbol,row:hits[0].line}}
-  }))
-  return {document:'progress.md',branches}
+  const uses = decode(await tools.elyx.design_references({path:'screen.elyx',address,limit}))
+  if (uses.partial !== false) {
+    return {partial:uses.partial,truncated:uses.truncated,matches:uses.results.length,
+      failed:uses.failed,issues:uses.resolutionIssues}
+  }
+  if (uses.truncated !== false || uses.failed.length || uses.resolutionIssues.length ||
+      uses.results.length !== 2 || !designs.every(d => uses.results.some(r =>
+        r.source === d.occurrence && r.target.overridePath === d.override &&
+        r.relation === 'uses_token' && r.destination === address))) throw Error('mismatched consumers')
+
+  const [file,symbol] = designs[0].code.split('#')
+  const result = decode(await tools.intel.symbol_definition({project_root:root,file,symbol}))
+  if (result.index_status !== 'fresh' || result.incomplete) throw Error('incomplete index')
+  const hits = result.definitions.filter(d => (d.file===file || d.file===root+'/'+file) && d.symbol_name===symbol)
+  if (hits.length !== 1) throw Error('missing or ambiguous definition')
+  const definition = {file,symbol,row:hits[0].line}
+  return {document,branches:designs.map(design => ({design,definition}))}
 }
 
 async function run() {
@@ -101,7 +104,7 @@ modal = frame { width: 320px, height: 40px, top: 60px, children: [secondary] }
 secondary = frame : Controls.progress { left: 10px, top: 10px }
 `)
     execFileSync(cli,['diagnostics','screen.elyx'],{cwd:root})
-    const code='return await ('+compose.toString()+')('+JSON.stringify(root)+')'
+    const code='return await ('+compose.toString()+')('+JSON.stringify(root)+',tools,'+(partial?1:2)+')'
     let sent=0, returned
     provider=Bun.serve({hostname:'127.0.0.1',port:0,async fetch(req){
       const q=await req.json(), last=q.messages.at(-1)
@@ -119,7 +122,7 @@ secondary = frame : Controls.progress { left: 10px, top: 10px }
     write('opencode.json',JSON.stringify({providers:{probe:{env:['PROBE_KEY'],
       package:'@opencode/ai/providers/openai-compatible',settings:{baseURL:provider.url.origin+'/v1'},
       models:{test:{name:'test',limit:{context:64000,output:6000}}}}},
-      mcp:{servers:{okf:local(okf),intel:local(intel),elyx:local(process.execPath,import.meta.path,'--adapter',cli)}}}))
+      mcp:{servers:{okf:local(okf),intel:local(intel),elyx:local(binary('ELYX_MCP_BIN','elyx-mcp'),'-root',root,'-elyx',cli)}}}))
     const child=Bun.spawn([oc,'run','--standalone','-m','probe/test','--format','json','--title','Elyx lab','Trace progress'],
       {cwd:root,env:{PATH:process.env.PATH,HOME:home,PROBE_KEY:'local',OPENCODE_DISABLE_AUTOUPDATE:'1',
         OPENCODE_DISABLE_MODELS_FETCH:'1'},stdout:'pipe',stderr:'inherit',timeout:45000})
@@ -134,8 +137,15 @@ secondary = frame : Controls.progress { left: 10px, top: 10px }
     if (Array.isArray(calls)) {
       const names=calls.map(c=>c.tool).sort()
       console.log('Nested calls:',names.join(', '))
-      assert.deepEqual(names,['elyx.inspect','elyx.inspect','intel.symbol_definition','okf.external_references'])
+      const expected=['elyx.design_tree','elyx.design_tree','elyx.design_tokens','elyx.design_references','okf.external_references']
+      if (!partial) expected.push('intel.symbol_definition')
+      assert.deepEqual(names,expected.sort())
       assert.ok(calls.every(c=>c.status==='completed'))
+    }
+    if (partial) {
+      assert.deepEqual(tree,{partial:true,truncated:true,matches:1,failed:[],issues:[]})
+      console.log('PASS: incomplete consumer search stopped the handoff')
+      return
     }
     assert.equal(tree.document,'progress.md')
     assert.equal(tree.branches.length,2)

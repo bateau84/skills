@@ -11,10 +11,11 @@ bash scripts/specifier_pilot.sh "$RUN" --live
 ```
 
 Live execution uses exported IMAGE, TARGET_MODEL and JUDGE_MODEL, Podman,
-low reader/target and medium judge/report reasoning. The local model catalog
-defaults to $HOME/.cache/opencode/models.json (override with MODELS_CATALOG).
-It is copied into the fresh private pilot directory to pin the catalog across
-stages; it is not included in the shareable archive. The pinned runner checkout
+low reader/target and medium judge/report reasoning. One validated model catalog is acquired through the runner's normal source
+precedence (explicit MODELS_CATALOG override, OPENCODE_EVAL_RUNNER_MODELS,
+or a fresh fetch from models.opencode.ai). The pilot no longer implicitly
+forces the local OpenCode cache; it pins the acquired bytes across stages
+in its private directory. The catalog is excluded from review archives. The pinned runner checkout
 follows normal Skills runner resolution.
 
 For a complete eight-cell producer repetition, the provider-free plan shows:
@@ -32,8 +33,8 @@ repetition with no retries (not a token or cost estimate). The chained plan
 is computed from verified specification evidence after spec-as completes;
 non-evidence can reduce calls. Additional producer repetitions add 48 target
 and 48 judge invocations per full repetition. Execution is sequential
-and can take considerable time. A behavioral fail continues the batch; an
-operational error stops it and preserves the directory. Control failures
+and can take considerable time. A behavioral fail continues the batch; non-evidence or an operational
+error stops it and preserves the directory. Control failures
 remain observations, not a verdict about the author of producer instructions.
 
 The four specification recipient arms use new v5 packet semantics, while v3
@@ -68,3 +69,154 @@ uv run --no-project python -I -B scripts/package_handoff.py "$OUT" --specifier-f
 
 Here OUT is the directory printed by the pilot, not the original producer
 directory. Existing archives are never overwritten.
+
+## Recover from an incomplete run
+
+A non-evidence classification means an invocation, evidence check or judge
+contract did not establish a behavioral verdict. It must not be counted as
+an agent failing a qualification. The pilot now verifies each finished stage
+before starting the next one and stops with exit 2 if any planned cell lacks
+a pass/fail verdict. Behavioral failures still continue. The initial
+calibration bounds a systemic failure to at most three reader and judge
+attempts instead of the entire pilot. This is a stage-level gate, not an
+in-flight cancellation of the generic runner.
+
+On operational failure, the helper attempts to publish a separate
+`OUT-diagnostics.tar.gz` containing verified per-job attempt categories,
+bounded runner-redacted errors, and any matching published stage reports.
+It excludes raw logs, provider configuration, catalog and unverified
+artifacts. Missing stages are explicitly marked; the diagnostic bundle
+is not a completed review archive.
+
+To package a previously stopped pilot without model calls:
+
+```sh
+uv run --no-project python -I -B scripts/pilot_diagnostics.py "$OUT"
+```
+
+After correcting provider or judge settings, run the calibration only:
+
+```sh
+bash scripts/specifier_pilot.sh "$RUN" --calibrate
+```
+
+This uses at most three reader and three judge calls and creates a diagnostic
+archive even if it succeeds. No later stages or producer calls run. Exit 1
+with verified behavioral failures is a useful control observation; exit 2
+means evidence is unavailable. Do not start the full pilot until all three
+control cells have behavioral verdicts.
+
+### Rejudge retained successful target responses
+
+If a previously completed stage has only judge `product_no_route` non-evidence,
+its original responses can be reused without paying for target inference again.
+For the historical pilot where all eight direct stages finished, run:
+
+```sh
+# FAILED_OUT is the original local pilot directory, not the diagnostic archive.
+bash scripts/specifier_pilot.sh "$RUN" --recover "$FAILED_OUT"
+# After verifying the selected judge can be routed (and exporting IMAGE,
+# TARGET_MODEL and JUDGE_MODEL), perform the recovery:
+bash scripts/specifier_pilot.sh "$RUN" --recover "$FAILED_OUT" --live
+```
+
+The first command verifies the selected sealed runs, role/skill/packet
+identities and expected cells without inference. The live command writes a
+separate pilot directory, rejudges the three retained calibration answers
+first and stops on non-evidence. Every recovered cell must have one successful
+target, complete integrity and readiness checks, and only no-route judge
+failures; existing verdicts cannot be replaced. The original run and target
+attempt are never rewritten. Historical target timings are not new
+invocations; the new judge model, reasoning and catalog are recorded separately.
+Keep the original local directories: verification checks their hashes and
+the derived runs' artifact links. The final archive includes lineage in each
+recovered report. Only the previously unexecuted chained test-design stage
+needs new target calls.
+
+Use `--recover "$FAILED_OUT" --calibrate` to verify just the three original
+calibration answers without new target calls. A full recovery currently
+requires every selected direct stage to qualify; it is not a general
+partial-run resume mechanism.
+
+## Finish a completed evidence run separately
+
+After all nine stages have behavioral evidence, finalization no longer
+depends on rerunning targets or judges. The helper checks the sealed stages,
+exports verified original answers to a fresh private directory, and creates
+an evidence-only archive before attempting independent assessment.
+
+```sh
+bash scripts/specifier_finalize.sh "$RUN" "$OUT"
+# Optional independent assessment (at most four model calls):
+bash scripts/specifier_finalize.sh "$RUN" "$OUT" --live
+```
+
+The first command is entirely provider-free. Send the printed
+`evidence.tar.gz`, even if the independent assessment is unavailable.
+It includes all nine reports and original answers but makes no progression
+verdict. Live finalization also prints the path to `results.tar.gz` if the
+assessment report is publishable. Existing runs and previous archives are
+not overwritten. The normal pilot uses this same finalizer automatically.
+
+## Controlled document repair (after the independent assessment)
+
+The original AST#1 has a real ambiguity: SQLite is authoritative for durable
+outcomes, but a stale Running row does not establish current execution.
+The authored correction keeps the same accepted behavior and adds a local
+execution slot, explicit non-overlap and behavioral confirmation. This is an
+artifact revision, not an instruction revision.
+
+The earlier missing-information control could reasonably be read as leaving
+resumption outside acceptance scope. Its recorded grades remain unchanged;
+do not treat them as proof of deficient professional judgment. The new
+packet explicitly distinguishes a settled policy, an unresolved **in-scope**
+policy, and an unspecified **outside-scope** policy.
+
+From the same original producer run, with the new packets in the agents
+checkout:
+
+```sh
+bash scripts/architect_repair.sh "$RUN"         # offline, verified plan
+bash scripts/architect_repair.sh "$RUN" --live  # explicit provider execution
+```
+
+The default is two recipient arms (neutral and full Specifier) with five
+inputs each, plus six neutral test-design trials: 16 target reader and
+16 judge attempts, no producer reruns. Add `--all-recipients` to include
+role-only and skill-only (26 each). An authored reference is bound to the
+exact retained original document SHA-256; a different original is rejected.
+The original and corrected documents use the same rubric. The neutral
+actionability calibration uses original, corrected, and corrected plus
+proposed procedures (two reverse-order trials). No runtime behavior is
+tested. The later chained test-design comparison should be driven by these
+results; it is deliberately not included in this first bounded experiment.
+
+The helper publishes a private tar.gz containing report prose, checked
+provenance, exact documents and reader responses, and bounded diagnostics;
+the local sealed evidence is retained separately. Behavioral FAIL does
+not stop the experiment. Non-evidence stops later stages, with available
+reports packaged. No agent or skill instructions are changed by the pilot.
+
+### Separate the role and skill after the default run
+
+Run the two remaining recipients against the same original decision, repair,
+and three other controls. From the Skills checkout, use the original producer
+directory for `RUN`. Keep the previous comparison archive for reference.
+
+```sh
+bash scripts/architect_repair.sh "$RUN" --isolated-recipients
+bash scripts/architect_repair.sh "$RUN" --isolated-recipients --live
+```
+
+This selects the Specifier charter alone (A) and behavioral-spec alone (S).
+The live run budgets up to ten reader calls and ten judge calls. It skips
+the neutral and combined recipients and all test-design trials. The new
+archive covers only the selected recipients. The two selection flags are
+mutually exclusive.
+
+Before comparing separate runs, check the producer and document identities,
+packet, rubrics, relevant charter and skill hashes, model settings and image.
+Keep observations from separate runs labeled as such. Compare whether each
+recipient preserves agreed work, asks about a consequential in-scope gap and
+leaves excluded behavior undecided. A correct answer to an explicit interview
+question alone cannot establish that the recipient detects a gap in an ADR.

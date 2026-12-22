@@ -10,6 +10,8 @@ Judge the delivered product against the accepted change. Start with the affected
 - **Handoff and traceability.** Follow the references the consumer needs from the accepted document to the exact layer, then to the implementation if claimed. Check effective metadata, source path, symbol, reverse links where expected and the checkout used. A link to a shared definition can be correct even when it cannot identify an individual occurrence. Verify that behavior, recovery and accessibility decisions remain discoverable outside the drawing.
 - **Implementation claims.** For a shipped UI, compare the real surface and exercise the relevant transition with the intended input method. Use `design-validation` for journey-level findings. Distinguish design renders, synthetic states, source inspection and observed runtime behavior.
 
+- **Discovery coverage.** Inspect the actual query scope, context and completeness indicators. A partial search supports observed matches only. Require both endpoints of a nested containment handoff to reopen the intended parent and child. Verify code links in the same checkout against a fresh, complete index or inspect the exact source directly.
+
 ## Adjudicate each material claim
 
 Use the existing review record. Give the expected result, observed evidence and user or downstream consequence. Locate the affected occurrence precisely enough to reproduce the finding.

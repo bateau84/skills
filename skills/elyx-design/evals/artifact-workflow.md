@@ -65,24 +65,33 @@ The probe follows a document declaration through its file and symbol, checks inv
 
 The operator reported both runs of trace.mjs passing on c8a8943661c8 with Bun 1.4.5, Elyx 1.0.2, OKF using its default profile (version unreported) and code-intel v0.28.0. The probe verified forward and inverse references, occurrence and token resolution, a fresh definition and its reverse comment. The partial index was injected. The earlier failure came from treating code-intel's zero-based definition row as one-based.
 
-[The Code Mode experiment](codemode.mjs) runs a separate two-occurrence fixture. It starts a private OpenCode process with temporary home and project directories. A loopback provider supplies one fixed JavaScript program to execute without a paid inference request. The fixture-only Elyx MCP adapter accepts two known targets and runs fixed CLI operations. No global registration is needed. Use trusted binaries that can launch directly with a clean environment.
+### Code Mode with the Go server
 
-Run from the skills checkout on Linux x64 with Bun, OpenCode v2, okf-mcp and code-intel-mcp on PATH. The probe also recognizes absolute executable overrides OPENCODE_BIN, OKF_MCP_BIN and CODE_INTEL_MCP_BIN.
+[The handoff probe](codemode.mjs) launches temporary OpenCode, OKF, Elyx and code-intel processes. A loopback provider requests one scripted execution. Use trusted binaries. The probe needs no Node, JS SDK, model account or global configuration. Set `ELYX_MCP_BIN` to an absolute executable path or put `elyx-mcp` on PATH. The other overrides are `ELYX_BIN`, `OPENCODE_BIN`, `OKF_MCP_BIN` and `CODE_INTEL_MCP_BIN`.
+
+From the skills checkout on Linux x64, with Bun, Go 1.26, OpenCode v2, okf-mcp and code-intel-mcp available, set `ELYX_MCP_ROOT` to a trusted checkout of [elyx-mcp](https://github.com/bateau84/elyx-mcp) containing the merged discovery corrections. To use a prebuilt server instead, omit the build and point `ELYX_MCP_BIN` to that server.
 
 ```sh
+bash -e <<'EOF'
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+export ELYX_MCP_BIN="$work/elyx-mcp"
+(cd "${ELYX_MCP_ROOT:?Set ELYX_MCP_ROOT to the server checkout}" && go build -o "$ELYX_MCP_BIN" .)
 (
-  set -e
-  work=$(mktemp -d)
-  trap 'rm -rf -- "$work"' EXIT
-  cp skills/elyx-design/evals/codemode.mjs "$work/"
   cd "$work"
   echo '{"private":true}' > package.json
-  bun add --ignore-scripts @elyx-design/cli@1.0.2 @modelcontextprotocol/sdk@1.32.3 zod@4.6.7
-  export ELYX_BIN="$PWD/node_modules/@elyx-design/cli-linux-x64/bin/elyx"
-  bun ./codemode.mjs
+  bun add --ignore-scripts @elyx-design/cli@1.0.2
 )
+export ELYX_BIN="$work/node_modules/@elyx-design/cli-linux-x64/bin/elyx"
+bun skills/elyx-design/evals/codemode.mjs --partial
+bun skills/elyx-design/evals/codemode.mjs
+EOF
 ```
 
-One document lookup feeds two concurrent Elyx inspections. The program reuses the pending definition lookup for their shared code address. The host checks the returned tree and, when exposed, the nested tool calls. Expect heights 5 and 7 on different occurrences, both pointing to the same accent token and drawProgress definition at zero-based row 1.
+The fixture checks two documented occurrences against their shared token and its incoming references on the screen. With `--partial`, one of the two uses is omitted by the result limit. Require explicit partial and truncated flags and stop before code lookup. With complete coverage, preserve heights 5 and 7 and resolve the shared `drawProgress` definition once at zero-based row 1. When OpenCode exposes nested calls, verify five completed calls for the limited case and six for the complete case.
 
-OpenCode 2.6.3, Bun 1.4.5 and Elyx 1.0.2 passed locally with OKF and code-intel stdio doubles. Four nested calls completed. A simulated partial index stopped the join. The real-server Code Mode combination, model tool selection and token savings remain unmeasured. This experiment deliberately omits browser mapping, general repository discovery and general reverse-link verification. The earlier trace.mjs checks the reverse comment in its own fixture.
+On 2026-12-22 both runs passed locally with OpenCode 2.6.3, Bun 1.4.5, Elyx 1.0.2, the Go server, OKF-MCP v1.4.2 and a code-intel test double. The [earlier all-live result](https://github.com/bateau84/elyx-mcp/blob/main/docs/architecture/qualification/qr-001-live-composition.md) covered the simpler tree join. These probes do not measure live model selection, runtime browser correlation or comparative savings.
+
+### Designer selection checks
+
+Give Designer the first, second and third exercises above with the skill discoverable. Check that it selects the skill for existing Elyx work and leaves the spelling change alone. Repeat the trace with the MCP server absent but CLI available. The same occurrence and binding should be recoverable. With neither resolver present, require an explicit evidence gap, no installation and no change in production permissions. Record the loaded tools and resulting handoff separately from the scripted probe.
