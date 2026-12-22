@@ -6,6 +6,7 @@ Start with a consequential claim that survived review. Identify an assumption sh
 
 | Claim at risk | Discriminating experiment | Evidence that defeats the claim |
 | --- | --- | --- |
+| Two instances reuse a React component | Change a shared drawing value in the actual export and re-render both. Then change one local prop and compare its sibling with the previous render. | A visually identical copy misses the shared change, or a local edit leaks to the sibling. |
 | A token has no consumers | In a copy, remove an imported token declaration while keeping the board parseable. Repeat the lookup from the importing screen. | An empty or partial result is reported as proof of absence. Restore the declaration and confirm the consumers reappear. |
 | A nested handoff is reversible | Follow a `contains` edge where parent and child share the same compact address. Reopen the child via `destinationTarget` and walk back. | The handoff loses the override path or selects the parent twice. |
 | The selected element maps uniquely to this layer | Pick two instances with the same accessible name, pixels and rendering function in different containers. Start once from each rendered selection and trace back independently. | Both routes silently pick the same occurrence or swap views. A shared definition is legitimate if the result preserves the distinction or reports ambiguity. |
