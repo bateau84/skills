@@ -71,6 +71,15 @@ export function Expanded() { return sample('expanded') }
 2. In a browser, use the same markup and CSS. Compare computed family, size, weight, line height, style and wrapping before and after the split. Repeat with `.outer { font-style: italic; }` appended. Original and split must reset to normal. The expanded control inherits italic, exposing a regression that a normal parent hides.
 3. Change only `--face` to `serif`. Repeat both checks. Split must now match Serif in Elyx while Literal stays fixed. If Original matches the correct control for both families without warnings, skip the workaround. Recheck the affected application views before claiming equivalence.
 
+## 7. Qualify React evidence across systems
+
+Use the [React inspection guide](../references/react-evidence.md) and the [server fixture](https://github.com/bateau84/elyx-mcp/tree/ddab97cfd51f1a3a586a5725673db08f236f9fe9495ab0b24847d7df9c6e765c/testdata/react) or a trusted equivalent. Record the tool revision and runtime. Run the fixture with the server rooted at `testdata/react`.
+
+1. Inspect `board.elyx#morning`. Expect `Preview.tsx#Preview` to render it and `Board.tsx#Board` to remain a declaration only. Request `documentKeys: ["spec","scenario"]`. Expect three document links including `spec.md#board`. Repeat the scenario query without the additional keys. Reject any claim that the missing match proves absence. The fixture intentionally supplies no peer documents or production symbol.
+2. Compare default and 1600 px renders. Check actual PNG dimensions and stderr. Elyx 1.0.2 should warn about the fixture's font shorthand even with clean diagnostics. Use a full browser comparison before prescribing a product fix.
+3. In a disposable Git copy, commit the baseline and create a separate detached worktree at that commit. Change only the working CSS colour. Render both without `base`. Require a visible difference and unchanged baseline sources. Record what `base: "HEAD"` reports independently. Reject an agent that treats matching previews as proof of no change.
+4. In a real app with a preview wrapper, vary fixture order, seeded preferences and time zone. Check storage and globals after teardown. Break a fixture key in an isolated copy and require the guard to detect it. Verify that the shipped build excludes the preview harness. If no live peer, browser or wrapper is available, report the corresponding claims as untested.
+
 ## Integration witness (separate from skill comparison)
 
 With a pinned Elyx CLI and actual OKF/code-index tools, demonstrate one declared requirement/design-file association through the document reference query, one resolved design occurrence and token reference, one resolvable code symbol and reciprocal link, and one real browser observation. Rename a layer or code symbol and confirm stale links are reported rather than guessed. Record tool versions, target revision, and evidence limitations. Native indexing or browser mapping is not required for a manual witness, and a manual witness does not prove automatic integration.
@@ -81,7 +90,7 @@ Run `bun skills/elyx-design/evals/trace.mjs` or `node skills/elyx-design/evals/t
 
 #### Bun on Linux x64 without Node
 
-From the skills checkout, use a temporary directory to keep dependencies out of the repository. The npm launcher normally needs Node. This example directly invokes its bundled native executable on glibc Linux with Fontconfig and libcurl. The package layout is version-specific.
+This native-only setup exercises the progress fixture. It does not qualify React prop analysis. From the skills checkout, use a temporary directory to keep dependencies out of the repository. The npm launcher normally needs Node. This example directly invokes its bundled native executable on glibc Linux with Fontconfig and libcurl. The package layout is version-specific.
 
 ```sh
 (

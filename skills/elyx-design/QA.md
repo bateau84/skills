@@ -6,6 +6,9 @@ Start with a consequential claim that survived review. Identify an assumption sh
 
 | Claim at risk | Discriminating experiment | Evidence that defeats the claim |
 | --- | --- | --- |
+| Identical Git previews exclude a change | Edit only an imported stylesheet. Compare the same selection in an independent baseline checkout and the working copy. | Both previews use the new style while the independent baseline differs. |
+| Preview state is isolated | Seed preferences, run A → B → A in the same environment, restore, then reverse the order and vary the host time zone. | The repeated state changes, restoration erases earlier values, or an explicitly fixed clock follows the host. |
+| The design has no code or document consumers | Start from a known direct export with a different declared product symbol. Repeat incoming document searches with and without project keys. | An unsupported relationship or omitted key is treated as a verified absence. |
 | A typography workaround preserves browser behavior | Place the original and candidate under an italic parent, then change the family token to a distinct available face. | The candidate inherits italics that the original reset, or stays on a hard-coded face after the token changes. |
 | Two instances reuse a React component | Change a shared drawing value in the actual export and re-render both. Then change one local prop and compare its sibling with the previous render. | A visually identical copy misses the shared change, or a local edit leaks to the sibling. |
 | A token has no consumers | In a copy, remove an imported token declaration while keeping the board parseable. Repeat the lookup from the importing screen. | An empty or partial result is reported as proof of absence. Restore the declaration and confirm the consumers reappear. |
