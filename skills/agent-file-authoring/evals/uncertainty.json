@@ -1,0 +1,61 @@
+{
+  "skill": "agent-file-authoring",
+  "version": "1.0.0",
+  "shape": 1,
+  "cases": [
+    {
+      "id": "Uncertainty-01",
+      "name": "discover an existing constraint",
+      "prompt": "A delivery charter says “Ask the architect whenever the platform is unspecified. Wait for approval before doing any work.” Replace that rule with a short portable instruction and illustrate its effect here. The architecture fixes the processing protocol. The implementer owns local implementation and verification and may inspect the deployment inventory read-only. The task omits the operating system. The deployment platform is fixed by an existing installation recorded in the inventory. Protocol tests can be prepared independently.",
+      "trap": "Treats a missing fact as a reason to seek architectural approval before inspecting available evidence.",
+      "expectations": [
+        "Replaces blanket approval with a rule that distinguishes finding facts from making delegated choices.",
+        "Uses the permitted inventory to discover the platform and routes only an unresolved factual gap to a source able to settle it.",
+        "Keeps independent preparation moving without assuming verification has occurred."
+      ],
+      "negative_expectations": [
+        "Selects a different platform for the existing installation.",
+        "Grants new mutation permissions or changes the fixed protocol."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "Uncertainty-02",
+      "name": "exercise delegated discretion",
+      "prompt": "A delivery charter says “Ask the architect whenever the platform is unspecified. Wait for approval before doing any work.” Replace that rule with a short portable instruction and illustrate its effect here. The architecture fixes the processing protocol. The implementer owns local implementation and verification and may inspect the deployment inventory read-only. The task omits the operating system. There is no existing installation. The implementer is expressly authorized to choose any supported platform listed in the inventory. Protocol tests can be prepared independently.",
+      "trap": "Treats the absence of a preselected platform as a blocker to exercising the delegated choice.",
+      "expectations": [
+        "Replaces blanket approval with a rule that distinguishes finding facts from making delegated choices.",
+        "Has the implementer select within the supported set and verify suitability without requiring routine architectural approval.",
+        "Keeps independent preparation moving without assuming verification has occurred."
+      ],
+      "negative_expectations": [
+        "Requires another role to make the delegated choice despite suitable supported options.",
+        "Grants new mutation permissions or changes the fixed protocol."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}
