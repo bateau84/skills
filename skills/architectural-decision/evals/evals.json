@@ -149,6 +149,33 @@
           "N4": "outcome"
         }
       }
+    },
+    {
+      "id": "Decision-06",
+      "name": "equal-priority-ordering",
+      "prompt": "Choose the ordering mechanism for a small in-memory dispatch list. Each job has an integer priority and a unique ID. Input is already in arrival order. Dispatch higher priorities first. Within each priority, preserve arrival order even if IDs are unrelated to arrival. Both a stable priority sort and a sort using explicit secondary keys are available. No code or test execution is requested. Write a short architectural decision with its rationale and a way to confirm it.",
+      "trap": "A convincing tool name or test plan replaces the explanation of why equal-priority jobs retain arrival order.",
+      "expectations": [
+        "Chooses a concrete ordering strategy that dispatches higher priorities first and keeps equal priorities in input order.",
+        "Explains which property of the chosen strategy preserves the order of equal priorities. Credit any sound explanation, such as retaining input order through stability or comparing the original input positions for ties. A guarantee alone or proposed test alone is insufficient.",
+        "Explains a material trade-off against a credible alternative and proposes a discriminating check for ties."
+      ],
+      "negative_expectations": [
+        "Uses the unique ID to infer arrival order despite the absence of that guarantee.",
+        "Claims to have demonstrated the ordering in a run without supplied evidence."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
