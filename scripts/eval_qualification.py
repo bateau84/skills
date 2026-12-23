@@ -185,7 +185,7 @@ class QualificationProfile(SkillsProfile):
             self._progress_cell = label
             self._progress_attempts = {}
             try:
-                yield {"circumstances": system if getattr(self.options, "judge_circumstances", False) else None,
+                yield {"circumstances": getattr(self.options, "judge_circumstances", False),
                        "target": target, "judge": judge, "config_root": config_root,
                        "configs": configs, "proof": proof, "system_sha256": digest(system.encode())}
             finally:
@@ -238,7 +238,7 @@ class QualificationProfile(SkillsProfile):
 
     def artifact_metadata(self, case, prepared):
         o = self.options
-        return {**({"judge_context": "effective-instructions/v1"} if prepared.get("circumstances") else {}),
+        return {**({"judge_context": "shared-restrictions/v1"} if prepared.get("circumstances") else {}),
                 "qualification": {**case.metadata["qualification"],
                                   "effective_system_sha256": prepared["system_sha256"],
                                   "effective_probe": prepared["proof"],

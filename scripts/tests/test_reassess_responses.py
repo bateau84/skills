@@ -25,10 +25,25 @@ class Circumstances(unittest.TestCase):
     def test_context_is_separate_and_optional(self):
         plain = SkillsProfile.judgment_prompt(self.data, "Answer")
         self.assertNotIn("applicant_instructions", plain)
-        contextual = SkillsProfile.judgment_prompt(self.data, "Answer", self.row["system"])
+        contextual = SkillsProfile.judgment_prompt(self.data, "Answer", restrictions=True)
         packet = json.loads(contextual.splitlines()[-1])
-        self.assertEqual(packet.pop("applicant_instructions"), self.row["system"])
-        self.assertEqual(packet, json.loads(plain.splitlines()[-1]))
+        self.assertEqual(set(packet), {"positive_rules", "forbidden_rules", "trap", "response",
+                                       "criterion_types", "evidence_mode", "applicant_restrictions"})
+        self.assertEqual(packet["applicant_restrictions"], dict(load_skills=False, call_tools=False,
+                                                               external_resources=False, live_delegation=False))
+        changed = dict(self.data, prompt="Hidden assignment", common_instruction="Hidden role", treatment="AS")
+        self.assertEqual(contextual, SkillsProfile.judgment_prompt(changed, "Answer", restrictions=True))
+
+    def test_replay_does_not_disclose_private_context(self):
+        prompts = []
+        for label in ("A", "B", "AS", "S", "C"):
+            def capture(prompt):
+                prompts.append(prompt)
+                return None, {"status": "missing"}
+            assess(dict(self.row, treatment=label, system="Private " + label), capture)
+        self.assertEqual(len(set(prompts)), 1)
+        self.assertNotIn("Private", prompts[0])
+        self.assertNotIn("Interview", prompts[0])
 
     def test_no_answer_no_call(self):
         self.assertEqual(assess(dict(self.row, original="non-evidence"), self.fail)["classification"], "non-evidence")

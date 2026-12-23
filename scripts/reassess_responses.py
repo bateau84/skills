@@ -1,4 +1,4 @@
-"""Separate, unblinded assessment of verified interview and two-factor matrix answers."""
+"""Separate, treatment-blind assessment of verified interview and two-factor matrix answers."""
 import argparse
 from contextlib import ExitStack
 import json
@@ -70,17 +70,17 @@ def select(runner, source, revised, role):
         yield dict(source_run=metrics["run_id"], role=role, question=data["source_id"],
                    iteration=cell["iteration"], treatment=cell["treatment"], original=cell["classification"],
                    source=cell["source"], system_sha256=sha, rubric_sha256=qual.rubric_sha(data),
-                   data=data, answer=cell.get("response"), system=system)
+                   data=data, answer=cell.get("response"))
 
 
 def assess(row, invoke):
-    data, answer, system = row["data"], row["answer"], row["system"]
+    data, answer = row["data"], row["answer"]
     result = {k: v for k, v in row.items() if k not in ("data", "answer", "system")}
     result.update(classification="non-evidence", reason="no verified answer")
     if not answer or row["original"] not in ("pass", "fail"):
         return result
     result["answer_sha256"] = digest(answer.encode())
-    prompt = SkillsProfile.judgment_prompt(data, answer, system)
+    prompt = SkillsProfile.judgment_prompt(data, answer, restrictions=True)
     raw, proof = invoke(prompt)
     result.update(judge=proof, reason=proof["status"])
     if raw:
@@ -156,7 +156,7 @@ def main():
                                     subject="report-desk", has_evidence=True)
 
         report = args.out / "results.md"
-        report.write_text("# Reassessment under recorded circumstances\n\nThe judge saw the effective applicant instructions. "
+        report.write_text("# Reassessment under recorded circumstances\n\nThe judge received the answer, rubric and shared restrictions only. "
                           "The criteria changed. Original verdicts remain intact. A changed grade cannot isolate the cause. "
                           "No applicant was rerun.\n\n")
         incomplete = False

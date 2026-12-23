@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def parser():
     p = argparse.ArgumentParser(description="Explicit-load paired skill evals using the pinned external runner; live calls spend inference.")
     p.add_argument("--judge-circumstances", action="store_true",
-                   help="Show the exact effective instruction body as evidence to the qualification or matrix judge (unblinded)")
+                   help="Judge only the answer, self-contained rubric and shared restrictions. Withhold task and treatment instructions.")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true", help="List fixtures; never invokes models")
     mode.add_argument("--validate", action="store_true", help="Validate fixture corpus; never invokes models")
