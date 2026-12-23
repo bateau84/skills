@@ -4,6 +4,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
+- **Reconstruct the need.** What unaided failure justified this method? Where do the trigger, technique and stopping condition address it? Check a recipient's actual decision against that need. Would a simpler or unfamiliar method satisfy the same obligation with less effort? Separate fidelity to required constraints from preference for the author's technique. Mark untested benefits as hypotheses.
 - **Contribution:** compare the same deliverable with and without the skill under matched role instructions. Trace any claimed benefit to an observed consumer obligation. Keep the original grade visible alongside any later significance analysis.
 - **Discovery contract:** the description names the capability, uses concrete retrieval anchors for intended work, and defines sibling negative space where overlap exists without becoming a miniature workflow.
 - **Trigger resilience:** edits do not casually drop known useful lexical/symptom/tool anchors; any meaningful description compression is treated as a re-test signal rather than assumed harmless.

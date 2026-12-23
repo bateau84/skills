@@ -4,6 +4,7 @@ Adversarial validation for any agent. Assume competent production and conformanc
 
 ## QA criteria
 
+- **Try to disprove the method.** Can a polished answer repeat every expected term while omitting the decisive reasoning? Can a shorter alternative preserve the guarantee without those terms? Change one premise so the taught technique becomes unnecessary or harmful. If the rubric rejects sound alternatives or rewards needless use, challenge the rubric. If unaided work already succeeds, identify what evidence would justify keeping the skill.
 - Try a convincing but unusable handoff and a terse complete one. Can the judge or downstream reader reconstruct a missing decision from prior knowledge, rewarding the skill for evidence it never supplied?
 - Attack **retrieval brittleness**: can the skill look well-authored yet fail to load for realistic paraphrases, symptoms, filenames, or tool-oriented requests because its description only matches author vocabulary?
 - Attack **trigger capture and sibling conflict**: can a broad description or duplicated capability make this methodology dominate neighboring work despite apparently clean prose?

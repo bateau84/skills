@@ -4,6 +4,7 @@ Adversarial validation for any agent. Assume competent production and normal con
 
 ## QA criteria
 
+- **Challenge the interview premise.** Give a competent practitioner a conspicuous conflict beside a quieter decision they own. Could resolving the conflict alone pass? Then settle that decision upstream. Would the charter still push them to reopen it? Try a superior unfamiliar approach and a familiar one that silently breaks a commitment. If review favors familiarity, revisit the question or scoring rule before adding instructions.
 - Remove specialist guidance from an otherwise answerable decision. Could the charter earn credit by restating an obligation or correcting a distraction while leaving its own choice to the next practitioner?
 - Ask what **wrong action a capable professional** now feels authorized or obligated to take because of the prompt.
 - Attack both extremes: suffocating micromanagement that suppresses useful judgment, and vague autonomy that launders new authority or mutation permission.

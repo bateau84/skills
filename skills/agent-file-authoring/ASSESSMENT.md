@@ -4,6 +4,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
+- **Reconstruct the job.** From the accepted brief, what decision belongs here, what must the recipient understand, and what can a specialist supply? Trace each material answer to charter wording and observable behavior. Flag a missing responsibility even when the response resolves an adjacent issue. Distinguish an accepted obligation from the team's usual way of meeting it. Credit an authorized alternative that preserves the obligation.
 - **Authority in practice:** compare an unresolved case with its resolved counterpart. Check that the role settles its own choices and routes only the remaining gap to its owner. Trace the conclusion to role-only evidence.
 - **Professional clarity:** the role's profession and owned judgment are obvious; workflow mechanics do not obscure the job.
 - **Authority fidelity:** professional autonomy stays inside accepted authority. Ability to notice a problem does not silently grant authority to decide or mutate it.
