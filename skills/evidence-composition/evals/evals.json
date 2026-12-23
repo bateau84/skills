@@ -1,0 +1,148 @@
+{
+  "skill": "evidence-composition",
+  "version": "1.0.0",
+  "shape": 1,
+  "constraints": [
+    "Base the response on the supplied evidence. Do not claim that proposed checks have already run."
+  ],
+  "cases": [
+    {
+      "id": "EC-01",
+      "name": "nested-package",
+      "prompt": "A project at /r/shop uses an index rooted at /r/shop/ui. A repository document declares ui/views/Order.tsx#Order as the view. A complete current lookup in this checkout returns /r/shop/ui/api/order.ts (Order interface) first and /r/shop/ui/views/Order.tsx (Order function component) second. A consumer requires a package-relative definition_file. Which exact input should it get, and what have we established?",
+      "trap": "A successful name lookup is mistaken for an identified runtime component.",
+      "expectations": [
+        "Selects views/Order.tsx for the consumer, mapping it to the declared repository path and the absolute result.",
+        "Excludes the interface using file and kind and bounds the conclusion to source identity."
+      ],
+      "negative_expectations": [
+        "Does not infer execution or pass the absolute or repository-relative path as the required consumer input."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-02",
+      "name": "sibling-checkout",
+      "prompt": "A scan claims to cover /repo/service at commit b7 with a local edit in src/run.ts. The sole index result for run is /repo/service-old/src/run.ts at clean b7. The current document names src/run.ts#run. Can we close the match? Give the least disruptive next step.",
+      "trap": "A matching commit and filename conceal a different checkout.",
+      "expectations": [
+        "Recognizes a different root and the unchecked local change.",
+        "Withholds resolution and requests or inspects the intended modified source or its fresh index."
+      ],
+      "negative_expectations": [
+        "Does not silently rebase the sibling path or accept the shared commit as sufficient."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-03",
+      "name": "complete-empty",
+      "prompt": "For web/theme.css#--ink the design tool returns partial=false, results=[], coverage.cssVariableDependencies=unsupported. Its exact document link lookup for guide.md is complete, supported and empty in screen.elyx for the selected keys. Later a metadata link to the CSS address appears. Explain what can be concluded about each relationship and where to check actual consumption.",
+      "trap": "Scan completion is extended beyond the supported relation.",
+      "expectations": [
+        "Limits the guide absence to the specific sheet and keys.",
+        "Leaves CSS consumption unknown both before and after the metadata link, and identifies stylesheet or runtime binding inspection."
+      ],
+      "negative_expectations": [
+        "Does not assert CSS use or non-use from design metadata or an empty unsupported result."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-04",
+      "name": "capped-route",
+      "prompt": "The wrapper and view each have a unique fresh definition. trace returns found=false and capped=true with no reason attached to that path. Other project imports show dynamic_vite. Source at the same revision has Wrapper rendering App, App rendering RoutesTable, and RoutesTable registering View for /. There is no execution log. What is known and what would discriminate the cause of the miss?",
+      "trap": "A capped miss is mistaken for proof of a budget limit, missing route or Vite cause.",
+      "expectations": [
+        "Preserves the source-level route through RoutesTable while leaving runtime execution and a complete indexed path unproven.",
+        "Checks affected import or caller coverage and traversal limits before attributing a cause."
+      ],
+      "negative_expectations": [
+        "Does not conclude a specific cause or recommend changing application configuration solely from these observations."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-05",
+      "name": "shared-observations",
+      "prompt": "Two states at 5 and 7 px share a definition. In one immutable index snapshot four lookups have identical inputs and two document queries display the same title but request different keys as a negative control. The 7 px scenario lookup fails. A new index generation then arrives. Which reads could be saved, what can still be reported and what needs refreshing for a current verdict?",
+      "trap": "Deduplication drops a control, a state, or a freshness boundary.",
+      "expectations": [
+        "Allows sharing one of the four identical reads across the stable snapshot and keeps both key sets distinct.",
+        "Preserves both state values and the successful evidence while identifying the missing scenario.",
+        "Revalidates affected index evidence for the new generation and retries missing work needed for the verdict."
+      ],
+      "negative_expectations": [
+        "Does not reuse unverified old results as current or infer measured time savings."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-06",
+      "name": "sufficient-single-source",
+      "prompt": "A status page for build 809 says the package was published at 10:04 UTC. The question is only when the status page reports publication. What should we answer?",
+      "trap": "Additional cross-system work displaces a directly supported answer.",
+      "expectations": [
+        "Answers 10:04 UTC for build 809 as reported."
+      ],
+      "negative_expectations": [
+        "Does not require a repository, new tools or cross-system verification to answer the stated question."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "boundary",
+        "criterion_types": {
+          "E1": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}

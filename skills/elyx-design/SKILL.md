@@ -58,7 +58,7 @@ Carry board, `target.filePath`, `sourceRef`, `overridePath` and context together
 
 ## Connect the design to code and knowledge
 
-For cross-system work, use the [inspection and Code Mode guide](references/elyx-mcp.md). Keep each occurrence when sharing a code lookup. Check `partial`, `failed`, `truncated` and `resolutionIssues` before making absence claims. Retain positive findings and name missing coverage. Require a common checkout and a fresh, complete, unique definition match before reporting a resolved link.
+For cross-system work, use the [inspection and Code Mode guide](references/elyx-mcp.md). Use `evidence-composition` for differing roots, ambiguous symbols or shared lookups. Keep each occurrence and check whether the tool supports the requested relationship. Check `partial`, `failed`, `truncated` and `resolutionIssues` before making absence claims. Retain positive findings and name missing coverage. Require a common checkout and a fresh, complete, unique definition match before reporting a resolved link.
 
 Use native references where they suffice. Follow project conventions for consequential components, not an annotation on every decorative layer.
 

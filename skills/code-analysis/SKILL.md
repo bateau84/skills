@@ -23,7 +23,7 @@ For change impact, distinguish observed direct consumers, plausible indirect eff
 
 ## Use structural tools without trusting them blindly
 
-When available, use code-intelligence tools for definitions, references, callers, dependency edges, and impact queries. Check their workspace/revision, language coverage, freshness, and truncation or degradation signals before relying on them. Confirm decisive edges against the current source.
+When available, use code-intelligence tools for definitions, references, callers, dependency edges, and impact queries. Check their workspace/revision, language coverage, freshness, and truncation or degradation signals before relying on them. Confirm decisive edges against the current source. When joining results across tools or workspace roots, use `evidence-composition` to reconcile identities and preserve the limits of each lookup.
 
 No particular MCP server or query name is required. If an index is unavailable, stale, incomplete, or unsupported, use bounded text search and direct file reads, then follow imports, registrations, configuration, and call sites manually. Separate resolved edges from inferred ones. An empty reference result or search miss is not proof that code is unused, unreachable, or safe to remove. Do not repair an index or install a tool without the needed authority.
 
