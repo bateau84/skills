@@ -1,6 +1,6 @@
 """Separate, treatment-blind assessment of verified interview and two-factor matrix answers."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
@@ -128,6 +128,25 @@ def render(record, data):
     return lines + [""]
 
 
+@contextmanager
+def isolated_judge(runner, options):
+    """Share the existing one-attempt judge boundary with supplemental assessments."""
+    cli.freeze_environment(options)
+    with ExitStack() as stack:
+        options.models_catalog = stack.enter_context(runner.model_catalog.pinned_model_catalog(options.models_catalog))
+        providers = cli.compile_provider_settings({}, runner, os.environ, options.env)
+        options.engine = runner.cli.resolve_engine(options.engine)
+        options.target_image_id = cli.verify_image(runner, options.engine, options.opencode_image, "opencode")["image_id"]
+        runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
+        os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
+
+        def invoke(prompt):
+            return analyze_evidence(runner, options, providers, prompt=prompt, system=JUDGE_SYSTEM,
+                                    subject="report-desk", has_evidence=True)
+
+        yield invoke
+
+
 def main():
     if not sys.flags.isolated:
         raise ValueError("use python -I -B")
@@ -157,19 +176,7 @@ def main():
         raise ValueError("supply --report-model for the independent judge")
     cli.validate_report_options(options)
     args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
-    cli.freeze_environment(options)
-    with ExitStack() as stack:
-        options.models_catalog = stack.enter_context(runner.model_catalog.pinned_model_catalog(options.models_catalog))
-        providers = cli.compile_provider_settings({}, runner, os.environ, options.env)
-        options.engine = runner.cli.resolve_engine(options.engine)
-        options.target_image_id = cli.verify_image(runner, options.engine, options.opencode_image, "opencode")["image_id"]
-        runner.cli.verify_local_opencode_image(options.engine, options.target_image_id, dict(os.environ))
-        os.environ["OPENCODE_EVAL_RUNNER_OPENCODE_IMAGE"] = options.target_image_id
-
-        def invoke(prompt):
-            return analyze_evidence(runner, options, providers, prompt=prompt, system=JUDGE_SYSTEM,
-                                    subject="report-desk", has_evidence=True)
-
+    with isolated_judge(runner, options) as invoke:
         report = args.out / "results.md"
         report.write_text("# Reassessment under recorded circumstances\n\nThe judge received the answer, rubric and shared restrictions only. "
                           "The criteria changed. Original verdicts remain intact. A changed grade cannot isolate the cause. "
