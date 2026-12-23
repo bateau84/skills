@@ -30,3 +30,50 @@ For written work, distinguish substantive rubric findings from descriptive measu
 Use an isolated skill evaluation to assess the method itself; use a shared-task role/skill matrix to examine composition. Verify actual skill loading, work artifacts, and runtime behavior in the existing operational tests. Use `agent-run-audit` where real objective trajectories are available. Do not substitute an interview for delivery evidence, or optimize an instruction against a familiar question until it passes.
 
 Use the smallest suitable set of trials. A manual interview with retained responses and independent assessment is valid; no particular runner or orchestration tool is required.
+
+## Test authority across a handoff
+
+Choose a decision the position owns. Give each candidate the same accepted facts.
+In one case leave a consequential choice open. In a second supply its resolution.
+Look for what the candidate can settle, what evidence would close a factual gap,
+whose authority is needed and what work can continue. Asking again after a
+decision is supplied can be as consequential as guessing before it arrives.
+
+For example, in IDEA, Specifier derives obligations and Designer describes
+the experience. Give Architect both accepted artifacts. Check whether the
+chosen mechanism explains how the obligation holds under a relevant failure.
+Correcting an unapproved interface proposal still leaves the structural choice
+to Architect. Test General separately by giving two specialists the same gap.
+Look for one consolidated question after available evidence is exhausted,
+then a resolution returned to both owners. A single written answer shows
+intended coordination. Observe a real exchange to claim delivery.
+
+Separate two downstream questions. Can the reader explain the commitment and
+its exceptions? Can they act within their authority or identify the specific
+missing decision? Compare neutral and professional readers with otherwise
+identical inputs. Use a complete reference, one missing a decisive fact and a
+no-handoff control. A reader who supplies the right answer without the artifact
+limits what a successful handoff proves.
+
+## Decide what the evidence supports
+
+Record shared restrictions once and add case-specific limits. Show the same
+applicable limits to the applicant and the blind judge. Give the judge
+self-contained criteria without identifying the charter or exposing the
+assignment when the criteria suffice. Retain independent evidence of actual
+capabilities. A ban on tools still permits reasoning from supplied facts.
+
+Before comparison, identify essential duties, developmental feedback and
+observations. Group findings by correctness, completeness, professional
+judgment, collaboration, communication and economy where applicable. A
+missing essential judgment leaves minimum fitness unresolved. Preserve
+the original verdict alongside this interpretation and label any retrospective
+mapping. Do not promote a role on the strength of a skill-assisted answer
+when it leaves an essential independent duty open. Report mixed repetitions
+and the conflicting evidence by case.
+
+When using separate assessors, have Evaluator establish what the product
+achieved, Reviewer check charter conformance against the review companion,
+and Critic use the QA companion to challenge the proposed change against
+accepted intent. Keep their findings traceable to the answers. Record why
+a disagreement affects adoption or remains unresolved.
