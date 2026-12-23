@@ -48,6 +48,22 @@ Look for one consolidated question after available evidence is exhausted,
 then a resolution returned to both owners. A single written answer shows
 intended coordination. Observe a real exchange to claim delivery.
 
+In IDEA's usual delivery loop, Task-manager turns Architect's decisions into
+bounded work for Coder. Reviewer checks the result and returns findings for
+correction and recheck. Trace an obligation across those steps before
+attributing a delivery gap to a particular role. Giving a decision directly
+to Coder isolates interpretation. It cannot test task decomposition,
+coordination or review.
+
+Vary one uncertainty at a time. A fixed deployment with an unknown platform
+calls for discovery. A delegated platform choice calls for a decision and
+verification. An unresolved structural choice goes back to Architect through
+the caller. A change to a product promise or acceptance of material risk
+belongs to its authorized owner. In each case identify work that can proceed.
+If the assignment leaves ownership ambiguous, record that limit before
+grading an escalation. A question seeking facts can be appropriate even
+when asking for approval would be unnecessary.
+
 Separate two downstream questions. Can the reader explain the commitment and
 its exceptions? Can they act within their authority or identify the specific
 missing decision? Compare neutral and professional readers with otherwise

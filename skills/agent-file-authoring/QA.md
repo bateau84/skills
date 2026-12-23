@@ -6,7 +6,7 @@ Adversarial validation for any agent. Assume competent production and normal con
 
 - Remove specialist guidance from an otherwise answerable decision. Could the charter earn credit by restating an obligation or correcting a distraction while leaving its own choice to the next practitioner?
 - Ask what **wrong action a capable professional** now feels authorized or obligated to take because of the prompt.
-- Attack both extremes: suffocating micromanagement that suppresses useful judgment, and vague autonomy that launders new authority or mutation permission.
+- Hold the task fixed and change who owns one decision. Can a cautious role keep asking for approval after delegation or a proactive one quietly choose for another owner? Remove access to one fact and check whether it still advances independent work without inventing the answer.
 - Look for policy accretion: duplicated rules, contradictory layers, incident-specific scar tissue, and coordinator recipes that fight the specialist's profession.
 - Do not treat deleted legacy wording as a regression by default; attack whether a still-required behavior became unenforced or unowned after the floor moved, and separately whether evals actually verify its production home.
 - Challenge competing incentives: a charter can say to write plainly yet reward reply-letter handoffs, appended amendments or reference-only reports. Trace a material decision through a fresh recipient and a later amendment; look for lost meaning, duplicate authority or obsolete rules still governing work. Test whether the correction works in routine replies without loading unnecessary skills or changing a literal protocol value.

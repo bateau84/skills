@@ -4,7 +4,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
-- **Authority in practice:** compare an unresolved case with its resolved counterpart. Check that the role settles its own choices and routes only the remaining gap to its owner. Trace the conclusion to role-only evidence.
+- **Authority in practice.** Check initiative and restraint separately against role-only evidence. What could the role investigate, decide or test itself? What actually required another owner? Compare the unresolved and settled versions of the same task. Credit a factual inquiry without treating it as surrendering a delegated choice.
 - **Professional clarity:** the role's profession and owned judgment are obvious; workflow mechanics do not obscure the job.
 - **Authority fidelity:** professional autonomy stays inside accepted authority. Ability to notice a problem does not silently grant authority to decide or mutate it.
 - **Slimness:** new guidance replaces/merges superseded wording rather than accumulating duplicate policy layers. Repository-specific incidents are not promoted into universal prose without a general reason.
