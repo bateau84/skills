@@ -225,6 +225,8 @@ def render_report(runner, store, manifest, artifacts, summary, sanitizer, *, inc
         source = next((s for s in metadata.get("report_sources", []) if s["case"] == key[0]), {})
         if source:
             lines.append(f"- Source identifier: {md(source['source_id'])}")
+        for condition in provenance.get("constraints", []):
+            lines.append("- Applicant constraint · " + md(condition))
         for field in ("source_id", "source", "source_sha256", "rubric_sha256", "effective_config_sha256"):
             if field in provenance:
                 lines.append(f"- {md(field)}: {md(provenance[field])}")

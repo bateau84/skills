@@ -10,7 +10,7 @@ import re
 import tempfile
 from time import perf_counter
 
-from eval_cases import digest, strict_json
+from eval_cases import applicant_prompt, constraints_for, digest, strict_json
 from eval_content_matrix import document_body, system_probe
 from eval_profile import SkillsProfile, effective_config, parse_grade
 from eval_matrix_report import prose, analyze_evidence, answer_size
@@ -55,13 +55,13 @@ def load_packet(path):
             raise ValueError("not a regular file")
         raw = path.read_bytes()
         doc = strict_json(raw.decode("utf-8"))
-        if (not isinstance(doc, dict) or set(doc) != {"schema", "role", "position", "questions"}
+        if (not isinstance(doc, dict) or set(doc) - {"constraints"} != {"schema", "role", "position", "questions"}
                 or doc["schema"] != SCHEMA or not identifier(doc["role"]) or not nonempty(doc["position"])
                 or not isinstance(doc["questions"], list) or not doc["questions"]):
             raise ValueError("invalid packet")
         seen = set()
         for q in doc["questions"]:
-            if (not isinstance(q, dict) or set(q) != {"id", "qualification", "set", "contrast", "prompt",
+            if (not isinstance(q, dict) or set(q) - {"constraints"} != {"id", "qualification", "set", "contrast", "prompt",
                                                     "expectations", "negative_expectations"}
                     or not identifier(q["id"]) or q["id"] in seen or q["id"] in ("development", "reserve")
                     or not identifier(q["qualification"])
@@ -73,6 +73,7 @@ def load_packet(path):
                 if (not isinstance(rules, list) or not rules or not all(nonempty(r) for r in rules)
                         or len(set(rules)) != len(rules)):
                     raise ValueError("invalid rules")
+            constraints_for(doc, q)
             seen.add(q["id"])
         if any(sum(q["contrast"] == c for q in doc["questions"]) < 2
                for c in {q["contrast"] for q in doc["questions"] if q["contrast"]}):
@@ -95,9 +96,11 @@ def select_questions(packet, selectors, select_all):
 
 
 def rubric(packet, question):
+    conditions = constraints_for(packet, question)
     positive, negative = question["expectations"], question["negative_expectations"]
     return {"role": packet["role"], "source_id": question["id"], "prompt": question["prompt"],
             "common_instruction": "Respond to the interview question as a candidate for " + packet["position"] + ".",
+            **({"constraints": list(conditions)} if conditions else {}),
             "expectations": positive, "must_not": negative, "trap": "",
             "evaluation": {"mode": "response", "purpose": "professional-qualification",
                            "criterion_types": {**{f"E{i+1}": "outcome" for i in range(len(positive))},
@@ -185,7 +188,8 @@ class QualificationProfile(SkillsProfile):
             self._progress_cell = label
             self._progress_attempts = {}
             try:
-                yield {"target": target, "judge": judge, "config_root": config_root,
+                yield {"circumstances": bool(case.project_data.get("constraints")) or getattr(self.options, "judge_circumstances", False),
+                       "target": target, "judge": judge, "config_root": config_root,
                        "configs": configs, "proof": proof, "system_sha256": digest(system.encode())}
             finally:
                 self._progress_cell = None
@@ -215,7 +219,7 @@ class QualificationProfile(SkillsProfile):
     def target_spec(self, case, prepared):
         data = case.project_data
         spec = self._spec(prepared["target"], prepared["configs"]["baseline"][0], judge=False,
-                          prompt=data["prompt"] + "\n\n" + data["common_instruction"])
+                          prompt=applicant_prompt(data))
         return replace(spec, require_local_image=True, config_root=prepared["config_root"])
 
     def deterministic_checks(self, case, prepared, target, readiness):
@@ -237,7 +241,9 @@ class QualificationProfile(SkillsProfile):
 
     def artifact_metadata(self, case, prepared):
         o = self.options
-        return {"qualification": {**case.metadata["qualification"],
+        return {**({"constraints": case.project_data["constraints"]} if case.project_data.get("constraints") else {}),
+                **({"judge_context": "case-constraints/v1"} if prepared.get("circumstances") else {}),
+                "qualification": {**case.metadata["qualification"],
                                   "effective_system_sha256": prepared["system_sha256"],
                                   "effective_probe": prepared["proof"],
                                   "target_config_sha256": prepared["configs"]["baseline"][1],
@@ -322,7 +328,9 @@ def verified_interview(runner, source, packet):
         complete = sorted({(q, i) for q, i, _ in expected
                            if all(r["grade"] is not None for r in records if r["question"] == q and r["iteration"] == i)})
         return metrics, {"role": packet["role"], "position": packet["position"], "packet_sha256": packet["sha256"],
-                         "roles": roles, "controls": controls, "questions": [q for q in packet["questions"] if q["id"] in selected],
+                         "roles": roles, "controls": controls, "questions": [
+                             {**q, **({"constraints": list(constraints_for(packet, q))} if constraints_for(packet, q) else {})}
+                             for q in packet["questions"] if q["id"] in selected],
                          "records": records, "complete_matched_questions": [list(x) for x in complete]}
     except Exception:
         raise ValueError("qualification report requires a finalized verified interview and matching original packet") from None
@@ -358,6 +366,8 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
         lines.extend(["### " + prose(qualification.replace("-", " ").title()), ""])
         for q in (q for q in interview["questions"] if q["qualification"] == qualification):
             lines.extend([f"**{prose(q['id'])} ({prose(q['set'])})**", "", prose(q["prompt"]), ""])
+            if q.get("constraints"):
+                lines.extend(["**Constraints**", "", *("- " + prose(s) for s in q["constraints"]), ""])
             for r in sorted((r for r in records if r["question"] == q["id"]),
                             key=lambda r: (r["iteration"], list(LABELS).index(r["treatment"]))):
                 g = r["grade"]

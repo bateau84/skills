@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
-from eval_cases import digest
+from eval_cases import applicant_prompt, digest
 from eval_probe import PROBE_CODE, effective_agent_matches
 from eval_profile import SkillsProfile, TARGET_SYSTEM, effective_config, reject_native_variables
 from eval_runner import build_probe_command
@@ -140,7 +140,7 @@ class ContentMatrixProfile(SkillsProfile):
     def prepare_matrix(self, case, iteration, order):
         from runner.eval_matrix import MatrixCell, MatrixProvenance
         data = case.project_data
-        prompt = data["prompt"] + ("\n\n" + data["common_instruction"] if data["common_instruction"] else "")
+        prompt = applicant_prompt(data)
         fixture_hash = digest(prompt.encode())
         rubric_hash = digest(json.dumps(data, sort_keys=True, ensure_ascii=False).encode())
         policy_hash = digest(json.dumps(effective_config("baseline", self.skill_name, {}, {}),
@@ -176,9 +176,14 @@ class ContentMatrixProfile(SkillsProfile):
                 prepared = {"target": target, "judge": judge, "configs": configs,
                             "proof": proof, "treatment": treatment, "expected_system_sha256": digest(system.encode()),
                             "config_root": config_root}
+                if data.get("constraints") or getattr(self.options, "judge_circumstances", False):
+                    prepared["circumstances"] = True
                 spec = replace(self._spec(target, configs["baseline"][0], judge=False, prompt=prompt),
                                require_local_image=True, config_root=config_root)
-                metadata = {**case.metadata, "content_matrix": {
+                metadata = {**case.metadata,
+                            **({"constraints": data["constraints"]} if data.get("constraints") else {}),
+                            **({"judge_context": "case-constraints/v1"} if prepared.get("circumstances") else {}),
+                            "content_matrix": {
                     "schema": "portable-skills/content-matrix/v2" if self.supplemental else "portable-skills/content-matrix/v1",
                     "runner_revision": self.options.matrix_runner_revision,
                     **({"supplemental": self.supplemental_name, "supplemental_source_sha256": self.supplemental_source_digest}
