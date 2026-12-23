@@ -35,6 +35,23 @@ def strings(value, where, *, nonempty=False):
     return tuple(value)
 
 
+def constraints_for(packet, case):
+    """Ordered, additive conditions. Empty case lists cannot override the packet."""
+    values = []
+    for obj in (packet, case):
+        values.extend(item.strip() for item in strings(obj.get("constraints", []), "constraints"))
+    return tuple(dict.fromkeys(values))
+
+
+def applicant_prompt(data):
+    prompt = data["prompt"]
+    if data["common_instruction"]:
+        prompt += "\n\n" + data["common_instruction"]
+    if data.get("constraints"):
+        prompt += "\n\nConstraints for this response\n" + "\n".join("- " + s for s in data["constraints"])
+    return prompt
+
+
 def evaluation_contract(raw, positive, negative, trap, where):
     """Validate authored intent; never manufacture empirical calibration."""
     if raw is None:
@@ -70,6 +87,7 @@ class Case:
     source_sha256: str
     evaluation: dict | None = None
     source_origin: dict | None = None
+    constraints: tuple[str, ...] = ()
 
     @property
     def selectors(self):
@@ -82,6 +100,7 @@ class Case:
             "common_instruction": self.common_instruction,
             "expectations": list(self.expectations), "must_not": list(self.negative),
             "trap": self.trap,
+            **({"constraints": list(self.constraints)} if self.constraints else {}),
             **({"evaluation": self.evaluation} if self.evaluation is not None else {}),
         }
 
@@ -103,6 +122,8 @@ def normalize_document(doc, skill: str, source: str, sha256: str) -> tuple[Case,
         raise ValueError(f"{source}: expected object or array")
     if not isinstance(common, str) or not isinstance(raw_cases, list) or not raw_cases:
         raise ValueError(f"{source}: invalid instruction or empty cases/evals")
+    packet = doc if isinstance(doc, dict) else {}
+    constraints_for(packet, {})
     cases = []
     for index, raw in enumerate(raw_cases):
         if not isinstance(raw, dict):
@@ -129,7 +150,7 @@ def normalize_document(doc, skill: str, source: str, sha256: str) -> tuple[Case,
         cases.append(Case(
             f"SKILL-{skill}-{sid}", sid, skill, prompt, common,
             positive, negative,
-            trap.strip(), source, sha256, evaluation,
+            trap.strip(), source, sha256, evaluation, constraints=constraints_for(packet, raw),
         ))
     if len({c.id for c in cases}) != len(cases):
         raise ValueError(f"{source}: duplicate normalized IDs")
@@ -144,7 +165,7 @@ def load_response_matrix_packet(root: Path, path: Path) -> tuple[Case, ...]:
     doc = strict_json(raw.decode("utf-8"))
     if (not isinstance(doc, dict) or doc.get("schema") not in ("idea/response-matrix-packet/v1", "idea/response-matrix-packet/v2")
             or doc.get("mode") != "response" or set(doc) - {
-                "schema", "mode", "skill", "description", "common_instruction", "cases"}):
+                "schema", "mode", "skill", "description", "common_instruction", "constraints", "cases"}):
         raise ValueError("matrix packet must use explicit response-matrix-packet/v1 or v2 contract")
     skill = doc.get("skill")
     if (not isinstance(skill, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", skill)
@@ -155,7 +176,7 @@ def load_response_matrix_packet(root: Path, path: Path) -> tuple[Case, ...]:
         raise ValueError("matrix packet contains no response cases")
     v2 = doc["schema"].endswith("/v2")
     for case in cases:
-        if (not isinstance(case, dict) or set(case) != {
+        if (not isinstance(case, dict) or set(case) - {"constraints"} != {
                 "id", "name", "source", "prompt", "expectations", "negative_expectations", "trap", "evaluation"} | ({"dimensions"} if v2 else set())
                 or not isinstance(case["evaluation"], dict) or case["evaluation"].get("mode") != "response"):
             raise ValueError("matrix packet case must explicitly define response rubric and source")
@@ -204,4 +225,3 @@ def markdown_document(text: str, skill: str) -> dict:
         "cases": [{"id": sid, "name": name, "prompt": prompt,
                    "expectations": [observations.rstrip("\n")]} for sid, name, prompt, observations in sections],
     }
-

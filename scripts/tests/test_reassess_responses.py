@@ -28,9 +28,8 @@ class Circumstances(unittest.TestCase):
         contextual = SkillsProfile.judgment_prompt(self.data, "Answer", restrictions=True)
         packet = json.loads(contextual.splitlines()[-1])
         self.assertEqual(set(packet), {"positive_rules", "forbidden_rules", "trap", "response",
-                                       "criterion_types", "evidence_mode", "applicant_restrictions"})
-        self.assertEqual(packet["applicant_restrictions"], dict(load_skills=False, call_tools=False,
-                                                               external_resources=False, live_delegation=False))
+                                       "criterion_types", "evidence_mode", "constraints"})
+        self.assertEqual(packet["constraints"], [])
         changed = dict(self.data, prompt="Hidden assignment", common_instruction="Hidden role", treatment="AS")
         self.assertEqual(contextual, SkillsProfile.judgment_prompt(changed, "Answer", restrictions=True))
 

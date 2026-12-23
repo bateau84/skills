@@ -137,6 +137,8 @@ def evidence_markdown(group):
              f"Only complete repetitions support {len(treatments)}-treatment comparisons. "
              "Results describe this task and configuration, not general capability or causal effects.", "",
              "## Recorded observations", ""]
+    if group["rubric"].get("constraints"):
+        lines[4:4] = ["**Constraints**", "", *("- " + prose(s) for s in group["rubric"]["constraints"]), ""]
     if group.get("supplemental"):
         lines[2:2] = ["Supplemental skill (T): " + prose(group["supplemental"]), ""]
     for cell in group["cells"]:

@@ -16,6 +16,8 @@ from eval_profile import SkillsProfile, JUDGE_SYSTEM, JudgeAbstention, parse_gra
 
 
 def check_task(old, new):
+    if old.get("constraints", []) != new.get("constraints", []):
+        raise ValueError("changed constraints require a new response")
     for field in ("prompt", "common_instruction", "source_id"):
         if old[field] != new[field]:
             raise ValueError("changed applicant task cannot be reassessed")
@@ -58,16 +60,27 @@ def select(runner, source, revised, role):
         namespace = "qualification"
     store = runner.eval_artifacts.RunArtifactStore(source, metrics["run_id"])
     proofs = {}
+    evidence = {}
     for job in metrics["jobs"]:
         identity = runner.eval_artifacts.ArtifactIdentity(store.run_id, job["case"], job["iteration"])
         artifact = store.read_job_artifact(identity)
         meta = artifact["project_metadata"][namespace]
+        check = "qualification-treatment-integrity" if namespace == "qualification" else "matrix-treatment-integrity"
+        evidence[artifact["artifact_evidence_id"]] = {
+            "readiness": artifact["target"]["evidence_readiness"]["status"],
+            "integrity": next((item["status"] for item in artifact["deterministic_checks"]
+                               if item["name"] == check), None),
+        }
         proofs[artifact["artifact_evidence_id"]] = (meta["effective_system_sha256"], meta["effective_probe"]["system_sha256"])
     for cell, data, system in rows:
         sha = digest(system.encode())
         if proofs[cell["source"]["evidence_id"]] != (sha, sha):
             raise ValueError("effective instruction mismatch")
-        yield dict(source_run=metrics["run_id"], role=role, question=data["source_id"],
+        observed = evidence[cell["source"]["evidence_id"]]
+        if cell["classification"] in ("pass", "fail") and observed != {"readiness": "ready", "integrity": "pass"}:
+            raise ValueError("incomplete runner evidence")
+        yield dict(runner_evidence=observed, constraints=data.get("constraints", []),
+                   source_run=metrics["run_id"], role=role, question=data["source_id"],
                    iteration=cell["iteration"], treatment=cell["treatment"], original=cell["classification"],
                    source=cell["source"], system_sha256=sha, rubric_sha256=qual.rubric_sha(data),
                    data=data, answer=cell.get("response"))
@@ -99,6 +112,8 @@ def assess(row, invoke):
 def render(record, data):
     heading = " · ".join(str(record[k]) for k in ("role", "question", "treatment", "iteration", "source_run"))
     lines = ["## " + prose(heading), "", "Original " + record["original"] + ". Reassessment " + record["classification"] + ".", ""]
+    if record.get("constraints"):
+        lines.extend(["**Declared constraints**", "", *("- " + prose(c) for c in record["constraints"]), ""])
     if "grade" not in record:
         return lines + [prose(record["reason"]), ""]
     grade = record["grade"]
