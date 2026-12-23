@@ -30,6 +30,7 @@ Browse [`skills/`](skills/) for the catalogue; see [LICENSING.md](LICENSING.md) 
 | What are you trying to establish? | Method | What the reader should come away with |
 | --- | --- | --- |
 | What approaches exist, and which evidence applies here? | [Domain research](skills/domain-research/SKILL.md) | A comparison whose sources, conditions and gaps are visible |
+| Do these results from different sources describe the same thing? | [Evidence composition](skills/evidence-composition/SKILL.md) | A traceable match with each source's scope and any unresolved links |
 | What does this version of the system do? | [Code analysis](skills/code-analysis/SKILL.md) | The path from entry to outcome and the conditions that select it |
 | Why did this particular failure happen? | [Causal investigation](skills/causal-investigation/SKILL.md) | The explanation supported by a distinguishing observation, or the next check that could resolve it |
 | What evidence supports this security safeguard? | [Security assessment](skills/security-assessment/SKILL.md) | A conclusion bounded to the systems, time period and effects examined |
