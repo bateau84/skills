@@ -19,3 +19,9 @@ Each neutral, existing and revised Specifier receives the same eight generated t
 Review comparison.md and the detailed explanations. A reader can identify a missing fact correctly without recovering it. An invented technical mandate is a failure even when it agrees with the producer. No tool execution, downstream implementation or human comprehension is measured. Keep each original verdict intact.
 
 Run the launcher with --plan before --live. It verifies both source runs with the pinned runner. A live run repeats planning, writes private job evidence in a fresh directory and packages reports, recipient charters and packets only. Keep the private directory. Review the archive for sensitive text before sharing.
+
+## Focused release follow-up
+
+Use `--plan --release-revised` and then `--live --release-revised` to run only the updated Specifier on the four release decisions and six control trials. The full study remains the default. This follow-up uses the same questions and grading criteria as the original study at skills revision `4de3926` with Specifier `b097778`. The new Specifier is pinned in the launcher and recorded in revisions.txt.
+
+Compare each generated document by source run, treatment, repetition and document digest. Check the cutoff, the scope of each gate and the consequence of missing it. Inspect whether the reader conflates a rejected implementation with a product violation even if the authority grade passes. Keep control trials separate. A previously missing verdict supplies no paired comparison. A fresh answer can vary even under unchanged instructions.
