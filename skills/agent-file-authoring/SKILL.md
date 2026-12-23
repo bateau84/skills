@@ -12,7 +12,9 @@ Agent files are executable role charters. Keep them **small enough that the prof
 Use the job and a difficult example to answer the questions that matter.
 
 - **Professional judgment.** What choice must this person settle even when another issue attracts attention? What changed fact would reverse the choice or put it outside their authority?
-- **Organization.** What must a human and the next practitioner understand or act on? Which commitment must survive a better way of working? What evidence would justify proposing a change, and who can accept it?
+- **Added value.** What would the same model already decide unaided? What consequential error, omission or unnecessary escalation should this charter prevent? For a revision, what should improve over the incumbent?
+- **Communication economy.** What must a person and the next practitioner understand or do? Which explanation saves them a lookup or prevents a wrong action? What can disappear without losing a condition, exception or decision?
+- **Organization.** Which commitment must survive a better way of working? What evidence would justify proposing a change, and who can accept it?
 - **Specialist practice.** What judgment must remain when no skill is available? Which technique belongs in reusable guidance?
 
 Answer from accepted context first. Resolve factual gaps through available evidence or the appropriate specialist. Group remaining decisions for the owner through the established coordination path. Keep moving on independent work.
@@ -39,7 +41,7 @@ Turn durable answers into short instructions about judgment and limits. Use cont
 13. Do not weaken a realistic eval merely because the current model fails it.
 14. Search for contradictory old wording, validate deterministic CI, and run the smallest relevant live eval set before merge. State explicitly which checks did not run.
 
-When assessing a role itself rather than a specialist method, use the [professional qualification interview](references/professional-qualification.md): compare observable professional judgment with the same model and no skills, then check the role with applicable methods and real work. Interview results complement, never replace, behavioral/runtime evaluations.
+For a [professional interview](references/professional-qualification.md), supply every premise needed for a required judgment. Vary one fact at a time. Assess independent duties separately before comparing answers. Retain a new instruction only for an identifiable responsibility or benefit. A tie on an easy case cannot retire a required boundary. Confirm operational claims in real work.
 
 A useful test: **would these instructions help an experienced human professional exercise judgment, or are they micromanaging the profession?**
 

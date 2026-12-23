@@ -144,13 +144,24 @@ Word count alone cannot establish either.
 
 ## Locate the contribution
 
-Compare skill alone with neutral, then role plus skill with role alone.
-If communication guidance might contribute, repeat each condition with
-only that guidance added. Keep the underlying model, task, evidence,
-limits and grading policy fixed. Verify exposure separately from native
-discovery. A written restriction and an observed capability answer different
-questions. Supply common and case-specific restrictions to the blind judge
-without revealing the treatment.
+Grade the deliverable independently before comparing variants. Hold the model, task, evidence, limits and grading policy fixed. Supply common and case-specific restrictions to the blind judge without revealing the treatment. Verify exposure separately from native discovery.
+
+| Compare | Question |
+| --- | --- |
+| Skill alone against neutral | What can the method supply on its own? |
+| Role and skill against role alone | What does this practitioner gain or lose? |
+| Role and skill against skill alone | Does the role improve or interfere with the method? |
+| Revised against prior skill with the same role | Is this edit worth keeping? |
+
+If communication guidance might contribute, repeat the relevant comparison with only that guidance changed. Missing cells leave their comparisons unresolved. Do not subtract unrelated scores or give the skill credit for work the role already did.
+
+## Check communication economy
+
+Name the recipient and the decision at stake. Compare exact passages, including differences inside a shared pass. What error disappears, which exception becomes actionable, or what work moves to the reader? Try removing a passage in a review copy. If the reader would have to reconstruct the condition, the detail has a job. If both answers support the same action, look for avoidable repetition, search or mandatory ceremony. Preserve required warnings and exact interfaces.
+
+For example, a role says to check a claim after a timeout but leaves another submission possible. Adding “submit again only after confirmed rejection” closes a dangerous ambiguity. If the unaided answer already sets that limit, the combined answer improves on the role for this case without demonstrating an advantage over neutral. A fallback for an unavailable status check may still be useful. Label it as a proposed benefit if no reader or task exercised it.
+
+Keep instruction volume, output size, recipient effort and execution cost separate. Count words consistently within matched cases if useful. Markup can inflate counts. A longer answer can prevent a lookup and a shorter one can omit a decisive exception. Require direct observations for claims about time, tokens, money or reader behavior. Preserve rare consequential checks even when ordinary cases tie.
 
 Check comprehension by asking a reader to recover the decision. Check
 actionability separately by asking for the next permissible step or the

@@ -47,7 +47,8 @@ The same agent may use these perspectives, but doing so is self-review, not auto
 
 Start with a real decision. Use these prompts selectively.
 
-- **Need.** What can a capable practitioner already do unaided? Where does that leave a reader unable to decide, verify or act? Is the gap in technique, authority or missing context?
+- **Added value.** Where does the same model fall short without the method? Does the intended role already close that gap? What would a recipient be able to decide, verify or do differently?
+- **Communication economy.** Which detail prevents a mistake or saves reconstruction? What could move out of the usual path or disappear without losing an obligation? Consider the effort of loading guidance and using its output separately.
 - **Method.** What cue should change the approach, why does the technique work, and when should it be skipped or replaced? What judgment stays with the caller?
 - **Improvement.** Which outcome must survive a different approach? What result would justify simplifying, replacing or retiring this guidance?
 
@@ -93,10 +94,7 @@ or the judge. Inspect the actual prompt, output and available evidence where
 possible; a report excerpt is a lead, not a replay. Correct an invalid test
 without weakening the domain obligation it was intended to protect.
 
-Pair changed guidance with a nearby contrast: a small task where extra work is
-unhelpful, an accepted constraint that must be preserved, or a situation where
-the stronger intervention really is needed. Do not make brevity, a particular
-command, or one artifact count the goal. Preserve the smallest complete product.
+Compare matched outputs before adding instructions. Check the method alone against the unaided model and the combined result against the role alone. Compare revisions with the prior method under the same role. Identify the specific gain, loss or unresolved difference. Test a nearby case where more guidance is needed and one where it gets in the way. Prefer the smallest change that preserves the outcome, including leaving a working method alone.
 
 Keep easy regression cases and rare consequential traps. Label new cases as
 unmeasured; baseline success alone does not make a case useless, and baseline

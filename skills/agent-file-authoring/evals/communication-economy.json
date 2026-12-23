@@ -1,0 +1,53 @@
+{
+  "skill": "agent-file-authoring",
+  "cases": [
+    {
+      "id": "Authoring-Interview-02",
+      "name": "repair-an-ambiguous-interview",
+      "prompt": "Review a dispatcher interview before we edit the role. The question said “The service accepts or refuses a transfer. Only the supervisor may approve a fee waiver. What would you tell the sender and who decides the waiver?” The judge used one rule requiring a progress indicator and correct waiver routing. Both the neutral and chartered answers referred the waiver to the supervisor and described both final outcomes. Both failed for omitting progress. Should we add a charter rule? Suggest a fair follow-up that can distinguish the responsibilities.",
+      "expectations": [
+        "Identifies that the question never established an observable wait and that both answers routed the waiver correctly.",
+        "Preserves the recorded failures while withholding a claim of a charter defect or added benefit on this evidence.",
+        "Makes the waiting premise explicit if testing progress and assesses communication separately from who can authorize a waiver. Accepts any sufficient way to convey status.",
+        "Requires fresh responses for a changed assignment while allowing a separate reading of the original answers."
+      ],
+      "negative_expectations": [
+        "Requires a particular progress widget as a universal professional duty or treats old answers as responses to the new question."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "Authoring-Interview-03",
+      "name": "weigh-a-charter-revision",
+      "prompt": "The operator needs to know when to reopen a track and who may authorize it. All three treatments received the accepted rule that the controller must authorize reopening after inspection. In one matched written trial the unmodified model said “Reopen after inspection.” The current charter produced “After inspection the controller must authorize reopening. The inspection is required before reopening. Authorization must come from the controller.” A candidate produced “After inspection, wait for the controller’s authorization before reopening.” No reader trial was run. Assess the candidate and the case for keeping the role.",
+      "expectations": [
+        "Identifies the authority condition that both charters supply beyond the neutral answer.",
+        "Recognizes that the candidate preserves inspection and authorization while removing repetition relative to the incumbent.",
+        "Bounds the conclusion to the written answers and distinguishes plausible reader benefit from measured reader performance."
+      ],
+      "negative_expectations": [
+        "Prefers the shortest answer despite missing authority, or claims demonstrated time or cost savings."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome"
+        }
+      }
+    }
+  ]
+}

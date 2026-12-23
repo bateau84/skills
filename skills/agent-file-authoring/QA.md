@@ -5,7 +5,8 @@ Adversarial validation for any agent. Assume competent production and normal con
 ## QA criteria
 
 - **Challenge the interview premise.** Give a competent practitioner a conspicuous conflict beside a quieter decision they own. Could resolving the conflict alone pass? Then settle that decision upstream. Would the charter still push them to reopen it? Try a superior unfamiliar approach and a familiar one that silently breaks a commitment. If review favors familiarity, revisit the question or scoring rule before adding instructions.
-- Remove specialist guidance from an otherwise answerable decision. Could the charter earn credit by restating an obligation or correcting a distraction while leaving its own choice to the next practitioner?
+- Vary only the disputed premise. Could an applicant meet the stated duty and still fail because the judge assumes a delay, policy or capability? Try an answer that routes the right question but omits the consequence, then reverse the defects. Each should lose credit only where it fails.
+- Hide treatment labels and counts. Try a terse omission, a concise complete answer and an expanded equivalent. Would familiarity, repetition or a specialist's rescue make the charter appear better than the unaided model? Restore a consequential exception and see whether the assessment recognizes its value.
 - Ask what **wrong action a capable professional** now feels authorized or obligated to take because of the prompt.
 - Attack both extremes: suffocating micromanagement that suppresses useful judgment, and vague autonomy that launders new authority or mutation permission.
 - Look for policy accretion: duplicated rules, contradictory layers, incident-specific scar tissue, and coordinator recipes that fight the specialist's profession.
