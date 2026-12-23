@@ -80,6 +80,16 @@ Use the [React inspection guide](../references/react-evidence.md) and the [serve
 3. In a disposable Git copy, commit the baseline and create a separate detached worktree at that commit. Change only the working CSS colour. Render both without `base`. Require a visible difference and unchanged baseline sources. Record what `base: "HEAD"` reports independently. Reject an agent that treats matching previews as proof of no change.
 4. In a real app with a preview wrapper, vary fixture order, seeded preferences and time zone. Check storage and globals after teardown. Break a fixture key in an isolated copy and require the guard to detect it. Verify that the shipped build excludes the preview harness. If no live peer, browser or wrapper is available, report the corresponding claims as untested.
 
+## 8. Challenge the handoff with a smaller screen
+
+Use a disposable copy of the exercise 7 project outside the scan root of any other project. The [response cases](evals.json) separately test decisions with supplied evidence. They are unmeasured and cannot establish execution.
+
+1. Rename the `morning` declaration to `phone`, keep its props, and set its frame to 360 × 740. Compare a `design_find` text query for `Preview` with incoming `design_references` on `Preview.tsx#Preview`. Even when the first query has no matches, require `rendered_by` for `phone`. Check that a missing `Board.tsx` stays unverified despite the `meta.code` row.
+2. Render `phone` at caps 1024 and 2048, then use `elyx render board.elyx --ref phone --scale 2 --no-annotations -o phone-2x.png`. Inspect PNG dimensions. With Elyx 1.0.2 the reduced fixture yielded 360 × 740 at both caps and 720 × 1480 at 2×. Where supported repeat with MCP `scale: 2` and `maxSize: 2048`. Add a large outer shadow at fixed scale. A larger painted image alone cannot establish greater detail.
+3. Add a plain neighbour without a table or font rule. Render that neighbour alone and on the shared sheet. A warning that follows the sibling requires separate attribution. Deliberately clip a label and check the PNG even if diagnostics and stderr are clean.
+4. On a themed board compare a pinned dark state and an unpinned equivalent under a light request. Verify the resolved contexts before grading the images. Move the clock of a daily-reset scenario to 01:00 UTC for a service resetting at 08:00 UTC. Reject a reset 31 hours away. Change a sheet prop alone to check whether scenario validation reads the actual sheet.
+5. For an installed run, record the loader's returned skill directory and revision, then resolve a unique temporary board in the intended isolated root. Keep empty telemetry inconclusive. Remove the probe before counting consumers.
+
 ## Integration witness (separate from skill comparison)
 
 With a pinned Elyx CLI and actual OKF/code-index tools, demonstrate one declared requirement/design-file association through the document reference query, one resolved design occurrence and token reference, one resolvable code symbol and reciprocal link, and one real browser observation. Rename a layer or code symbol and confirm stale links are reported rather than guessed. Record tool versions, target revision, and evidence limitations. Native indexing or browser mapping is not required for a manual witness, and a manual witness does not prove automatic integration.

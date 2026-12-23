@@ -27,7 +27,7 @@ dialog = frame : meter.Meter { left: 0px, top: 20px, width: 100px, height: 12px 
 
 React supplies the drawing and default height. Elyx places the instances and selects a local height for `main`. A `meta.code` link alone does not render React. Converted layers and snapshots need a separate update path.
 
-Use a preview root for existing CSS or providers and deterministic adapters for complex data where needed. Keep preview setup out of production behavior. Inspect the rendered instance and its warnings. If the props analyzer is unavailable, check the packaged CLI launcher. Try rendering the imported instance with explicit props before redrawing it. Report any unverified prop or default separately from what rendered. Use a bounded native approximation or derived asset only where useful, naming its source and how to refresh it. Verify motion, live data and interactions in the running application.
+Use a preview root for existing CSS or providers and deterministic adapters for complex data where needed. Keep preview setup out of production behavior. Inspect the rendered instance for clipping even when it emits no warnings. Elyx 1.0.2 can report warnings from other states in the file. If the props analyzer is unavailable, check the packaged CLI launcher. Try rendering the imported instance with explicit props before redrawing it. Report any unverified prop or default separately from what rendered. Use a bounded native approximation or derived asset only where useful, naming its source and how to refresh it. Verify motion, live data and interactions in the running application.
 
 For a React handoff, follow the [React inspection guide](references/react-evidence.md). Keep the direct export (`code`), declared product symbol (`meta.code`) and CSS source distinct. Test fixture isolation before trusting simulated states. Check renderer stderr and output dimensions. A Git preview may reuse working dependencies, so compare independent checkouts for revision claims.
 
@@ -50,6 +50,7 @@ Discover the host's catalog. When [elyx-mcp](https://github.com/bateau84/elyx-mc
 | Which layer did the designer mean? | `design_find` by `ref`, board point `at`, rectangle `in` or name/metadata `query` | `elyx find` or inspect `elyx tree` |
 | What does this use inherit or override? | `design_tree` with only the needed `fields` | `elyx tree` |
 | Which exported Elyx token supplies this value? | `design_tokens` by file and qualified `name` | `elyx tokens` |
+| Which states directly use this React export? | Incoming `design_references` on `path/from/root.tsx#Export`, keeping `rendered_by` matches. A `design_find` text query only searches names and metadata. | Inspect `code.file` and `code.export` in resolved trees |
 | What else might change? | `design_references` by `address` and `direction` | Inspect resolved trees and importer candidates |
 | Are imports and expressions valid? | `design_diagnostics` with optional `importers` for a file | `elyx diagnostics` |
 | What changed visually? | `design_render` per occurrence. Treat `base` as an unverified preview | `elyx render` |

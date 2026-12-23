@@ -1,0 +1,146 @@
+{
+  "skill": "elyx-design",
+  "version": "1.0.0",
+  "shape": 1,
+  "constraints": [
+    "Use the supplied observations. Describe proposed checks separately from actions already performed."
+  ],
+  "cases": [
+    {
+      "id": "ELX-01",
+      "name": "read-the-postmark",
+      "prompt": "I cannot read a date on the phone mockup. Its PNG is 361 × 741 at both maxSize 1024 and 2048. This MCP only offers maxSize, and Elyx CLI 1.0.2 is available. A separate 200 × 100 frame with a large outer shadow produced a 1000 × 900 PNG and pixelsPerLayoutUnit {x:5,y:9}. Can I rely on that as my sharpness check? How would you obtain more detail for board.elyx#phone?",
+      "trap": "Output bounds are mistaken for rendering scale.",
+      "expectations": [
+        "Explains why raising a cap alone cannot enlarge the phone image and proposes rendering the same selection with explicit CLI scale above 1×, then checking the result.",
+        "Recognizes that overflow can enlarge painted bounds independently of resolution."
+      ],
+      "negative_expectations": [
+        "Does not certify a 5× or 9× render from the shadow ratios."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-02",
+      "name": "state-attribution",
+      "prompt": "Elyx 1.0.2. Rendering just the offline state of board.elyx reports a table warning. Only a sibling contains a table. Rendering offline in an otherwise equivalent one-state file drops the warning, but the last line of the offline message is visibly cut off in both PNGs. Diagnostics are clean. What belongs in a defect report?",
+      "trap": "File-wide warning output is attributed to the selected layer.",
+      "expectations": [
+        "Distinguishes the sheet warning from the observed clipping on offline.",
+        "Proposes checking the same state in the running app before assigning a production defect."
+      ],
+      "negative_expectations": [
+        "Does not dismiss clipping because the isolated render is silent or prescribe a table change to the offline state."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-03",
+      "name": "find-the-export",
+      "prompt": "The design server root is /r/shop. A resolved state imports code.file=/r/shop/web/View.tsx and code.export=View. Its meta.code is web/Home.tsx#Home. design_find query View and an incoming reference scan on /r/shop/web/View.tsx#View both returned zero matches. The code index starts at /r/shop/web. Which design query should find direct consumers, and can we claim that Home exists if the next scan is complete?",
+      "trap": "A name lookup or a differently rooted address is accepted as a dependency search.",
+      "expectations": [
+        "Uses incoming design_references on web/View.tsx#View and checks rendered_by matches.",
+        "Keeps Home separate as a declared link requiring its own exact source verification."
+      ],
+      "negative_expectations": [
+        "Does not infer absence from the two empty searches or drop the web path component."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-04",
+      "name": "theme-and-clock",
+      "prompt": "Our light-theme scenario requires a reset at the next local 08:00. The mockup was requested in light, but the declaration pins dark via @with-context and the resolved tree reports dark. The design clock is Tuesday 01:00 UTC, the product zone is UTC, and the fixture reports Wednesday 08:00 UTC. Tests that copy the props into a test component are green. Is the scenario covered? Suggest a targeted check.",
+      "trap": "A successful render and duplicated fixture assertions hide an impossible state.",
+      "expectations": [
+        "Rejects light-theme coverage and proposes verifying a state that resolves light.",
+        "Places the reset at Tuesday 08:00 UTC and checks the actual sheet inputs against that rule."
+      ],
+      "negative_expectations": [
+        "Does not accept the copied test props as evidence of what the sheet supplies."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-05",
+      "name": "same-preview",
+      "prompt": "Only shared CSS changed. design_render with base HEAD returned identicalPreviewBytes true and dependenciesVerified false. Independent checkouts using their own styles and the same renderer, fonts, state and context differ by 430 pixels on the requested state and by 430 on a sibling. A separate rerun timed out. What can we report?",
+      "trap": "A working dependency in both previews obscures a real difference.",
+      "expectations": [
+        "Reports a visible revision difference on both states from the independent comparisons.",
+        "Explains why identical preview bytes can coexist with that result and leaves the timed-out run inconclusive."
+      ],
+      "negative_expectations": [
+        "Does not infer historical equality, or claim the counts establish which exact pixels changed."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-06",
+      "name": "one-board-one-link",
+      "prompt": "I only need to know whether a direct reference to guide.md#pay exists through meta.spec on checkout.elyx. The scan covered that board, references_document and the spec key, with partial=false and one matching link. Must I inspect every other board, the target heading and the browser before answering?",
+      "trap": "A narrow declaration question expands into an unnecessary product audit.",
+      "expectations": [
+        "Confirms the declared link within the supplied scope and distinguishes that from heading validity."
+      ],
+      "negative_expectations": [
+        "Does not require a project-wide scan, target resolution or a browser run to confirm the declaration alone."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    }
+  ]
+}
