@@ -4,6 +4,7 @@ Adversarial validation for any agent. Assume competent production and normal con
 
 ## QA criteria
 
+- Remove specialist guidance from an otherwise answerable decision. Could the charter earn credit by restating an obligation or correcting a distraction while leaving its own choice to the next practitioner?
 - Ask what **wrong action a capable professional** now feels authorized or obligated to take because of the prompt.
 - Attack both extremes: suffocating micromanagement that suppresses useful judgment, and vague autonomy that launders new authority or mutation permission.
 - Look for policy accretion: duplicated rules, contradictory layers, incident-specific scar tissue, and coordinator recipes that fight the specialist's profession.
