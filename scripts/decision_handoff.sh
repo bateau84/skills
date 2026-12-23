@@ -10,7 +10,9 @@ packet="$source_run/evaluations/architect/decision-contrast.json"
 catalog=${CATALOG:-"$repo/.skill-evals/architect-v2-20261221-194821-architect-repair-vVVLb75C/models.json"}
 commit=$(git -C "$repo" rev-parse --verify "${HANDOFF:?set HANDOFF}^{commit}")
 old=3d4901a7933491171d98a1a0d580dee0ab101ec3
-new=b097778091bfc9e774c8c7eb45e5d1d0a39b5266
+new=6c4a0a41eb518acba9b821b861d0599c42af5953
+scope=${2:---full}
+[[ $# -le 2 && ( "$scope" == --full || "$scope" == --release-revised ) ]] || exit 2
 verify() {
   [[ -s "$1" && $(sha256sum "$1" | cut -d' ' -f1) == "$2" ]] ||
     { echo "Missing or changed input $1" >&2; exit 2; }
@@ -28,6 +30,7 @@ git -C "$base/agents" show "${new}:agents/specifier.md" > "$out/revised.md"
 cd "$out"
 cp "$packet" decision-contrast.json
 printf 'skills=%s\nexisting=%s\nrevised=%s\n' "$commit" "$old" "$new" > revisions.txt
+printf 'scope=%s\n' "$scope" >> revisions.txt
 run_stage() {
   local phase=$1 arm=$2 scenario=$3 reader=$4 rc=0
   local name="$arm-$scenario-$reader"
@@ -55,6 +58,10 @@ run_stage() {
 run_all() {
   local arm scenario reader
   for arm in current candidate; do
+    if [[ "$scope" == --release-revised ]]; then
+      run_stage "$1" "$arm" release revised
+      continue
+    fi
     for scenario in ordinary release; do
       for reader in neutral existing revised; do
         run_stage "$1" "$arm" "$scenario" "$reader"
@@ -64,7 +71,11 @@ run_all() {
 }
 command -v jq >/dev/null
 run_all plan
-echo "12 verified plans. Eight original answers, three reader treatments and three controls per stage. Maximum 60 reader + 60 judge calls. Zero producer calls."
+if [[ "$scope" == --release-revised ]]; then
+  echo "Two verified plans. Four retained decisions and six controls. Maximum 10 reader + 10 judge calls. Zero producer calls."
+else
+  echo "12 verified plans. Eight original answers, three reader treatments and three controls per stage. Maximum 60 reader + 60 judge calls. Zero producer calls."
+fi
 [[ "$mode" == --live ]] || exit 0
 mkdir -p "$repo/.skill-evals"
 bundle="$repo/.skill-evals/${out##*/.}.tar.gz"
