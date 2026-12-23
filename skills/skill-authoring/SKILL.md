@@ -43,6 +43,16 @@ Absence of either companion file is valid. Do not generate boilerplate merely fo
 
 The same agent may use these perspectives, but doing so is self-review, not automatically independent review. Independence depends on the actual reviewer, context, and evidence, not the filename or a change of persona.
 
+## Interview the practitioner before drafting
+
+Start with a real decision. Use these prompts selectively.
+
+- **Need.** What can a capable practitioner already do unaided? Where does that leave a reader unable to decide, verify or act? Is the gap in technique, authority or missing context?
+- **Method.** What cue should change the approach, why does the technique work, and when should it be skipped or replaced? What judgment stays with the caller?
+- **Improvement.** Which outcome must survive a different approach? What result would justify simplifying, replacing or retiring this guidance?
+
+Use available examples, accepted constraints and evidence first. Group unresolved questions for the owner only when their answers would change the method. Translate the answers into a retrieval cue, a transferable technique and a limit where relevant. Keep the contrasts for evaluation. For example, a decision can name a guarantee while leaving a reader unable to explain why it holds. Ask what connects the choice to the guarantee in the hardest case.
+
 ## Create or port a skill
 
 When discovery, structure, behavioral guidance, or eval design is load-bearing, read [Portable authoring principles](references/authoring-principles.md) before editing. Evaluation scenarios may be exercised manually or through available host tooling; no particular harness is required.

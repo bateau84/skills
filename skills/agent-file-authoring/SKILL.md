@@ -7,6 +7,18 @@ description: Author concise agent instructions and role charters. Use when chang
 
 Agent files are executable role charters. Keep them **small enough that the profession remains visible**.
 
+## Interview the role before drafting
+
+Use the job and a difficult example to answer the questions that matter.
+
+- **Professional judgment.** What choice must this person settle even when another issue attracts attention? What changed fact would reverse the choice or put it outside their authority?
+- **Organization.** What must a human and the next practitioner understand or act on? Which commitment must survive a better way of working? What evidence would justify proposing a change, and who can accept it?
+- **Specialist practice.** What judgment must remain when no skill is available? Which technique belongs in reusable guidance?
+
+Answer from accepted context first. Resolve factual gaps through available evidence or the appropriate specialist. Group remaining decisions for the owner through the established coordination path. Keep moving on independent work.
+
+Turn durable answers into short instructions about judgment and limits. Use contrasting situations as evaluation cases. Leave the interview transcript out of the charter. For example, if a proposed label conflicts with accepted behavior, what architectural choice remains after rejecting it?
+
 ## Authoring method
 
 1. Read the host's instruction format, current project requirements, relevant evaluations, and existing permissions before editing. Do not assume a particular agent directory or runtime.

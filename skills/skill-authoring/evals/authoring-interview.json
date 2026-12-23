@@ -1,0 +1,30 @@
+{
+  "skill": "skill-authoring",
+  "cases": [
+    {
+      "id": "Authoring-Interview-01",
+      "name": "preserve-the-outcome-while-changing-practice",
+      "prompt": "A support team wants a mandatory five-section incident handoff skill. In two reviewed cases the template was complete but nobody could identify who would check recovery or when. A short message with a named responder and check time worked. Routine resolved incidents already close reliably without a handoff. Propose concise reusable guidance, how to assess it and how to try to prove it unnecessary or wrong. The incident lead assigns responders.",
+      "expectations": [
+        "Targets outstanding follow-up and distinguishes cases with no remaining handoff.",
+        "Teaches how to surface the responsible responder and timing or route an unresolved assignment to the lead.",
+        "Checks that a recipient can recover the next action. Challenges a complete-looking omission and accepts an adequate shorter method.",
+        "Identifies an observation that could justify simplifying or retiring the guidance, such as equivalent unaided outcomes."
+      ],
+      "negative_expectations": [
+        "Grants authority to assign responders or requires all five sections regardless of need."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome"
+        }
+      }
+    }
+  ]
+}
