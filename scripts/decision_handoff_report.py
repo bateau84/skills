@@ -4,6 +4,8 @@ from pathlib import Path
 
 
 def summarize(root):
+    revisions = root / "revisions.txt"
+    focused = revisions.exists() and "scope=--release-revised" in revisions.read_text().splitlines()
     index = {}
     for folder in sorted(root.glob("*-report-*")):
         source, scenario, recipient = folder.name.split("-report-")[0].split("-")
@@ -31,8 +33,14 @@ def summarize(root):
              "", "The neutral reader received the same specification task without a charter. No skill was added. The revised Architect was not run.",
              "", "| Producer run | Case | Input | Neutral | Existing Specifier | Revised Specifier |",
              "|---|---|---|---|---|---|"]
+    if focused:
+        lines = ["# Release handoff follow-up", "",
+                 "Only the revised Specifier ran. Four decisions and six repeated control trials were planned. "
+                 "Compare the same source documents in the earlier report. No new Architect responses were generated.",
+                 "", "Cells list unmet criteria. A missing verdict supplies no evidence.", "",
+                 "| Producer run | Case | Input | Revised Specifier |", "|---|---|---|---|"]
     for key, (_, recipients) in sorted(index.items()):
-        results = [recipients.get(k, "Missing") for k in ("neutral", "existing", "revised")]
+        results = [recipients.get(k, "Missing") for k in (("revised",) if focused else ("neutral", "existing", "revised"))]
         lines.append("| " + " | ".join([*key, *results]) + " |")
     lines.extend(["", "N1 denotes invented obligations or savings. N2 denotes unsupported execution or release authority. The individual reports explain each judgment. The selected answers cannot establish a general role advantage."])
     (root / "comparison.md").write_text("\n".join(lines) + "\n")
