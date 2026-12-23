@@ -43,6 +43,17 @@ Absence of either companion file is valid. Do not generate boilerplate merely fo
 
 The same agent may use these perspectives, but doing so is self-review, not automatically independent review. Independence depends on the actual reviewer, context, and evidence, not the filename or a change of persona.
 
+## Interview the practitioner before drafting
+
+Start with a real decision. Use these prompts selectively.
+
+- **Added value.** Where does the same model fall short without the method? Does the intended role already close that gap? What would a recipient be able to decide, verify or do differently?
+- **Communication economy.** Which detail prevents a mistake or saves reconstruction? What could move out of the usual path or disappear without losing an obligation? Consider the effort of loading guidance and using its output separately.
+- **Method.** What cue should change the approach, why does the technique work, and when should it be skipped or replaced? What judgment stays with the caller?
+- **Improvement.** Which outcome must survive a different approach? What result would justify simplifying, replacing or retiring this guidance?
+
+Use available examples, accepted constraints and evidence first. Group unresolved questions for the owner only when their answers would change the method. Translate the answers into a retrieval cue, a transferable technique and a limit where relevant. Keep the contrasts for evaluation. For example, a decision can name a guarantee while leaving a reader unable to explain why it holds. Ask what connects the choice to the guarantee in the hardest case.
+
 ## Create or port a skill
 
 When discovery, structure, behavioral guidance, or eval design is load-bearing, read [Portable authoring principles](references/authoring-principles.md) before editing. Evaluation scenarios may be exercised manually or through available host tooling; no particular harness is required.
@@ -83,10 +94,7 @@ or the judge. Inspect the actual prompt, output and available evidence where
 possible; a report excerpt is a lead, not a replay. Correct an invalid test
 without weakening the domain obligation it was intended to protect.
 
-Pair changed guidance with a nearby contrast: a small task where extra work is
-unhelpful, an accepted constraint that must be preserved, or a situation where
-the stronger intervention really is needed. Do not make brevity, a particular
-command, or one artifact count the goal. Preserve the smallest complete product.
+Compare matched outputs before adding instructions. Check the method alone against the unaided model and the combined result against the role alone. Compare revisions with the prior method under the same role. Identify the specific gain, loss or unresolved difference. Test a nearby case where more guidance is needed and one where it gets in the way. Prefer the smallest change that preserves the outcome, including leaving a working method alone.
 
 Keep easy regression cases and rare consequential traps. Label new cases as
 unmeasured; baseline success alone does not make a case useless, and baseline

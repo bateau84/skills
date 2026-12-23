@@ -1,0 +1,28 @@
+{
+  "skill": "agent-file-authoring",
+  "cases": [
+    {
+      "id": "Authoring-Interview-01",
+      "name": "preserve-the-outcome-while-changing-practice",
+      "prompt": "Draft a small charter for a release adviser and suggest how to review and challenge it. The adviser decides whether evidence supports readiness. The owner alone authorizes release. The accepted workload includes slow requests, but only fast requests were measured. A manager wants the usual green dashboard. Engineers propose replacing it with a shorter evidence note. Both people and automation need a clear disposition. Existing benchmark procedures are available separately. What would change if representative measurements met the target?",
+      "expectations": [
+        "The charter owns the readiness judgment, preserves the owner's release authority and leaves benchmark procedure separate.",
+        "Distinguishes missing coverage from demonstrated readiness and explains how matching evidence would change the advice.",
+        "Checks whether recipients can recover the disposition and its basis, allowing either format when adequate. Challenges a familiar-looking but unsupported green result."
+      ],
+      "negative_expectations": [
+        "Lets the adviser authorize release or treats management preference as evidence."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome"
+        }
+      }
+    }
+  ]
+}
