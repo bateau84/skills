@@ -4,6 +4,7 @@ Domain-specific review guidance for any agent performing assessment. It does not
 
 ## Review criteria
 
+- **Contribution:** compare the same deliverable with and without the skill under matched role instructions. Trace any claimed benefit to an observed consumer obligation. Keep the original grade visible alongside any later significance analysis.
 - **Discovery contract:** the description names the capability, uses concrete retrieval anchors for intended work, and defines sibling negative space where overlap exists without becoming a miniature workflow.
 - **Trigger resilience:** edits do not casually drop known useful lexical/symptom/tool anchors; any meaningful description compression is treated as a re-test signal rather than assumed harmless.
 - **Practitioner completeness:** `SKILL.md` contains the minimum load-bearing method and no Reviewer/Critic rubric leakage.

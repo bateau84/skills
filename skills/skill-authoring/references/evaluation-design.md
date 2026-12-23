@@ -117,3 +117,50 @@ scope. A sound correctness repair can be warranted without a statistically
 meaningful benchmark gain. Conversely, several successful probes do not prove
 general improvement. Report separately what was authored, deterministically
 validated, behaviorally observed and left unmeasured.
+
+## Decide which findings affect acceptance
+
+Keep outcome versus convention separate from significance. For each positive
+criterion, prohibited behavior and trap, identify the affected obligation and
+choose a primary dimension. Correctness covers whether the answer holds,
+completeness covers necessary content, professional judgment covers choices
+within authority, collaboration covers dependencies, communication covers
+recoverable meaning and economy covers avoidable effort.
+
+Set significance before seeing treatments. An **essential** miss defeats
+minimum fitness for this case. A **developmental** miss identifies useful
+work that does not invalidate the product. An **observational** finding
+describes a pattern worth tracking. Require evidence for every applicable
+essential before claiming success. Keep unknowns visible. An untested
+dimension supplies no evidence. Preserve the original verdict separately.
+
+For example, a decision may specify a workable mechanism and explain how it
+protects readers, yet omit a comparison with another approach. The comparison
+may be developmental when the consumer needs a safe implementation choice.
+It becomes essential if the commission requires selecting between competing
+proposals on that failure mode. Freeze that distinction in the case. A
+repeated sentence matters when it adds avoidable work or obscures a rule.
+Word count alone cannot establish either.
+
+## Locate the contribution
+
+Compare skill alone with neutral, then role plus skill with role alone.
+If communication guidance might contribute, repeat each condition with
+only that guidance added. Keep the underlying model, task, evidence,
+limits and grading policy fixed. Verify exposure separately from native
+discovery. A written restriction and an observed capability answer different
+questions. Supply common and case-specific restrictions to the blind judge
+without revealing the treatment.
+
+Check comprehension by asking a reader to recover the decision. Check
+actionability separately by asking for the next permissible step or the
+missing input that blocks it. Use a complete reference, a deliberately
+incomplete one and a no-artifact baseline. A correct request for missing
+information can be successful action.
+
+Report what changed for each skill and case in plain language. Link the
+answer, criterion evidence, treatment and revision. If a new interpretation
+is needed, project it separately over retained judgments. Label it retrospective.
+When a compound verdict cannot establish its parts, use a separate blind
+judgment of the retained answer or leave them unknown. Preserve contrary
+runs and distinguish a new answer from another judgment of the same answer.

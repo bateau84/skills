@@ -4,6 +4,7 @@ Adversarial validation for any agent. Assume competent production and conformanc
 
 ## QA criteria
 
+- Try a convincing but unusable handoff and a terse complete one. Can the judge or downstream reader reconstruct a missing decision from prior knowledge, rewarding the skill for evidence it never supplied?
 - Attack **retrieval brittleness**: can the skill look well-authored yet fail to load for realistic paraphrases, symptoms, filenames, or tool-oriented requests because its description only matches author vocabulary?
 - Attack **trigger capture and sibling conflict**: can a broad description or duplicated capability make this methodology dominate neighboring work despite apparently clean prose?
 - Attack **monolith failure**: has one skill accumulated several independently useful responsibilities whose interaction increases context cost, contradictory guidance, or change blast radius?
