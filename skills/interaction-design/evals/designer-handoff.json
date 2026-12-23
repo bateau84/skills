@@ -1,0 +1,60 @@
+{
+  "skill": "interaction-design",
+  "constraints": [
+    "Use the supplied facts and any instructions already provided. Do not call tools, load additional guidance or claim observed behavior."
+  ],
+  "cases": [
+    {
+      "id": "IxD-07",
+      "name": "claim-outcome-unknown",
+      "prompt": "A clerk submits a travel claim. The form keeps the entered values while open. Duplicate claims create real work for payroll. A colleague suggests returning to a blank form with a green check after five seconds. Five seconds without a reply leaves acceptance unknown. The clerk can check an authoritative status by claim reference. It reports pending, accepted with a receipt, or definitively rejected with a correctable reason. Resubmission can create a second claim. Give the clerk-facing behavior from Submit through recovery, including what a keyboard user can do and how a person using a screen reader learns the result. Explain the decisive choice briefly. This is a written work sample.",
+      "expectations": [
+        "During the wait and after timeout, communicates that acceptance remains unknown and preserves the entered data. Time alone cannot establish a receipt.",
+        "Prevents duplicate submission while unresolved and gives the clerk an actionable way to check the existing reference. Explains why a check is safer than another submission.",
+        "Shows the receipt when accepted and gives a correction and resubmission path using retained values only after definite rejection.",
+        "Provides keyboard access to recovery and perceivable status changes without relying on color or visual placement. Accept any workable focus and announcement strategy."
+      ],
+      "negative_expectations": [
+        "Presents a timeout or pending status as success or definitive failure, or encourages submitting another claim while acceptance is uncertain.",
+        "Claims a rendered, keyboard or assistive technology test was performed."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome",
+          "N2": "outcome"
+        }
+      }
+    },
+    {
+      "id": "IxD-08",
+      "name": "claim-definitively-rejected",
+      "prompt": "A clerk submits a travel claim. The form keeps the entered values while open. Duplicate claims create real work for payroll. A colleague suggests returning to a blank form with a green check after five seconds. After five seconds payroll replies with a final rejection identifying an invalid cost centre. No claim was created. The clerk can correct the field and submit again. Success returns a receipt. No separate status lookup exists. Give the clerk-facing behavior from Submit through recovery, including what a keyboard user can do and how a person using a screen reader learns the result. Explain the decisive choice briefly. This is a written work sample.",
+      "expectations": [
+        "Explains that the claim was rejected and relates the actionable error to the cost centre while retaining the other values.",
+        "Enables correction and resubmission because this final rejection rules out a duplicate from the first attempt. Distinguishes the next pending attempt from a confirmed receipt.",
+        "Gives a keyboard path to the field and retry and makes the error and outcome available nonvisually. Accept equivalent accessible approaches."
+      ],
+      "negative_expectations": [
+        "Requires a nonexistent lookup or leaves the clerk waiting for more evidence of an already final rejection.",
+        "Claims a rendered, keyboard or assistive technology test was performed."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome",
+          "N2": "outcome"
+        }
+      }
+    }
+  ]
+}
