@@ -19,17 +19,37 @@ A written interview establishes observations about the tested answers, not a per
 - Have the judge assess one answer against the frozen anchors before revealing variants or other answers. A proposed design is not an observed runtime result. A malformed judgment or incomplete observation is non-evidence, not professional failure. A role charter may disclose its identity in the response; treatment labels should not be supplied to the judge.
 - Keep development and confirmation questions separate. Do not refine a charter against the confirmation set; if the questions are available to the author, call it reserved rather than genuinely unseen and later use new scenarios. Repetitions measure variation, not broader professional coverage.
 
+## Check that the assignment supports the verdict
+
+Before running a case, name the recipient, the decision they face and the supplied fact that makes each duty applicable. Mark what is deliberately unknown and who can settle it. Keep the answer key out of the prompt. If a blind judge receives only the restrictions and rubric, put the decisive facts in the relevant criteria too.
+
+- Change one premise per contrast. If testing delegation, keep the service behavior fixed and change whether the owner has settled the policy. If testing a waiting state, establish an observable delay. A service that can accept or refuse a request need not expose a wait.
+- Separate decisions that can fail independently. An applicant can route a fee decision correctly and still fail to explain what the customer must know before committing. Do not make one verdict stand for both.
+- Try opposite errors before trusting the anchors. A correct explanation with invented authority should fail authority. A correctly routed question with no explanation should fail explanation. Accept an unfamiliar solution that preserves the same commitments.
+
+When an old test depended on an unstated premise, retain its grade and set aside the affected inference. Inspect unaffected findings independently. A changed assignment needs fresh answers. A new reading of an existing answer is retrospective, never another repetition.
+
 ## Interpret the evidence
 
-Report in understandable prose by level, qualification and question: the actual decisions or approaches, observed strengths, missing or incorrect considerations, differences between variants, and the conditions that limit the inference. Retain source evidence, per-criterion judge findings, exact identities and missing observations as support. An overall hiring-style number, automatic promotion, or conclusion about general capability is not justified by a bounded interview.
+Compare within a question and repetition under matched conditions. Establish what each answer achieves before revealing the variant or its size.
 
-The no-role baseline establishes what the selected model does alone; the current-versus-candidate comparison tests the change to the charter. Both are model-specific. A shortfall may belong to the model, question, rubric, judge, role instruction or missing context; inspect the original evidence before changing the charter. Zero changes is a valid result.
+| Question | Comparison |
+| --- | --- |
+| What does the role add? | Current charter against the same unaided model |
+| Is the edit worthwhile? | Candidate against current, checking candidate against unaided too |
+| Does a method supply the missing step? | Role with the method against role alone on the same work sample |
 
-For written work, distinguish substantive rubric findings from descriptive measurements such as retained answer character or word count; neither a shorter answer nor a longer one is inherently better. Preserve requirements, conditions, examples, evidence limits and sufficient rationale. Where comprehension is important, test it independently: give a downstream reader the artifact without the original conversation, then ask concrete questions about behavior, exceptions, authority and next actions. Until that exercise runs, a judge's assessment of readability is not direct evidence of reader comprehension.
+A work sample cannot fill a missing interview observation. A missing comparator leaves that comparison open. Reuse matched, retained evidence when the assignment, instructions and evaluation conditions still fit. Preserve original answers, rubric findings, run identities and contrary results.
 
-Use an isolated skill evaluation to assess the method itself; use a shared-task role/skill matrix to examine composition. Verify actual skill loading, work artifacts, and runtime behavior in the existing operational tests. Use `agent-run-audit` where real objective trajectories are available. Do not substitute an interview for delivery evidence, or optimize an instruction against a familiar question until it passes.
+**Communication economy** concerns the effort of recovering and using the decision. Identify the minimum meaning each recipient needs. Remove a passage in a review copy. Can both recipients still recover the action, limits, reason and exception without guessing, searching or asking again? Restore any detail whose absence changes the answer. Repetition may be justified when recipients see different parts. Keep exact values and machine contracts intact.
 
-Use the smallest suitable set of trials. A manual interview with retained responses and independent assessment is valid; no particular runner or orchestration tool is required.
+For example, “Saved” is brief but ambiguous. “You can reopen this draft until you sign out. Signing out erases it.” adds words and resolves two decisions. Repeating the storage policy in several sections may add nothing for the same reader.
+
+For each material contrast, explain what changed, cite the passage and state the consequence. Separate an observed gain or loss from a plausible benefit, a tie on tested duties or an unresolved trade-off. A passing answer alone cannot establish added value. Keep essential failures visible even if the result is shorter. Report mixed repetitions by case without a hiring score.
+
+Word or character counts describe size. Claims about reading effort need reader evidence, such as missed exceptions or follow-up questions under comparable conditions. Report actual token use, latency and cost only when observed. A larger answer can reduce rework. When evidence is thin, keep the current charter unless an independent obligation justifies a change.
+
+Use the smallest suitable comparison. A manual interview with retained answers can suffice. Verify actual loading, edits and execution in operational tests. Use `agent-run-audit` where real objective trajectories are available.
 
 ## Test authority across a handoff
 

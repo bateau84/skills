@@ -5,7 +5,8 @@ Domain-specific review guidance for any agent performing assessment. It does not
 ## Review criteria
 
 - **Reconstruct the need.** What unaided failure justified this method? Where do the trigger, technique and stopping condition address it? Check a recipient's actual decision against that need. Would a simpler or unfamiliar method satisfy the same obligation with less effort? Separate fidelity to required constraints from preference for the author's technique. Mark untested benefits as hypotheses.
-- **Contribution:** compare the same deliverable with and without the skill under matched role instructions. Trace any claimed benefit to an observed consumer obligation. Keep the original grade visible alongside any later significance analysis.
+- **Added value.** What did the skill add over the same model unaided, and over the intended role alone? Compare revisions with the role fixed. Trace a changed action, avoided error or remaining gap to matched outputs. A combined pass can conceal a weakness in the role. Preserve original grades and label plausible benefits that have no direct observation.
+- **Communication economy.** Inspect what practitioners must load and what recipients must read. Identify a specific passage whose removal loses a decision, exception or check, or a repetition that can go without shifting work to the reader. Distinguish descriptive size from measured cost or effort.
 - **Discovery contract:** the description names the capability, uses concrete retrieval anchors for intended work, and defines sibling negative space where overlap exists without becoming a miniature workflow.
 - **Trigger resilience:** edits do not casually drop known useful lexical/symptom/tool anchors; any meaningful description compression is treated as a re-test signal rather than assumed harmless.
 - **Practitioner completeness:** `SKILL.md` contains the minimum load-bearing method and no Reviewer/Critic rubric leakage.

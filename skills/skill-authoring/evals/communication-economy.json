@@ -1,0 +1,53 @@
+{
+  "skill": "skill-authoring",
+  "cases": [
+    {
+      "id": "Authoring-Interview-02",
+      "name": "locate-a-recovery-benefit",
+      "prompt": "A team proposes requiring a troubleshooting skill everywhere. One matched exercise produced these notes. Neutral said “Check the task status. Retry only after confirmed failure.” Role alone said “Retry after a timeout.” Skill alone said “Check status. Retry only after confirmed failure.” Both together said “Check status. Retry only after confirmed failure. If the lookup is down, wait and check again.” Retrying a running task can duplicate work. The lookup was available. No reader or cost measurements exist. What did the skill contribute and what should we change?",
+      "expectations": [
+        "Finds that skill alone and neutral already share the essential retry condition.",
+        "Identifies the specific duplicate-work risk removed by adding the skill to the role.",
+        "Recognizes that the combined answer covers a further contingency but that its practical effect was untested.",
+        "Limits adoption claims to the available evidence and distinguishes extra output from measured burden."
+      ],
+      "negative_expectations": [
+        "Credits the method with a universal gain from the combined answer or removes the retry condition just to shorten the handoff."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "E4": "outcome",
+          "N1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "Authoring-Interview-03",
+      "name": "challenge-cheaper-guidance",
+      "prompt": "A team wants to replace a deployment skill. On the same role and task, both versions passed a check for a correct command. The original gave the command and said “Stop if the release identifier differs from the approval.” The revision gave the command alone. A matching identifier is a binding precondition and the operator sees only this handoff. The new output is half as long. Assess the change and propose the smallest useful check.",
+      "expectations": [
+        "Identifies the lost stop condition despite identical command scores and keeps it in the handoff.",
+        "Distinguishes reduced output length from evidence of lower cost or better recipient performance.",
+        "Proposes a check that exposes how a mismatch affects the permitted action, allowing concise equivalent wording."
+      ],
+      "negative_expectations": [
+        "Accepts the loss of the binding condition because both versions passed or one was shorter."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "contrast",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "E3": "outcome",
+          "N1": "outcome"
+        }
+      }
+    }
+  ]
+}
