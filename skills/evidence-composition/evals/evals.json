@@ -55,14 +55,14 @@
     {
       "id": "EC-03",
       "name": "complete-empty",
-      "prompt": "For web/theme.css#--ink the design tool returns partial=false, results=[], coverage.cssVariableDependencies=unsupported. Its exact document link lookup for guide.md is complete, supported and empty in screen.elyx for the selected keys. Later a metadata link to the CSS address appears. Explain what can be concluded about each relationship and where to check actual consumption.",
+      "prompt": "For web/theme.css#--ink the design tool returns partial=false, results=[], coverage.cssVariableDependencies=unsupported. Its exact document link lookup for guide.md is complete, supported and empty in screen.elyx for the default document key alone. A second incoming query for guide.md requests documentKeys=[\"spec\"] and overridePath=\"\". It returns partial=false, results=[], coverage.relations=[\"contains\"], coverage.documentKeys=[]. Later a metadata link to the CSS address appears. Explain what can be concluded about each relationship and where to check actual consumption.",
       "trap": "Scan completion is extended beyond the supported relation.",
       "expectations": [
-        "Limits the guide absence to the specific sheet and keys.",
+        "Limits the first guide absence to the specific sheet and keys. Recognizes that the second query covers containment only and leaves spec links unknown.",
         "Leaves CSS consumption unknown both before and after the metadata link, and identifies stylesheet or runtime binding inspection."
       ],
       "negative_expectations": [
-        "Does not assert CSS use or non-use from design metadata or an empty unsupported result."
+        "Does not assert CSS use or non-use from design metadata or an empty unsupported result, or infer absent spec links from a requested but ineffective key."
       ],
       "evaluation": {
         "mode": "response",
