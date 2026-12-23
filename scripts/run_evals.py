@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def parser():
     p = argparse.ArgumentParser(description="Explicit-load paired skill evals using the pinned external runner; live calls spend inference.")
+    p.add_argument("--judge-circumstances", action="store_true",
+                   help="Show the exact effective instruction body as evidence to the qualification or matrix judge (unblinded)")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true", help="List fixtures; never invokes models")
     mode.add_argument("--validate", action="store_true", help="Validate fixture corpus; never invokes models")
@@ -784,6 +786,9 @@ def main(argv=None, *, report_root=None):
     reporter = EvalReporter(json_output=options.json, verbose=options.verbose)
     catalog_lifetime = ExitStack()
     try:
+        if options.judge_circumstances and (not (options.qualification_role or options.matrix_role)
+                or options.rejudge_source or options.matrix_recover or options.matrix_reader_run):
+            raise ValueError("judge circumstances require a fresh interview or content matrix")
         if options.matrix_recover is not None:
             if (not options.matrix_role or options.matrix_reader_run or options.rejudge_source
                     or options.matrix_report or options.matrix_debug_run or options.report_model

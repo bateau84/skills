@@ -176,9 +176,13 @@ class ContentMatrixProfile(SkillsProfile):
                 prepared = {"target": target, "judge": judge, "configs": configs,
                             "proof": proof, "treatment": treatment, "expected_system_sha256": digest(system.encode()),
                             "config_root": config_root}
+                if getattr(self.options, "judge_circumstances", False):
+                    prepared["circumstances"] = system
                 spec = replace(self._spec(target, configs["baseline"][0], judge=False, prompt=prompt),
                                require_local_image=True, config_root=config_root)
-                metadata = {**case.metadata, "content_matrix": {
+                metadata = {**case.metadata,
+                            **({"judge_context": "effective-instructions/v1"} if prepared.get("circumstances") else {}),
+                            "content_matrix": {
                     "schema": "portable-skills/content-matrix/v2" if self.supplemental else "portable-skills/content-matrix/v1",
                     "runner_revision": self.options.matrix_runner_revision,
                     **({"supplemental": self.supplemental_name, "supplemental_source_sha256": self.supplemental_source_digest}
