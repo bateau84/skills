@@ -30,6 +30,7 @@ class DecisionHandoff(unittest.TestCase):
                 report.write_text(json.dumps(dict(records=[row])))
             summarize(root)
             self.assertIn("S#3 | No verdict | No verdict | No verdict", (root / "comparison.md").read_text())
+            self.assertIn("cannot establish requirements", (root / "comparison.md").read_text())
             meta["document_sha256"] = "different"
             report.write_text(json.dumps(dict(records=[row])))
             with self.assertRaises(ValueError):
