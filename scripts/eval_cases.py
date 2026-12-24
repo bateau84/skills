@@ -225,3 +225,17 @@ def markdown_document(text: str, skill: str) -> dict:
         "cases": [{"id": sid, "name": name, "prompt": prompt,
                    "expectations": [observations.rstrip("\n")]} for sid, name, prompt, observations in sections],
     }
+
+
+def blind_rubric_warnings(data, restricted):
+    """Flag likely dangling references without showing task or answer text."""
+    if not (restricted or data.get("constraints")):
+        return []
+    rules = [(f"E{i}", v) for i, v in enumerate(data["expectations"], 1)]
+    rules.extend((f"N{i}", v) for i, v in enumerate(data["must_not"], 1))
+    rules.append(("T1", data.get("trap") or ""))
+    implicit = re.compile(
+        r"\b(?:as (?:defined|stated|specified|described) in (?:the )?(?:prompt|scenario|task|assignment|brief)"
+        r"|(?:the )?(?:specified|requested|given|above) (?:package|type|function|signature|declarations?|schema|threshold|deadline|format))\b",
+        re.IGNORECASE)
+    return [label for label, rule in rules if implicit.search(rule)]

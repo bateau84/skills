@@ -17,7 +17,7 @@ from time import perf_counter
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from eval_cases import discover, digest, strict_json, load_response_matrix_packet
+from eval_cases import blind_rubric_warnings, discover, digest, strict_json, load_response_matrix_packet
 from eval_profile import METADATA_SCHEMA, SkillsComparison, SkillsProfile, compile_provider_settings, reasoning_control, sanitized_environment
 from eval_quality import judge_relationship, public_axes
 from eval_runner import RUNNER_REVISION, load_runner, resolve_runner_root, verify_image
@@ -27,6 +27,13 @@ from eval_matrix_report import load_cases as load_matrix_cases, publish as publi
 from eval_markdown import LATEST_NAME, ReportPublicationError, publish_report, read_report_evidence, validate_latest_destination
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_blind_rubric(data, options):
+    for label in blind_rubric_warnings(data, options.judge_circumstances):
+        print(f"Blind judge preflight {terminal_text(data['source_id'], 100)} {label} — "
+              "check whether the rubric supplies the referenced facts. "
+              "The judge cannot see the prompt or common instruction.", file=sys.stderr)
 
 
 def parser():
@@ -560,6 +567,9 @@ def qualification_command(root, options, catalog_lifetime):
         if options.qualification_role is None:
             raise ValueError("qualification requires --qualification-role")
         questions = qual.select_questions(packet, csv(options.cases, "--cases"), options.all)
+        if not options.rejudge_source:
+            for question in questions:
+                check_blind_rubric(qual.rubric(packet, question), options)
         roles = qual.read_roles(options.qualification_role, options.qualification_candidate)
         if options.iterations < 1 or not 0 <= options.transport_retries <= 5:
             raise ValueError("qualification iterations must be positive and transport retries 0–5")
@@ -924,6 +934,9 @@ def main(argv=None, *, report_root=None):
             return 0
         selected = select(cases, options)
         validate_comparison(options)
+        if matrix and not options.matrix_recover:
+            for case in selected:
+                check_blind_rubric(case.data(), options)
         if matrix and len({case.skill for case in selected}) != 1:
             raise ValueError("content matrix requires cases from exactly one skill")
         root = runner_root(options)

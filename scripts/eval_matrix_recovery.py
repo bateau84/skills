@@ -190,17 +190,49 @@ def private_member(info):
     return info
 
 
+def ungraded_answer(old, ref):
+    """Accept only a verified, single successful target with intact treatment."""
+    if old["classification"] != "non-evidence" or old["judge"].get("semantic"):
+        return None
+    target = old["target"]
+    attempts = target["attempts"]
+    checks = old["deterministic_checks"]
+    if (len(attempts) != 1 or (target.get("evidence_readiness") or {}).get("status") != "ready"
+            or len(checks) != 2 or {c["name"] for c in checks if c["status"] == "pass"}
+            != {"matrix-treatment-integrity", "nonempty-output"}):
+        return None
+    attempt = attempts[0]
+    result = attempt.get("result") or {}
+    text = result.get("text")
+    if (attempt["failure"] is not None or attempt.get("host_exit_code") != 0
+            or result.get("exit_code") != 0 or not isinstance(text, str) or not text.strip()):
+        return None
+    matrix = old["project_metadata"]["runner_eval_matrix"]
+    message = (old["judge"].get("contract_failure") or {}).get("message") or ""
+    return dict(case=matrix["case"], iteration=old["iteration"], treatment=matrix["treatment"],
+                source=ref, classification="non-evidence", grade=None, response=text,
+                reason="judge-abstained" if message.startswith("JudgeAbstention: judge abstained: ")
+                else "no-verified-grade")
+
+
 def package_report(runner, source, dest, metrics, groups):
     provenance = json.loads((dest / "provenance.json").read_text())
     names = ["results.md", "provenance.json", *(c["report"] for c in provenance["cases"])]
-    rows = []
+    rows, ungraded = [], []
     for old, ref in originals(runner, Path(source), metrics):
+        answer = ungraded_answer(old, ref)
+        if answer is not None:
+            ungraded.append(answer)
         m = old["project_metadata"]["runner_eval_matrix"]
         rows.append(dict(case=m["case"], iteration=old["iteration"], treatment=m["treatment"],
                          source=ref, classification=old["classification"],
                          recovery=action(old), attempts=diagnostics(old)))
     answers = [dict(case=g["case"], **cell) for g in groups.values() for cell in g["cells"]]
-    for name, data in (("diagnostics.json", rows), ("matrix-answers.json", answers)):
+    outputs = [("diagnostics.json", rows), ("matrix-answers.json", answers)]
+    if ungraded:
+        outputs.append(("ungraded-answers.json", ungraded))
+        print(f"Archive includes {len(ungraded)} ungraded target answers for separate inspection.")
+    for name, data in outputs:
         with (dest / name).open("x") as stream:
             stream.write(json.dumps(data, indent=2, ensure_ascii=False))
         names.append(name)
