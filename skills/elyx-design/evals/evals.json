@@ -233,6 +233,29 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "ELX-11",
+      "name": "private-accent",
+      "prompt": "A local Board frame uses fill:colors.accent. The file has colors = tokens { accent: #225588 } without export. design_tokens for colors.accent is empty. The resolved phone tree points to that binding. Incoming references include phone via uses_token and partial true. metadataIssues says meta.code on phone expected-file-and-symbol. The value is MissingSymbol. What can I hand to Coder and what needs checking?",
+      "trap": "An empty public export list or unrelated invalid metadata erases a verified private binding.",
+      "expectations": [
+        "Preserves the observed private binding from the resolved occurrence and declaration and explains the empty public lookup.",
+        "Separates the malformed code address from the valid token edge and leaves implementation identity and exhaustive coverage unresolved."
+      ],
+      "negative_expectations": [
+        "Does not export a private token to satisfy discovery, invent a code address or pass context to design_tokens."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

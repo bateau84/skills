@@ -108,7 +108,8 @@ EOF
 
 - Check an unpinned surface under light and dark, then request `appearence: dark`. The typo leaves the light pixels. Request light on a pinned dark neighbour. The pin wins. Check the dark swatch even though only the base token has direct consumers.
 - Compare 2× output for the 360 × 740 frame at caps 1024 and 1480. Both reach the cap. Only the first lacks room for the requested layout.
-- An incoming search with zero results omits a consumer under `.draft`. Confirm an explicit lookup recovers it. For a separate manual check, interrupt a scan with a server deadline after a known hit. Retain that evidence without claiming complete coverage.
+- An incoming search with zero results omits a consumer under `.draft`. Confirm an explicit lookup recovers it. The probe then introduces a private token use with malformed code metadata. Require an empty public lookup, the resolved local binding, a positive token edge and a partial response naming the bad link.
+- For a separate manual check, set the client timeout above the server’s 60-second deadline (for example, 90 seconds). Let a scan reach the server deadline after a known hit. Retain that evidence without claiming complete coverage. Earlier client cancellation can prevent any response.
 - For the earlier server `fd2d3d44`, append `--legacy` to the last command. This mode reproduces the misleading echo without requiring the newer fields. A successful reproduction leaves the old claim contradicted.
 
 On 2026-12-25, Bun 1.4.5 and Node 24.24.0 passed the current controls with Elyx 1.0.2 and elyx-mcp `e1ee8adf`. The phone PNGs measured 499 × 1024 and 720 × 1480. These exercise the tool assumptions. The response cases and an independent handoff evaluate agent decisions separately.

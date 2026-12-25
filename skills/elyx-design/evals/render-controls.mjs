@@ -1,7 +1,7 @@
 // Disposable stdio controls for Elyx 1.0.2 and elyx-mcp. No provider or live application.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
+import {mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
@@ -80,10 +80,34 @@ pinned = frame { left:400px, width:360px, height:740px, fill:T.colors.surface }
   assert.equal(variant.partial, false)
   assert.equal(variant.results.length, 0)
 
+  // Introduce invalid metadata only after the clean inventory controls.
+  const local = 'local.elyx'
+  write(local, `colors = tokens { accent: #225588 }
+phone = frame { width:360px, height:740px, fill:colors.accent, meta:{code:"MissingSymbol"} }
+`)
+  const listed = (await ask('design_tokens', {path:local,name:'colors.accent'})).structuredContent
+  assert.deepEqual(listed.tokens, [])
+  const selected = (await ask('design_tree', {path:local,ref:'phone',fields:['style','meta']})).structuredContent.tree
+  const binding = selected.style.fills[0].color
+  assert.equal(binding.token, realpathSync(join(root,local))+'#colors.accent')
+  assert.equal(binding.value, 'rgb(34 85 136 / 1)')
+  assert.equal(selected.meta.code, 'MissingSymbol')
+  const address = local+'#colors.accent'
+  const used = await lookup({path:local,address})
+  assert.equal(used.partial, true)
+  assert.ok(used.results.some(row => row.source === local+'#phone' &&
+    row.relation === 'uses_token' && row.destination === address))
+  assert.deepEqual(used.metadataIssues, [{source:local+'#phone',key:'code',reason:'expected-file-and-symbol'}])
+  assert.equal(used.metadataIssuesTruncated, false)
+  console.log('PASS: private binding preserved, malformed code link identified')
+
   if (legacy) {
     assert.equal(typo.report.working.effectiveContext.appearence, 'dark')
     console.log('REPRODUCED legacy false-success controls. Dark echo, light pixels, omitted consumer.')
   } else {
+    assert.equal(listed.coverage.privateTokens, 'unsupported')
+    assert.ok(variant.addressHint)
+    assert.equal(dark.report.layoutStatus, 'available')
     assert.equal(variant.coverage.tokenVariantDependencies, 'unsupported')
     assert.equal(dark.report.working.effectiveContext.appearance, 'dark')
     assert.equal(light.report.working.effectiveContext.appearance, 'light')
