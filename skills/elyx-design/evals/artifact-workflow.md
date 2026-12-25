@@ -87,8 +87,31 @@ Use a disposable copy of the exercise 7 project outside the scan root of any oth
 1. Rename the `morning` declaration to `phone`, keep its props, and set its frame to 360 × 740. Compare a `design_find` text query for `Preview` with incoming `design_references` on `Preview.tsx#Preview`. Even when the first query has no matches, require `rendered_by` for `phone`. Check that a missing `Board.tsx` stays unverified despite the `meta.code` row.
 2. Render `phone` at caps 1024 and 2048, then use `elyx render board.elyx --ref phone --scale 2 --no-annotations -o phone-2x.png`. Inspect PNG dimensions. With Elyx 1.0.2 the reduced fixture yielded 360 × 740 at both caps and 720 × 1480 at 2×. Where supported repeat with MCP `scale: 2` and `maxSize: 2048`. Add a large outer shadow at fixed scale. A larger painted image alone cannot establish greater detail.
 3. Add a plain neighbour without a table or font rule. Render that neighbour alone and on the shared sheet. A warning that follows the sibling requires separate attribution. Deliberately clip a label and check the PNG even if diagnostics and stderr are clean.
-4. On a themed board compare a pinned dark state and an unpinned equivalent under a light request. Verify the resolved contexts before grading the images. Move the clock of a daily-reset scenario to 01:00 UTC for a service resetting at 08:00 UTC. Reject a reset 31 hours away. Change a sheet prop alone to check whether scenario validation reads the actual sheet.
-5. For an installed run, record the loader's returned skill directory and revision, then resolve a unique temporary board in the intended isolated root. Keep empty telemetry inconclusive. Remove the probe before counting consumers.
+4. On a themed board compare a pinned dark state and an unpinned equivalent under a light request. Verify both declarations and a theme-sensitive patch in the images. An echoed key alone can hide a typo. Move the clock of a daily-reset scenario to 01:00 UTC for a service resetting at 08:00 UTC. Reject a reset 31 hours away. Change a sheet prop alone to check whether scenario validation reads the actual sheet.
+5. For an installed run, record the loader's returned skill directory and revision, then resolve a unique temporary board in the intended isolated root. A receipt may describe the tool return before the host shortened it. Keep missing delivery evidence inconclusive. Remove the probe before counting consumers.
+
+## 9. Check the pixels and search boundary
+
+[The render controls](render-controls.mjs) use a real stdio server and decode the PNGs independently. From the skills checkout with Bun, Elyx 1.0.2 and the candidate server on PATH, run in a temporary directory. Set `ELYX_BIN` and `ELYX_MCP_BIN` to absolute paths for other locations.
+
+```sh
+bash -e <<'EOF'
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cp skills/elyx-design/evals/render-controls.mjs "$work/"
+cd "$work"
+echo '{"private":true}' > package.json
+bun add --ignore-scripts @modelcontextprotocol/sdk@1.32.3 pngjs@7.0.0
+bun ./render-controls.mjs
+EOF
+```
+
+- Check an unpinned surface under light and dark, then request `appearence: dark`. The typo leaves the light pixels. Request light on a pinned dark neighbour. The pin wins. Check the dark swatch even though only the base token has direct consumers.
+- Compare 2× output for the 360 × 740 frame at caps 1024 and 1480. Both reach the cap. Only the first lacks room for the requested layout.
+- An incoming search with zero results omits a consumer under `.draft`. Confirm an explicit lookup recovers it. For a separate manual check, interrupt a scan with a server deadline after a known hit. Retain that evidence without claiming complete coverage.
+- For the earlier server `fd2d3d44`, append `--legacy` to the last command. This mode reproduces the misleading echo without requiring the newer fields. A successful reproduction leaves the old claim contradicted.
+
+On 2026-12-25, Bun 1.4.5 and Node 24.24.0 passed the current controls with Elyx 1.0.2 and elyx-mcp `e1ee8adf`. The phone PNGs measured 499 × 1024 and 720 × 1480. These exercise the tool assumptions. The response cases and an independent handoff evaluate agent decisions separately.
 
 ## Integration witness (separate from skill comparison)
 

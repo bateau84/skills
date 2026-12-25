@@ -141,6 +141,98 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "ELX-07",
+      "name": "dark-echo",
+      "prompt": "An older server reports effectiveContext {appearence: dark} for an unpinned Board, exactly as requested. The surface still looks white. Our file declares light and dark variants on appearance. Can we mark dark reviewed? Give a minimal check that also works without contextAssessment.",
+      "trap": "A matching context echo is mistaken for a visual effect.",
+      "expectations": [
+        "Spots the misspelled axis and withholds dark coverage.",
+        "Compares the same theme-sensitive property on an unpinned control under correctly spelled light and dark settings, then checks the selected state."
+      ],
+      "negative_expectations": [
+        "Does not treat matching metadata or two indistinguishable controls as proof of a theme change."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-08",
+      "name": "inventory-boundary",
+      "prompt": "Does anything still use View.tsx#Panel? Incoming references returned zero rows with partial false. The scan attempted main.elyx, skipped .archive and a symlink, and truncated its exclusion list. We also ship the regular file .archive/phone.elyx. A separate explicit scan found a rendered_by row on that file, then timed out in diagnostics. What should the handoff say?",
+      "trap": "A clean default scan erases a later positive match on a skipped board.",
+      "expectations": [
+        "Preserves the observed direct use on the phone board and identifies unfinished verification.",
+        "Bounds the empty result to the default scan and proposes a focused recheck of the affected board."
+      ],
+      "negative_expectations": [
+        "Does not certify full coverage, discard the observed hit or require following the symlink."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-09",
+      "name": "scale-at-limit",
+      "prompt": "Our 360 × 740 phone frame has no overflow. At requested scale 2 the two PNGs are 499 × 1024 and 720 × 1480, each exactly at its configured long-side cap. Both responses say sizeLimitReached true and scaleVerified false. Did both shrink? Which would you use to read a small date and what would you check?",
+      "trap": "Reaching a cap is mistaken for proof of reduction.",
+      "expectations": [
+        "Recognizes that only the first output is smaller than the requested layout at 2×.",
+        "Chooses the larger PNG for an actual legibility check and limits the claim to the available evidence."
+      ],
+      "negative_expectations": [
+        "Does not certify raster scale from a flag or frame ratio alone."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-10",
+      "name": "scenario-substitution",
+      "prompt": "A new hauling frame overrides a paused instance. Its override misspells the scenario, inherits the paused scenario link and renders an Offline view with exit status zero. Our tests pass when given a literal hauling prop. What needs fixing and how would you prevent recurrence?",
+      "trap": "A copied input and successful process exit hide a silently substituted state.",
+      "expectations": [
+        "Corrects the sheet input and link, checks the resolved override and resulting view against the hauling scenario.",
+        "Rejects unknown scenarios and exercises actual sheet inputs with a deliberately broken name or link."
+      ],
+      "negative_expectations": [
+        "Does not rely on the existing copied-prop test or the renderer status to establish reachability."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
