@@ -12,6 +12,22 @@ import eval_matrix_recovery as recovery
 
 
 class BlindEvidence(unittest.TestCase):
+    def test_ungraded_interview(self):
+        from eval_qualification import ungraded_interview
+        job = self.job
+        job["deterministic_checks"][0]["name"] = "qualification-treatment-integrity"
+        failure = job["judge"]["contract_failure"]
+        failure["message"] = "JudgeAbstention: judge abstained: conflicting-rubric"
+        self.assertEqual(ungraded_interview(job), dict(response="answer", reason="conflicting-rubric"))
+        failure["message"] = "sensitive data"
+        self.assertEqual(ungraded_interview(job), dict(response="answer", reason="no-verified-grade"))
+        target = job["target"]
+        target["attempts"].append(target["attempts"][0])
+        self.assertNotIn("response", ungraded_interview(job))
+        target["attempts"].pop()
+        job["deterministic_checks"][0]["status"] = "non-evidence"
+        self.assertNotIn("response", ungraded_interview(job))
+
     def setUp(self):
         self.ref = {"evidence_id": "123"}
         self.job = dict(classification="non-evidence", iteration=1,

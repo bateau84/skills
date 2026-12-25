@@ -160,6 +160,12 @@ class QualificationTests(unittest.TestCase):
             return code, result
         with patch.object(qual, "ACTIVE_PROFILE", profile):
             self.assertEqual(run_eval(args, invoker=profile.observe_invoker(no_route), stdout=io.StringIO()), 1)
+        _, incomplete = qual.verified_interview(self.runner, failed, self.packet)
+        self.assertEqual(incomplete["complete_matched_questions"], [])
+        for row in incomplete["records"]:
+            self.assertEqual(row["response"], "The candidate selects a bounded design.")
+            self.assertIsNone(row["grade"])
+            self.assertEqual(row["reason"], "no-verified-grade")
         failed_bytes = {p: p.read_bytes() for p in failed.rglob("*.json")}
         recovered = self.root / "recovered"
         judge_calls = []
