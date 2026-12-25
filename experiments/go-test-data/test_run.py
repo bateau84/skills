@@ -21,6 +21,21 @@ class Study(unittest.TestCase):
             for i in range(4):
                 self.assertEqual(set(arms[i::4]), set(run.systems()))
 
+    def test_classification(self):
+        def check(rc, expected, action="", output="", end="fail"):
+            events = [dict(Action="output", Output=output), dict(Action=action, Test="TestSample"),
+                      dict(Action=end)]
+            self.assertEqual(run.classify(rc, b"\n".join(json.dumps(e).encode() for e in events)), expected)
+        check(0, "passed", "pass", "no newline", "pass")
+        check(0, "no-tests", "skip", "--- PASS: TestFake", "pass")
+        check(1, "failed", "fail")
+        check(1, "timeout", "fail", "panic: test timed out after 10s")
+        check(1, "invalid", "", "solution_test.go:4 [build failed]")
+        check(1, "run-failure", "fail", "exit status 2")
+        check(1, "run-failure", "fail", "panic: oops")
+        check(125, "inconclusive")
+        self.assertEqual(run.classify(1, b"bogus"), "inconclusive")
+
     def test_controls(self):
         for task in run.CASES.values():
             outcomes = {k: "failed" if k in task.faults else "passed" for k in task.sources()}
@@ -28,8 +43,17 @@ class Study(unittest.TestCase):
             for key in outcomes:
                 self.assertFalse(run.passed(task, dict(outcomes, **{key: "invalid"})))
 
+    def test_rejection(self):
+        self.exercise(True)
+
     def test_resume(self):
+        self.exercise(False)
+
+    def exercise(self, reject):
+        status = 2 if reject else 0
         def fake_invoke(runner, live, config, case, folder):
+            if reject and calls.call_count == 2:
+                raise ValueError("private failure")
             run.write(folder / "result.json", {"text": "tests", "private": "exclude-me"})
             return "tests"
 
@@ -44,16 +68,20 @@ class Study(unittest.TestCase):
                 patch.object(run, "score", side_effect=fake_score):
             root = Path(temp) / "trial"
             root.mkdir()
-            self.assertEqual(run.run("live", root), 0)
+            self.assertEqual(run.run("live", root), status)
             self.assertEqual(calls.call_count, 48)
-            self.assertEqual(run.run("score", root), 0)
-            self.assertEqual(run.run("live", root), 0)
+            self.assertEqual(run.run("score", root), status)
+            self.assertEqual(run.run("live", root), status)
             self.assertEqual(calls.call_count, 48)
             with tarfile.open(str(root) + ".tar.gz") as archive:
                 self.assertEqual(set(archive.getnames()), {"manifest.json", "results.json", "results.md", "cases.py", "run.py"})
                 data = archive.extractfile("results.json").read()
                 self.assertNotIn(b"exclude-me", data)
                 self.assertEqual(len(json.loads(data)), 48)
+                if reject:
+                    self.assertEqual(json.loads(data)[1]["reason"], "ValueError")
+                    self.assertIn("scores", json.loads(data)[-1])
+                    self.assertNotIn(b"private failure", data)
 
 
 if __name__ == "__main__":

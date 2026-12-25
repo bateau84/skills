@@ -69,14 +69,39 @@ mkdir /tmp/module
 cd /tmp/module
 tar xf -
 printf 'module sample\\ngo 1.22\\n' > go.mod
-rc=0
-go test -count=1 -v -timeout=10s . > log 2>&1 || rc=$?
-if [ "$rc" = 0 ] && grep -aq '^--- PASS: Test' log; then echo passed
-elif [ "$rc" != 0 ] && grep -aq '^--- FAIL: Test' log; then echo failed
-elif grep -aq 'solution_test.go' log && grep -aEq '(build|setup) failed' log; then echo invalid
-elif [ "$rc" = 0 ] && grep -aq '^ok[[:space:]]' log; then echo no-tests
-else echo inconclusive; fi
+exec go test -count=1 -json -timeout=10s .
 """
+
+
+def classify(code, output):
+    """Only a completed failing test in a failed package can expose a defect."""
+    try:
+        events = [json.loads(line) for line in output.splitlines()]
+    except (ValueError, UnicodeError):
+        return "inconclusive"
+    if not events or any(not isinstance(e, dict) for e in events):
+        return "inconclusive"
+    text = "".join(e["Output"] for e in events if isinstance(e.get("Output"), str))
+    if code == 1 and "panic: test timed out after" in text:
+        return "timeout"
+    if code == 1 and ("panic:" in text or "fatal error:" in text):
+        return "run-failure"
+    if code == 1 and "solution_test.go" in text and (
+            "[build failed]" in text or "[setup failed]" in text or
+            any(e.get("Action") == "build-fail" for e in events)):
+        return "invalid"
+    terminal = [e.get("Action") for e in events if not e.get("Test")]
+    tests = [e.get("Action") for e in events if str(e.get("Test", "")).startswith("Test")]
+    if code == 0 and terminal[-1:] == ["pass"]:
+        return "passed" if "pass" in tests else "no-tests"
+    if code == 1 and terminal[-1:] == ["fail"]:
+        if "exit status" in text or "signal: " in text:
+            return "run-failure"
+        if "fail" in tests:
+            return "failed"
+        if "run" in tests:
+            return "run-failure"
+    return "inconclusive"
 
 
 def execute(image, source, tests):
@@ -99,9 +124,7 @@ def execute(image, source, tests):
     except subprocess.TimeoutExpired:
         subprocess.run(["podman", "--remote=false", "rm", "-f", tag], timeout=20)
         return "inconclusive"
-    if result.returncode:
-        raise RuntimeError("Go container failed")
-    return result.stdout.decode().strip()
+    return classify(result.returncode, result.stdout)
 
 
 def score(image, task, tests):
@@ -138,7 +161,8 @@ def invoke(runner, info, config, case, folder):
         evidence, runner.eval_api.EvidenceRequirement(("native", "code_mode_execution")))
     if (tuple(result[k] for k in keys) != (info["model"], "eval-target", "low", 0)
             or result.get("timed_out") or result.get("infrastructure_error")
-            or ready.status != "ready" or evidence["observations"] or not result["text"].strip()):
+            or ready.status != "ready" or evidence["observations"] or not isinstance(result.get("text"), str)
+            or not result["text"].strip()):
         raise ValueError("no valid tool-free answer")
     return result["text"]
 
@@ -154,7 +178,11 @@ def package(root, share, records):
             rows = [r for r in records if r["case"] == case and r["arm"] == arm]
             valid = [r for r in rows if r.get("scores") and "inconclusive" not in r["scores"].values()]
             count = sum(passed(task, r["scores"]) for r in valid)
-            lines.append(f"- {arm} passed {count} of {len(valid)} assessable submissions out of four planned.")
+            faults = {k: sum(k in r["scores"].values() for r in valid)
+                      for k in ("timeout", "invalid", "run-failure", "no-tests")}
+            lines.append(f"- {arm} passed {count} of {len(valid)} assessable submissions out of four planned. "
+                         f"Missing or inconclusive {4-len(valid)}. " +
+                         ", ".join(f"{key} {value}" for key, value in faults.items()) + ".")
         lines.append("")
     write(share / "results.json", records)
     (share / "results.md").write_text("\n".join(lines))
@@ -216,10 +244,18 @@ def run(mode, root):
             if not folder.exists() and mode == "live":
                 print(f"Calling {index}/48 {key}", flush=True)
                 folder.mkdir()
-                answer = invoke(runner, live, configs[arm], CASES[name], folder)
-                write(saved, dict(text=answer, source_sha256=sha((folder / "result.json").read_bytes())))
+                try:
+                    answer = invoke(runner, live, configs[arm], CASES[name], folder)
+                except (ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+                    write(folder / "rejection.json", {"status": "no verified answer", "reason": type(exc).__name__})
+                    print("Unverified attempt retained privately", key, flush=True)
+                else:
+                    write(saved, dict(text=answer, source_sha256=sha((folder / "result.json").read_bytes())))
             if not saved.exists():
-                records.append(dict(id=key, case=name, arm=arm, status="no verified answer"))
+                rejected = folder / "rejection.json"
+                records.append(dict(id=key, case=name, arm=arm, status="no verified answer",
+                                    reason=json.loads(rejected.read_text())["reason"] if rejected.exists()
+                                    else "interrupted" if folder.exists() else "not started"))
                 continue
             answer = json.loads(saved.read_text())
             raw = (folder / "result.json").read_bytes()
