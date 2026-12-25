@@ -69,7 +69,12 @@ class Recovery(unittest.TestCase):
             self.assertEqual(bundle.stat().st_mode & 0o777, 0o600)
             with tarfile.open(bundle) as archive:
                 self.assertEqual(set(archive.getnames()), {"results.md", "provenance.json",
-                                                          "matrix-answers.json", "diagnostics.json"})
+                                                          "matrix-answers.json", "diagnostics.json",
+                                                          "ungraded-answers.json"})
+                retained = archive.extractfile("ungraded-answers.json").read()
+                self.assertEqual([r["response"] for r in json.loads(retained)], ["complete"])
+                self.assertNotIn(b"private", retained)
+                self.assertNotIn(b"partial", retained)
                 data = archive.extractfile("diagnostics.json").read()
                 self.assertNotIn(b"private", data)
                 self.assertNotIn(b"partial", data)

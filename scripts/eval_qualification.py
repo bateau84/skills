@@ -256,6 +256,34 @@ class QualificationProfile(SkillsProfile):
                                                "runner_revision": o.qualification_runner_revision}}}
 
 
+def ungraded_interview(artifact):
+    """Use only a verified job, never export judge payloads or arbitrary errors."""
+    judge = artifact.get("judge") or {}
+    message = (judge.get("contract_failure") or {}).get("message") or ""
+    reason = "no-verified-grade"
+    for code in ("conflicting-rubric", "missing-input", "unobservable"):
+        if message == "JudgeAbstention: judge abstained: " + code:
+            reason = code
+    info = {"reason": reason}
+    target = artifact.get("target") or {}
+    attempts = target.get("attempts") or []
+    checks = artifact.get("deterministic_checks") or []
+    if (artifact["classification"] != "non-evidence" or judge.get("semantic")
+            or len(attempts) != 1 or len(checks) != 2
+            or {c["name"] for c in checks if c["status"] == "pass"}
+            != {"qualification-treatment-integrity", "nonempty-output"}
+            or (target.get("evidence_readiness") or {}).get("status") != "ready"):
+        return info
+    attempt = attempts[0]
+    result = attempt.get("result") or {}
+    text = result.get("text")
+    if (attempt.get("failure") is None and attempt.get("host_exit_code") == 0
+            and result.get("exit_code") == 0 and not result.get("timed_out")
+            and not result.get("infrastructure_error") and isinstance(text, str) and text.strip()):
+        info["response"] = text
+    return info
+
+
 def verified_interview(runner, source, packet):
     """Reconstruct only complete planned jobs with sealed evidence and original rubric."""
     try:
@@ -318,6 +346,8 @@ def verified_interview(runner, source, packet):
                 if record["grade"]["passed"] != (artifact["classification"] == "pass"):
                     raise ValueError("qualification grade contradicts verdict")
                 record["response"] = artifact["target"]["attempts"][-1]["result"]["text"]
+            else:
+                record.update(ungraded_interview(artifact))
             records.append(record)
         roles, controls, _ = shared
         selected = {r["question"] for r in records}
@@ -373,6 +403,9 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
                 g = r["grade"]
                 lines.append(f"**Repetition {r['iteration']} · {LABELS[r['treatment']]}:** " +
                              ("No behavioral verdict." if g is None else prose(g["summary"])))
+                if g is None and r.get("reason"):
+                    lines.append("Reason — " + prose(r["reason"]) +
+                                 (". Answer retained in answers.json." if "response" in r else "."))
                 if g is not None:
                     lines.append(answer_size(r["response"]))
                     for rule in g["expectations"]:
@@ -407,6 +440,8 @@ def publish_interview(source, destination, metrics, interview, analyst=None):
 
 
 def analyze_interview(runner, options, providers, interview):
+    interview = dict(interview, records=[r if r["grade"] is not None else
+                     {k: v for k, v in r.items() if k != "response"} for r in interview["records"]])
     prompt = "Interpret this retained professional qualification evidence without changing grades.\n" + json.dumps(interview, ensure_ascii=False)
     return analyze_evidence(runner, options, providers, prompt=prompt, system=ANALYST, subject=interview["role"],
                             has_evidence=any(r["grade"] is not None for r in interview["records"]))
