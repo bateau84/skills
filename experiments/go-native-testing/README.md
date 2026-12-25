@@ -1,0 +1,53 @@
+# Do Go testing skills help when a worker can run the tests?
+
+Measure whether the tests distinguish a correct implementation from plausible wrong ones. Earlier answer-only results motivated this experiment. They use different tasks and execution conditions, so keep their counts separate.
+
+## Design
+
+Use a fresh neutral OpenCode worker in each of 24 sessions. Each of two blocks covers three small repositories and four conditions. Cross `golang-testing` absent or present with `test-driven-development` absent or present. Use the existing texts unchanged. Supply both in that order in the combined condition. Hold model, reasoning, tools, limits and brief fixed. Keep other skills, role text, control code and results out of the workspace. Check actual skill delivery from the runtime evidence. A missing skill makes the affected comparison inconclusive.
+
+Freeze the schedule, model, settings, skill hashes and local Go image ID before the first session. Vary the order within each block. Pair observations by task and block. Repeat from clean inputs each time.
+
+| Repository | Public behaviour |
+| --- | --- |
+| dispatch | Choose the first parcel that fits |
+| credits | Compute a capped receipt reward |
+| windows | Find consecutive slots on a daily cycle |
+
+## Operator commands
+
+Use Python 3.11+ and rootless Podman on Linux. Set `TASKS` to a new private path. Keep everything outside the workspaces except the files explicitly supplied below.
+
+```bash
+P=experiments/go-native-testing
+py=(uv run --no-project python -I -B)
+"${py[@]}" "$P/test_study.py"
+"${py[@]}" "$P/study.py" prepare "$TASKS"
+tag=docker.io/library/golang:1.25-bookworm
+podman image exists "$tag" || podman pull "$tag"
+GO_IMAGE=$(podman image inspect --format '{{.Id}}' "$tag")
+export GO_IMAGE
+"${py[@]}" "$P/study.py" controls
+```
+
+Keep the controls JSON. Require both correct implementations to pass and both mutants to fail for each task before spending model calls. These scripts never contact a provider. The operator launches native sessions separately.
+
+For each cell send only `$TASKS/$task/brief.md` as the assignment. Copy `$TASKS/$task/repo` into its own empty workspace. Only `logic_test.go` may be added. No Git metadata, hidden files or links. Relay public checks through the coordinator. Never mount this study or the other tasks into an applicant session.
+
+```bash
+"${py[@]}" "$P/study.py" check "$task" "$workspace"
+```
+
+Keep the generated SHA256SUMS outside applicant directories. The score records bounded diagnostic output for unsuccessful variants. Keep this private until reviewed.
+
+Preserve the final repository, the original answer, public checks, skill delivery evidence, cost and interruptions. Once all work is frozen, score each final repository privately. The image ID must match the controls. No applicant code runs on the host. Each variant uses an isolated container with no network and no host mounts.
+
+```bash
+"${py[@]}" "$P/study.py" score "$task" "$workspace"
+```
+
+## Reading the evidence
+
+An effective suite passes both conforming implementations and fails a named test on each faulty one. Check the JSON outcome even when the scoring process exits successfully. Keep each missed fault, rejected submission, invalid suite, abnormal run and infrastructure failure visible. A crash, timeout, build error or empty suite cannot earn a detection. Keep inconclusive runs separate from work quality.
+
+Before revealing conditions, inspect whether the decisive inputs obey the contract and whether each failure actually demonstrates the claimed fault. Preserve the mechanical result alongside any qualification. Count effective suites and per-fault detections with denominators. Report the paired gain and loss counts from adding each skill with the other absent and present. Include evidence of work performed, verification claimed, calls and time. Two blocks on three tasks can identify a lead for replication. They cannot establish a general effect on Go engineering or a complete test-first development workflow.
