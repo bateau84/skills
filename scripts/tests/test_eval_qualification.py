@@ -146,6 +146,31 @@ class QualificationTests(unittest.TestCase):
             "Recorded answer length: 6 whitespace-separated words, 39 characters (not tokens)."), 6)
         self.assertEqual((report / "results.md").stat().st_mode & 0o777, 0o600)
         self.assertEqual(before, {p: p.read_bytes() for p in artifacts.rglob("*.json")})
+        def abstain(spec):
+            code, result = invoke(spec)
+            if spec.agent == "eval-judge":
+                result["text"] = json.dumps({"schema": "portable-skills/judgment-abstention/v1",
+                    "reason": "conflicting-rubric", "evidence": "Private judge explanation"})
+            return code, result
+
+        refused = self.root / "refused"
+        args = self.runner.cli.parser().parse_args(["eval", "--profile", "eval_qualification:ACTIVE_PROFILE",
+                                                   "--all", "--iterations", "1", "--artifact-dir", str(refused)])
+        with patch.object(qual, "ACTIVE_PROFILE", profile):
+            self.assertEqual(run_eval(args, invoker=profile.observe_invoker(abstain), stdout=io.StringIO()), 1)
+        rm, ri = qual.verified_interview(self.runner, refused, self.packet)
+        export = self.root / "abstention-report"
+        self.assertEqual(qual.publish_interview(refused, export, rm, ri), 0)
+        payload = (export / "answers.json").read_text()
+        self.assertNotIn("Private judge explanation", payload)
+        rows = json.loads(payload)["interview"]["records"]
+        self.assertEqual(len(rows), 3)
+        for row in rows:
+            self.assertEqual(row["reason"], "conflicting-rubric")
+            self.assertEqual(row["response"], "The candidate selects a bounded design.")
+            self.assertIsNone(row["grade"])
+        self.assertIn("conflicting-rubric", (export / "results.md").read_text())
+
         # Recover the same interview after a judge routing failure. The canonical
         # runner must execute only the new judges; original answers stay sealed.
         import eval_rejudge as recovery
