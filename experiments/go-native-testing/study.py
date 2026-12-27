@@ -204,7 +204,7 @@ def run_go(image, source, tests, public=False):
             archive.addfile(item, io.BytesIO(body))
     tag = "native-go-" + uuid.uuid4().hex
     cmd = [*POD, "run", "-i", "--rm", "--pull=never", "--name", tag,
-           "--read-only", "--network=none", "--cap-drop=all", "--user=65534:65534",
+           "--read-only", "--network=none", "--http-proxy=false", "--cap-drop=all", "--user=65534:65534",
            "--security-opt=no-new-privileges", "--memory=1g", "--pids-limit=128", "--cpus=2",
            "--tmpfs=/tmp:rw,exec,size=640m,mode=1777", "-e", "HOME=/tmp", "-e", "GOPROXY=off",
            "-e", "CGO_ENABLED=0", "-e", "GOTOOLCHAIN=local", "-e", "GOMAXPROCS=2",

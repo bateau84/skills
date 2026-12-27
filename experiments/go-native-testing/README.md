@@ -1,5 +1,7 @@
 # Do Go testing skills help when a worker can run the tests?
 
+For the separate skill economy and repair experiment, use [Kiln 03](KILN03.md). The protocol below remains the original study.
+
 Measure whether the tests distinguish a correct implementation from plausible wrong ones. Earlier answer-only results motivated this experiment. They use different tasks and execution conditions, so keep their counts separate.
 
 ## Design
