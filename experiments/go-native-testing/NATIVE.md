@@ -23,7 +23,7 @@ P=experiments/go-native-testing
 py=(uv run --no-project python -I -B)
 smoke=("${py[@]}" "$P/native_smoke.py")
 "${py[@]}" "$P/test_native_smoke.py"
-"${smoke[@]}" plan
+"${smoke[@]}" plan --check-version
 pod=(podman --remote=false)
 tag=docker.io/library/golang:1.25-bookworm
 test "$("${pod[@]}" info --format '{{.Host.Security.Rootless}}')" = true
@@ -36,7 +36,11 @@ env -u KILN_ROOTS TMPDIR=/var/tmp "${smoke[@]}" run "$RUN" --live || rc=$?
 printf 'Runner exit %s\n' "$rc"
 ```
 
+Plain `plan` works without OpenCode. Adding `--check-version` runs only `opencode --version` and uses the same parser as the live preflight. Both `opencode v2.6.7` and `2.6.7` report `2.6.7`. The check creates no job and makes no provider call.
+
 The runner creates RUN exclusively. Four offline controls must succeed before the one CLI launch. A control failure consumes no applicant session. To interrupt, create `$RUN/STOP`. The launcher checks it before and during the CLI invocation. Keep the run private even on failure. A second invocation must never be used to replace an inconvenient result.
+
+For a separately authorized continuation after a preflight failure, verify the original archive and confirm zero launches. Check the original private job for `launch.json` and `events.jsonl`. Either file means an attempt may have started, even if an older marker reports zero. In that case stop and reconcile the existing job. Otherwise preserve the original directory, use one fixed fresh sibling directory and repeat the controls with the corrected pin. After a disconnect inspect that same job. Never generate another directory to retry an applicant.
 
 ## Review and package
 

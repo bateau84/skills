@@ -239,6 +239,16 @@ def report(result):
             "This is a single operational smoke test. It cannot compare professions, skills or teams.\n")
 
 
+def opencode_version():
+    banner = subprocess.check_output(["opencode", "--version"], stderr=subprocess.DEVNULL,
+                                     timeout=30, text=True).strip()
+    # OpenCode 2.6.7 prints "opencode v2.6.7". Also accept the bare release number.
+    match = re.fullmatch(r"(?:opencode[ \t]+)?v?(2\.\d+\.\d+)", banner, re.ASCII | re.IGNORECASE)
+    if not match:
+        raise ValueError("expected a single OpenCode 2.x release version")
+    return match.group(1)
+
+
 def run(job):
     job.mkdir(mode=0o700)
     export = job / "export"
@@ -261,12 +271,9 @@ def run(job):
         for key, data in INPUTS.items():
             stage(export, key, data)
         stage(export, "brief.txt", BRIEF.encode())
-        version = subprocess.check_output(["opencode", "--version"], stderr=subprocess.DEVNULL,
-                                          timeout=30, text=True).strip()
-        match = re.search(r"\b2\.\d+\.\d+\b", version)
-        if not match:
-            raise ValueError("unrecognized OpenCode version")
-        result["opencode"] = match.group()
+        result["stage"] = "OpenCode version check"
+        result["opencode"] = opencode_version()
+        result["stage"] = "Go image check"
         image = result["go_image"] = study.image_id()
         result["stage"] = "offline controls"
         result["control"] = checks(image, TASK.tests(), job, "controls")
@@ -282,7 +289,8 @@ def run(job):
             for name, body in INPUTS.items():
                 (work / name).write_bytes(body)
             result["stage"] = "native session"
-            write(job / "launch.json", result)
+            # Reserve the attempt before spawning so an interruption cannot imply it is unused.
+            write(job / "launch.json", dict(result, launches=1))
             began = time.monotonic()
             result["launches"] = 1
             result["exit"] = invoke(work, job)
@@ -425,7 +433,9 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("plan")
+    plan = sub.add_parser("plan")
+    plan.add_argument("--check-version", action="store_true",
+                      help="also check the installed CLI banner without creating a job or starting a session")
     for name, flag in (("run", "--live"), ("pack", "--screened")):
         p = sub.add_parser(name)
         p.add_argument("job", type=Path)
@@ -435,9 +445,16 @@ def main():
     sub.add_parser("verify").add_argument("archive", type=Path)
     args = parser.parse_args()
     if args.action == "plan":
-        print(json.dumps(dict(applicant_sessions=1, model=MODEL, steps=STEPS, timeout_s=SECONDS,
-                              automatic_session_retries=0, actual_provider_requests=None,
-                              private_go_controls=4, private_go_checks=4, live_calls_during_plan=0)))
+        info = dict(applicant_sessions=1, model=MODEL, steps=STEPS, timeout_s=SECONDS,
+                    automatic_session_retries=0, actual_provider_requests=None,
+                    private_go_controls=4, private_go_checks=4, live_calls_during_plan=0)
+        if args.check_version:
+            try:
+                info["opencode"] = opencode_version()
+            except (OSError, subprocess.SubprocessError, ValueError) as exc:
+                parser.error(f"OpenCode version check failed ({type(exc).__name__}). "
+                             "Check opencode --version for a single OpenCode 2.x release.")
+        print(json.dumps(info))
     elif args.action == "run":
         result = run(args.job.absolute())
         print(json.dumps(result, indent=2))

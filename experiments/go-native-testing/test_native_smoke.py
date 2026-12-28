@@ -26,7 +26,8 @@ class Smoke(unittest.TestCase):
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.job = self.dir/"attempt"
         self.events, self.exit, self.outcome = stream(), 0, "effective"
-        self.enterContext(patch.object(s.subprocess, "check_output", return_value="2.6.7\n"))
+        self.version = self.enterContext(patch.object(s.subprocess, "check_output",
+                                                      return_value="opencode v2.6.7\n"))
         self.enterContext(patch.object(s.study, "image_id", return_value="e"*64))
         self.enterContext(patch.object(s.study.neutral, "host_names", return_value={"example-local-account"}))
         self.calls = self.enterContext(patch.object(s, "invoke", side_effect=self.simulate))
@@ -50,6 +51,8 @@ class Smoke(unittest.TestCase):
     def test_complete_pack_verify_and_no_replay(self):
         result = s.run(self.job)
         self.assertEqual(result["pipeline"], "complete")
+        self.assertEqual(result["opencode"], "2.6.7")
+        self.assertEqual(json.loads((self.job/"launch.json").read_bytes())["launches"], 1)
         self.assertEqual(result["observations"]["tokens"]["input"], 8)
         self.assertIsNone(result["observations"]["tokens"]["reasoning"])
         archive = s.pack(self.job)
@@ -61,6 +64,26 @@ class Smoke(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             s.pack(self.job)
         self.calls.assert_called_once()
+
+    def test_version_formats(self):
+        for output in ("2.6.7", "v2.6.7", "opencode 2.6.7", "OpenCode v2.6.7\r\n"):
+            with self.subTest(output=output):
+                self.version.return_value = output
+                self.assertEqual(s.opencode_version(), "2.6.7")
+
+    def test_unsupported_or_ambiguous_version_preserves_unused_launch(self):
+        for i, output in enumerate(("", "opencode v12.6.7", "3.2.6.7", "other v2.6.7",
+                                    "opencode v2.6", "v2.6.7.1", "v3.0.0\nv2.6.7")):
+            with self.subTest(output=output):
+                self.version.return_value = output
+                job = self.dir / f"unsupported-{i}"
+                result = s.run(job)
+                self.assertEqual((result["pipeline"], result["stage"], result["launches"]),
+                                 ("incomplete", "OpenCode version check", 0))
+                self.assertFalse((job / "launch.json").exists())
+                self.assertEqual(s.verify(s.pack(job)), result)
+        self.calls.assert_not_called()
+        self.grades.assert_not_called()
 
     def test_failure_is_not_infrastructure(self):
         original = self.grade
@@ -181,6 +204,23 @@ class Smoke(unittest.TestCase):
 
 
 class NativeCommand(unittest.TestCase):
+    def test_plan_checks_real_cli_banner_without_launching_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            cli = folder / "opencode"
+            cli.write_text("#!" + sys.executable + "\nimport sys\n"
+                           "assert sys.argv[1:] == ['--version']\nprint('opencode v2.6.7')\n")
+            cli.chmod(0o700)
+            command = [sys.executable, "-I", "-B", s.__file__, "plan"]
+            with patch.dict(os.environ, PATH=str(folder)):
+                plan = json.loads(subprocess.check_output([*command, "--check-version"], cwd=folder))
+            self.assertEqual(plan["opencode"], "2.6.7")
+            self.assertEqual(plan["live_calls_during_plan"], 0)
+            cli.unlink()
+            with patch.dict(os.environ, PATH=str(folder)):
+                self.assertNotIn("opencode", json.loads(subprocess.check_output(command, cwd=folder)))
+            self.assertEqual(list(folder.iterdir()), [])
+
     def test_subprocess_with_scripted_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp).resolve()
