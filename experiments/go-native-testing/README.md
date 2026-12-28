@@ -1,6 +1,6 @@
 # Do Go testing skills help when a worker can run the tests?
 
-Start with [one native operational evaluation](NATIVE.md). The [reduced comparison](REDUCED.md) is a separate offline design. Neither consumes the earlier trial registration.
+Start with [Native 02 and its worker-visible Go check](NATIVE02.md). [Native 01](NATIVE.md) tested grading only after handback. The [reduced comparison](REDUCED.md) is a separate offline design. Neither consumes the earlier trial registration.
 
 For the separate skill economy and repair experiment, use [Kiln 03](KILN03.md). The protocol below remains the original study.
 

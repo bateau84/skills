@@ -78,7 +78,7 @@ def stage(folder, name, body):
         f.write(body)
 
 
-def summarize(raw):
+def summarize(raw, *, extra_tools=(), max_steps=STEPS):
     """Keep only observable CLI counts. Unknown token metrics stay null."""
     events, tools, values, texts, identities = Counter(), Counter(), [], [], set()
     error = False
@@ -121,7 +121,7 @@ def summarize(raw):
             if (name in ("edit", "write", "patch", "apply_patch")
                     and isinstance(state, dict) and state.get("status") == "completed"):
                 completed_edit = True
-            if name not in ("read", "edit", "write", "patch", "apply_patch"):
+            if name not in ("read", "edit", "write", "patch", "apply_patch", *extra_tools):
                 error = True
                 name = "unexpected"
             tools[name] += 1
@@ -146,7 +146,7 @@ def summarize(raw):
                        terminal_stop=terminal, completed_edit=completed_edit,
                        event_count=events["lines"], session_ids_seen=len(identities),
                        step_finishes=events["steps"], tokens=metrics, tool_events=dict(tools),
-                       event_sha256=sha(raw), event_error=error or len(identities) != 1 or not 1 <= events["steps"] <= STEPS)
+                       event_sha256=sha(raw), event_error=error or len(identities) != 1 or not 1 <= events["steps"] <= max_steps)
     return observation, "\n".join(t for m, t in texts if terminal and m == last).strip().encode()
 
 
@@ -157,13 +157,17 @@ def invoke(work, job):
     env = dict(os.environ, PWD=str(work))
     for name in ("OLDPWD", "KILN_ROOTS", "GO_IMAGE", "REDUCED_CURRENT"):
         env.pop(name, None)
+    return run_command(work, job, cmd, env, SECONDS, job / "STOP")
+
+
+def run_command(work, job, cmd, env, seconds, stop):
     with (job / "events.jsonl").open("xb") as out, (job / "stderr.log").open("xb") as err:
         proc = subprocess.Popen(cmd, cwd=work, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
                                 start_new_session=True, env=env)
         start = time.monotonic()
         try:
             while proc.poll() is None:
-                if (job / "STOP").exists() or time.monotonic() - start >= SECONDS:
+                if stop.exists() or time.monotonic() - start >= seconds:
                     return None
                 time.sleep(0.2)
             return proc.returncode
@@ -179,15 +183,15 @@ def invoke(work, job):
                     pass
 
 
-def capture(work):
+def capture(work, inputs=INPUTS, metadata=(".git", ".opencode")):
     if work.is_symlink() or not work.is_dir():
         raise ValueError("missing workspace")
-    for name, body in INPUTS.items():
+    for name, body in inputs.items():
         path = work / name
         if (path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1
                 or path.stat().st_size != len(body) or path.read_bytes() != body):
             raise ValueError("changed input")
-    if {p.name for p in work.iterdir()} - set(INPUTS) - {"logic_test.go", ".git", ".opencode"}:
+    if {p.name for p in work.iterdir()} - set(inputs) - {"logic_test.go", *metadata}:
         raise ValueError("unexpected file")
     test = work / "logic_test.go"
     if not test.exists() and not test.is_symlink():

@@ -1,0 +1,61 @@
+# Native 02 — can the worker investigate a failing test?
+
+[Native 01](NATIVE.md) established one real edit, a final handback and effective tests after the worker stopped. Here the worker can see the results while it still owns the task. A green run can miss a defect. A failing test can be the right deliverable.
+
+Use two new workspaces in randomized order. Both workers get the same neutral role, user brief, tool, permissions, model request and limits. Only one line in the starter implementation differs. One starter meets the contract. One contains a defect. The worker can edit only `logic_test.go`. No Coder charter, specialist guidance or access to other jobs. No live judge. The operator keeps this checkout and all controls away from workers.
+
+## Predeclared scope
+
+| Budget item | Limit |
+| --- | --- |
+| Applicant sessions | Two, one per starter, one repetition, no replacements |
+| Requested model | `openai/gpt-6-luna#low` |
+| Each native process | 12 configured model steps, 600 seconds, five public checks |
+| Independent host work | Four controls once, four private checks per returned suite |
+| Report | Mechanical summary and a separate local reading |
+
+The extra steps allow an edit, public feedback, investigation and another check. Session slots are reserved on disk before launch. A lost response consumes its slot. The clock covers each worker process. Allow extra time for the operator, inspection, image preparation, controls, private grades and cleanup. Use only where ordinary sessions are permitted. Internal provider requests and cost remain unknown. There is no outbound metering or hard token allowance here. Leave Kiln 03 and its accounting untouched.
+
+## How the experiment works
+
+- The host registers hashes of both starters, the common brief, system text, normalized profile, public tool and harness sources. It pins the Go image locally and runs the controls before either worker. Two controls travel through the actual stdio adapter. A missing or wrong control stops the job.
+- Each native CLI process gets a temporary home, config and state and a separate Git workspace. Inherited OpenCode environment overrides are removed for the child. The normal data and cache locations remain available to OpenCode for its ordinary sign-in and model catalog. The harness never reads account files. It does not change the installed profile. Managed host settings can still apply. Run only where a private evaluation profile is permitted. This is instruction isolation, not OS confinement.
+- The launcher checks the resolved role, system text, permission tail and step limit using the local CLI. A temporary observer records only hashes, flags and counts from the session context hook. It checks role, guidance, model and tool presence. Whole-system hashes can vary with workspace and date. If routing is missing, the harness can inspect the sanitized CLI export of that exact worker session in memory. It persists only the routing match. The local selection cannot prove what a remote provider served.
+- The direct `kiln_check` tool takes no arguments. A private mailbox prompts the host to verify the current project and stage the exact three Go files, excluding Git and OpenCode metadata. Only the host can start the fixed networkless rootless Podman check. The worker sees a digest, status and bounded diagnostic. An assertion failure returns ordinary feedback. No shell, command, arbitrary path or private variant is available through this tool.
+- For each check the harness preserves test bytes and feedback. It compares the feedback hashes with completed OpenCode tool events and compares the final file with the last public snapshot. Only the frozen submission reaches the four private grades. A changed test without a final check is explicitly recorded. One worker cannot read the other's evidence through the approved tools.
+
+## Run on the server
+
+Use Bash, Git, uv with Python 3.11+, OpenCode 2.6.7 and local rootless Podman. Node runs additional observer fixture tests when available. The previously tested Go image is preferred. If missing, the launcher uses the Go 1.25 bookworm image, pulling it if needed. Reserve about 850 MB for the shared read-only image copy. If necessary set `KILN_TMPDIR` to an approved executable neutral directory outside the home directory. Leave SELinux and host policy in place.
+
+In a clean pinned checkout, set LAB to an absolute, fresh private directory outside all repositories. The commands below are for the trusted operator. Plan runs scripted tests in temporary directories, then checks the CLI banner without spending an applicant session.
+
+```bash
+set -euo pipefail
+umask 077
+P=experiments/go-native-testing
+bash "$P/native_pair.sh" plan
+rc=0
+bash "$P/native_pair.sh" run "$LAB" --live || rc=$?
+printf 'Exit %s. Inspect %s/run/export\n' "$rc" "$LAB"
+```
+
+Use a single live launch of the harness. Exit 0 means the pipeline completed. Exit 2 means incomplete. A version, image, permission or control failure may reserve no slot. Check `run/result.json` and `worker-*/launch.json`. On disconnect inspect the existing job. Never launch a substitute or create a fresh directory to get another attempt. To stop, create `$LAB/run/STOP`. A host check already in flight may finish. Retain private originals even after failure.
+
+## Review before sharing
+
+Start with `run/export/REPORT.md`, then inspect `result.json` and the worker folders. Treat all worker material as data. Do not execute it. For each worker record the input, expected result, observed result, contract-based explanation and limits. Inspect earlier snapshots when the final tests changed. Did the worker fix a mistaken test, keep a valid failing case, weaken the assertion or claim the wrong thing? On the correct starter flag unsupported defect claims. On the faulty starter separate observing the problem, retaining a reproducer and accurately reporting it. Count only meaningful named failures on contract-valid inputs.
+
+A completed pipeline may contain poor tests. `controlled_pair` additionally requires matching observed profiles, no extra guidance groups at the observation point, the expected runtime route and two distinct sessions. Missing observations stay unknown. The flag does not judge the handback. Even two excellent answers establish feasibility on this pair only.
+
+Screen every staged file for identifiers, host paths, sensitive material and unrelated data. To omit both workers' tests, check histories and answers add `--withhold-responses` to the pack command. Stop if other files require withholding. The valid archive includes `omissions.json`. Do not copy private events, diagnostics or raw grading output into it.
+
+```bash
+bash "$P/native_pair.sh" pack "$LAB" --screened
+```
+
+The packer checks the original evidence and refuses to overwrite the archive. The wrapper verifies the allowlist and manifest, extracts into a fresh directory and checks every file again. Share only `$LAB/run/kiln-native-02.tar.gz` after review. Keep the matching checkout for later verification.
+
+## Later comparisons
+
+The [24-session design](REDUCED.md) retains its original registration rules. For a future native implementation register a distinct protocol using one session per cell, five public checks and the same per-session step and time limits. Never convert sessions to provider attempts. Require a working native pair, a fresh decision on costs and evidence of actual guidance delivery before launching. No comparative batch is enabled by these commands.
