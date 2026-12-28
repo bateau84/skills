@@ -48,6 +48,22 @@ def project(root, source):
     return work
 
 
+def inspect_profile(root, source):
+    """Use the same project, isolated profile and local CLI in plan and live checks."""
+    work = project(root, source)
+    env, directory, hashes = host.profile(root, work)
+    agent_hash = host.debug_agent(work, env)
+    host.check_profile(directory, hashes)
+    if smoke.capture(work, host.inputs(source)) is not None:
+        raise ValueError("unexpected starter tests")
+    return work, env, directory, hashes, agent_hash
+
+
+def check_profile():
+    with tempfile.TemporaryDirectory(dir="/tmp", prefix="kiln-plan-") as tmp:
+        return inspect_profile(Path(tmp), starter("correct"))[-1]
+
+
 def controls(folder, image):
     """Use the worker-facing adapter for both starter controls, outside applicant contexts."""
     runs = {}
@@ -175,13 +191,8 @@ def run_cell(job, folder, cell, image, registration_hash):
     source = starter(variant)
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="kiln-work-") as tmp:
         root = Path(tmp)
-        work = project(root, source)
-        env, directory, hashes = host.profile(root, work)
         cell["stage"] = "agent inspection"
-        cell["agent_sha256"] = host.debug_agent(work,env)
-        host.check_profile(directory, hashes)
-        if smoke.capture(work,host.inputs(source)) is not None:
-            raise ValueError("unexpected starter tests")
+        work, env, directory, hashes, cell["agent_sha256"] = inspect_profile(root, source)
         checker = host.PublicChecks(work, folder, image, source)
         cell["checks"] = checker.records
         cmd = ["opencode","run","--standalone","--format","json","--agent",host.AGENT,
@@ -224,11 +235,55 @@ def run_cell(job, folder, cell, image, registration_hash):
     cell["stage"] = cell["pipeline"] = disposition(cell)
 
 
-def run(job):
-    job.mkdir(mode=0o700)
-    order = list(VARIANTS)
-    secrets.SystemRandom().shuffle(order)
+def continuation(job, previous, expected_sha256):
+    """Only a first-assignment profile stop with both original slots unused qualifies."""
+    previous = Path(previous).absolute()
+    require = archive.require
+    require(previous.is_dir() and not previous.is_symlink()
+            and job == previous.with_name(previous.name + "-continuation") / "run",
+            "use the single continuation directory beside the original lab")
+    old = previous / "run"
+    require(old.is_dir() and not old.is_symlink(), "missing original run")
+    bundle = archive.read(old / "kiln-native-02.tar.gz")
+    require(smoke.sha(bundle) == expected_sha256, "wrong original archive")
+    files = archive.members(bundle)
+    for name in ("registration.json", "result.json"):
+        require(archive.read(old / name) == files[name], "original evidence changed")
+    parent = json.loads(files["registration.json"])
+    result = json.loads(files["result.json"])
+    order = parent["order"]
     reg = registration(order)
+    # Only the runner, profile inspection and packaging code may have changed.
+    sources = dict(reg["sources"])
+    for name in ("native_pair.py", "native_pair_host.py", "native_pair_archive.py"):
+        sources[name] = parent["sources"][name]
+    require(sorted(order) == sorted(VARIANTS) and parent == dict(reg, sources=sources)
+            and smoke.sha(files["registration.json"]) == result["registration_sha256"],
+            "original assignment or budget differs")
+    require(result["pipeline"] == "incomplete" and result["reserved"] == 0
+            and result["stage"] == "assignment 1" and result.get("exception") == "ValueError"
+            and result["cells"] == [dict(variant=order[0], reserved=0, pipeline="incomplete",
+                                         checks=[], stage="agent inspection")],
+            "original run was not an unused first profile stop")
+    first = old / "worker-1"
+    require(not first.is_symlink() and archive.read(first / "cell.json") == archive.encode(result["cells"][0])
+            and not any(os.path.lexists(p) for p in (first / "launch.json", first / "events.jsonl",
+                                                      old / "worker-2", old / "STOP")),
+            "original worker state does not permit continuation")
+    reg["continuation"] = dict(archive_sha256=expected_sha256,
+                               registration_sha256=result["registration_sha256"],
+                               opencode=result["opencode"], image=result["image"])
+    return reg
+
+
+def run(job, continue_from=None):
+    if continue_from:
+        reg = continuation(job, *continue_from)
+    else:
+        order = list(VARIANTS)
+        secrets.SystemRandom().shuffle(order)
+        reg = registration(order)
+    job.mkdir(mode=0o700)
     smoke.write(job/"registration.json",reg)
     key = smoke.sha((job/"registration.json").read_bytes())
     start = time.monotonic()
@@ -240,6 +295,10 @@ def run(job):
         result["opencode"] = smoke.opencode_version()
         result["stage"] = "Go image check"
         result["image"] = study.image_id()
+        if continue_from:
+            result["stage"] = "original runtime check"
+            archive.require(all(result[k] == reg["continuation"][k] for k in ("opencode", "image")),
+                            "OpenCode version or Go image changed since the original run")
         result["stage"] = "Go and public tool controls"
         print("Checking the grader and both public feedback paths before launching.", flush=True)
         control = job/"control"
@@ -247,7 +306,7 @@ def run(job):
         result["control"] = controls(control,result["image"])
         if result["control"]["outcome"] != "effective":
             return result
-        for number,variant in enumerate(order,1):
+        for number,variant in enumerate(reg["order"],1):
             if (job/"STOP").exists():
                 result["stage"] = "operator stop"
                 break
@@ -284,22 +343,28 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
-    subs.add_parser("plan").add_argument("--check-version",action="store_true")
+    plan_parser = subs.add_parser("plan")
+    plan_parser.add_argument("--check-version",action="store_true")
+    plan_parser.add_argument("--check-profile",action="store_true")
     for name,flag in (("run","--live"),("pack","--screened")):
         p = subs.add_parser(name)
         p.add_argument("job",type=Path)
         p.add_argument(flag, action="store_true", required=True)
         if name=="pack":
             p.add_argument("--withhold-responses",action="store_true")
+        else:
+            p.add_argument("--continue-from", nargs=2, metavar=("ORIGINAL_LAB", "ARCHIVE_SHA256"))
     subs.add_parser("verify").add_argument("archive",type=Path)
     args = parser.parse_args()
     if args.action=="plan":
         plan = dict(budget=BUDGET, model=host.MODEL, live_calls=0)
-        if args.check_version:
+        if args.check_version or args.check_profile:
             plan["opencode"] = smoke.opencode_version()
+        if args.check_profile:
+            plan["resolved_agent_sha256"] = check_profile()
         print(json.dumps(plan,indent=2))
     elif args.action=="run":
-        result = run(args.job.absolute())
+        result = run(args.job.absolute(), args.continue_from)
         print(json.dumps({k:result[k] for k in ("pipeline","controlled_pair","stage","reserved","elapsed_seconds")}))
         return 0 if result["pipeline"]=="complete" else 2
     else:

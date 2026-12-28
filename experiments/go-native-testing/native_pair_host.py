@@ -25,6 +25,9 @@ SYSTEM = ("KILN_NATIVE_02. Complete this one Go test assignment. "
           "Use kiln_check with no arguments to run your current tests against the provided code. "
           "The host runs the check for you. You have up to five public checks.")
 RULES = [*smoke.RULES, {"action": TOOL, "resource": "*", "effect": "allow"}]
+# OpenCode 2.6.7's browser plugin appends this pair during agent configuration.
+BROWSER_DENIALS = [{"action": "browser", "resource": "*", "effect": "deny"},
+                   {"action": "skill", "resource": "browser", "effect": "deny"}]
 
 
 def config(python="<python>", bridge="<bridge>", endpoint="<endpoint>"):
@@ -73,9 +76,12 @@ def debug_agent(work, env):
         stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60))
     role = next((item for item in data if item.get("id") == AGENT), {})
     if (role.get("system") != SYSTEM or role.get("steps") != STEPS
-            or role.get("mode") != "primary" or role.get("instructions")
-            or role.get("permissions", [])[-len(RULES):] != RULES):
-        raise ValueError("effective agent, instructions, steps or permission rules differ")
+            or role.get("mode") != "primary" or role.get("instructions")):
+        raise ValueError("effective agent, instructions or steps differ")
+    permissions = role.get("permissions")
+    if not isinstance(permissions, list) or not any(
+            permissions[-len(tail):] == tail for tail in (RULES, RULES + BROWSER_DENIALS)):
+        raise ValueError("effective permission rules differ from the permitted agent profiles")
     return smoke.sha(json.dumps({k: role[k] for k in ("id", "system", "steps", "permissions")},
                                 sort_keys=True).encode())
 

@@ -7,12 +7,14 @@ py=(uv run --no-project python -I -B)
 runner=("${py[@]}" "$p/native_pair.py")
 case "${1:-}" in
   plan)
-    for test in "$p"/test_native*.py; do "${py[@]}" "$test"; done
-    "${runner[@]}" plan --check-version
+    echo "Running offline tests with scripted workers."
+    for test in "$p"/test_native*.py; do "${py[@]}" "$test" >/dev/null; done
+    echo "Inspecting the installed OpenCode version and isolated agent. No applicant will run."
+    "${runner[@]}" plan --check-profile
     exit 0
     ;;
   run|pack) ;;
-  *) echo "Usage: bash native_pair.sh plan | run PRIVATE_DIR --live | pack PRIVATE_DIR --screened [--withhold-responses]" >&2; exit 2 ;;
+  *) echo "Usage: bash native_pair.sh plan | run PRIVATE_DIR --live [--continue-from ORIGINAL_LAB ARCHIVE_SHA256] | pack PRIVATE_DIR --screened [--withhold-responses]" >&2; exit 2 ;;
 esac
 lab=${2:?supply a private parent directory}
 [[ "$lab" = /* && -d "$lab" && ! -L "$lab" && -O "$lab" && $(stat -c %a "$lab") == 700 ]] || {
@@ -20,7 +22,7 @@ lab=${2:?supply a private parent directory}
 }
 job="$lab/run"
 if [[ "$1" = run ]]; then
-  [[ $# = 3 && "$3" = --live && ! -e "$job" && ! -L "$job" ]] || {
+  [[ ( $# = 3 || ( $# = 6 && "$4" = --continue-from ) ) && "$3" = --live && ! -e "$job" && ! -L "$job" ]] || {
     echo "Supply --live once. Never overwrite or repeat an existing job." >&2; exit 2;
   }
   pod=(podman --remote=false)
@@ -33,7 +35,7 @@ if [[ "$1" = run ]]; then
     fi
   fi
   printf 'Native 02 evidence %s\n' "$job"
-  exec env -u KILN_ROOTS GO_IMAGE="$image" TMPDIR="${KILN_TMPDIR:-/var/tmp}" "${runner[@]}" run "$job" --live
+  exec env -u KILN_ROOTS GO_IMAGE="$image" TMPDIR="${KILN_TMPDIR:-/var/tmp}" "${runner[@]}" run "$job" "${@:3}"
 fi
 [[ "${3:-}" == --screened ]] || { echo "Review the staged export before packaging." >&2; exit 2; }
 "${runner[@]}" pack "$job" "${@:3}"

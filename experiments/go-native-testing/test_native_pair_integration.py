@@ -29,6 +29,10 @@ config = json.loads((directory/"opencode.json").read_bytes())
 agent = config["default_agent"]
 role = config["agents"][agent]
 if args == ["debug", "agents", "--standalone"]:
+    role["permissions"].extend([
+        dict(action="browser", resource="*", effect="deny"),
+        dict(action="skill", resource="browser", effect="deny"),
+    ])
     print(json.dumps([dict(role, id=agent)]))
     sys.exit()
 
@@ -115,6 +119,87 @@ class NativePairIntegration(unittest.TestCase):
         self.enterContext(patch.object(pair.study, "image_id", return_value="e"*64))
         self.enterContext(patch.object(pair.study.neutral, "host_names", return_value={"example-machine"}))
         self.go = self.enterContext(patch.object(pair.study, "run_go", side_effect=scripted_go))
+
+    def stopped(self):
+        lab = self.job.parent / "original"
+        lab.mkdir()
+        old = lab / "run"
+        with patch.object(pair.host, "debug_agent", side_effect=ValueError("unexpected permission tail")):
+            result = pair.run(old)
+        self.assertEqual((result["reserved"], result["cells"][0]["stage"]), (0, "agent inspection"))
+        bundle = pair.archive.pack(old)
+        new = lab.with_name(lab.name + "-continuation")
+        new.mkdir()
+        self.go.reset_mock()
+        return new / "run", (lab, pair.smoke.sha(bundle.read_bytes()))
+
+    def test_plan_inspects_real_profile_path_without_worker_or_go_calls(self):
+        with patch.object(pair.smoke, "run_command", side_effect=AssertionError):
+            self.assertEqual(len(pair.check_profile()), 64)
+        self.assertFalse(self.job.exists())
+        self.go.assert_not_called()
+
+    def test_unused_slots_continue_once_in_original_order_and_pack(self):
+        job, parent = self.stopped()
+        old = parent[0] / "run"
+        original = (old/"registration.json").read_bytes()
+        with patch.object(pair.secrets.SystemRandom, "shuffle", side_effect=AssertionError):
+            result = pair.run(job, parent)
+        self.assertEqual((result["controlled_pair"], result["reserved"]), (True, 2))
+        reg = json.loads((job/"registration.json").read_bytes())
+        self.assertEqual(reg["order"], json.loads(original)["order"])
+        self.assertEqual(reg["continuation"]["archive_sha256"], parent[1])
+        self.assertEqual(reg["continuation"]["registration_sha256"], pair.smoke.sha(original))
+        self.assertEqual(pair.archive.verify(pair.archive.pack(job),pair.registration,pair.disposition), result)
+        self.assertEqual((old/"registration.json").read_bytes(), original)
+        with self.assertRaises(FileExistsError):
+            pair.run(job, parent)
+        with self.assertRaisesRegex(ValueError, "single continuation"):
+            pair.run(self.job, parent)
+        self.assertEqual(self.go.call_count, 16)
+
+    def test_rejects_changed_archive_or_evidence_of_prior_launch(self):
+        job, parent = self.stopped()
+        with self.assertRaisesRegex(ValueError, "wrong original archive"):
+            pair.run(job, (parent[0], "0"*64))
+        old = parent[0] / "run"
+        for marker in ("worker-1/launch.json", "worker-1/events.jsonl", "worker-2", "STOP"):
+            with self.subTest(marker=marker):
+                (old/marker).touch()
+                with self.assertRaisesRegex(ValueError, "worker state"):
+                    pair.run(job, parent)
+                (old/marker).unlink()
+        (old/"result.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "evidence changed"):
+            pair.run(job, parent)
+        self.assertFalse(job.exists())
+        self.go.assert_not_called()
+
+    def test_runtime_change_stops_before_any_continuation_calls_and_packs(self):
+        job, parent = self.stopped()
+        with patch.object(pair.study, "image_id", return_value="f"*64):
+            result = pair.run(job, parent)
+        self.assertEqual((result["stage"], result["reserved"]), ("original runtime check", 0))
+        self.go.assert_not_called()
+        self.assertEqual(pair.archive.verify(pair.archive.pack(job), pair.registration, pair.disposition), result)
+
+    def test_rejects_changed_budget(self):
+        job, parent = self.stopped()
+        with patch.dict(pair.BUDGET, {"sessions": 3}):
+            with self.assertRaisesRegex(ValueError, "assignment or budget"):
+                pair.run(job, parent)
+        self.go.assert_not_called()
+
+    def test_rejects_earlier_reservations_even_with_valid_digest(self):
+        job = self.job.parent / "started" / "run"
+        job.parent.mkdir()
+        (self.job.parent/"fail-second").touch()
+        result = pair.run(job)
+        self.assertEqual(result["reserved"], 2)
+        new = job.parent.with_name(job.parent.name + "-continuation") / "run"
+        with self.assertRaisesRegex(ValueError, "unused first profile stop"):
+            pair.run(new, (job.parent, pair.smoke.sha(pair.archive.pack(job).read_bytes())))
+        self.assertFalse(new.exists())
 
     def test_two_sessions_real_bridge_replay_and_archive(self):
         job = self.job

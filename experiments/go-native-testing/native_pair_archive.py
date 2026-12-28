@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import tarfile
 import tempfile
 
@@ -47,7 +48,7 @@ def report(result):
     lines = ["# Kiln Native 02 — public Go verification", "",
              f"The host reserved {result['reserved']} of two worker sessions. "
              f"{count} of two assignments completed the edit, check, handback and grading sequence.",
-             "", "Each worker received the same brief and a different starter. A failing assertion "
+             "", "The two assignments share a brief and use different starters. A failing assertion "
              "can be the right result. The mechanical grade describes the frozen tests. "
              "Read the handback to assess the worker's explanation.", ""]
     if result["pipeline"] != "complete":
@@ -107,7 +108,15 @@ def report(result):
 
 
 def required(reg,result):
-    files = {"registration.json":encode(reg), "result.json":encode(result), "REPORT.md":report(result),
+    summary = report(result)
+    if "continuation" in reg:
+        parent = reg["continuation"]
+        summary += ("\n## Original preflight\n\n"
+                    "Agent inspection stopped before either reservation. The original order and two "
+                    "unused slots carry forward. Verify the original archive separately.\n\n"
+                    f"Original archive SHA-256 `{parent['archive_sha256']}`\n\n"
+                    f"Original registration SHA-256 `{parent['registration_sha256']}`\n").encode()
+    files = {"registration.json":encode(reg), "result.json":encode(result), "REPORT.md":summary,
              "brief.txt":BRIEF.encode(), "go.mod":study.MODULE}
     for i,c in enumerate(result["cells"],1):
         files[f"worker-{i}/logic.go"] = starter(c["variant"])
@@ -164,7 +173,17 @@ def validate(files, registration, disposition):
     reg = json.loads(files["registration.json"])
     result = json.loads(files["result.json"])
     cells = result["cells"]
-    require(sorted(reg["order"]) == ["correct","faulty"] and reg == registration(reg["order"])
+    expected_reg = registration(reg["order"])
+    if "continuation" in reg:
+        parent = reg["continuation"]
+        require(set(parent) == {"archive_sha256","registration_sha256","image","opencode"}
+                and all(re.fullmatch("[0-9a-f]{64}", parent[k])
+                        for k in ("archive_sha256","registration_sha256","image"))
+                and re.fullmatch(r"2\.\d+\.\d+", parent["opencode"])
+                and (not cells or all(parent[k] == result[k] for k in ("opencode","image"))),
+                "invalid original run reference or runtime")
+        expected_reg["continuation"] = parent
+    require(sorted(reg["order"]) == ["correct","faulty"] and reg == expected_reg
             and smoke.sha(files["registration.json"]) == result["registration_sha256"],
             "different registration or harness revision")
     require(len(cells)<=2 and [c["variant"] for c in cells]==reg["order"][:len(cells)]
@@ -255,9 +274,9 @@ def pack(job, withhold=False):
     return dest
 
 
-def verify(path,registration,disposition):
+def members(bundle):
     files = {}
-    with tarfile.open(path,"r:gz") as archive:
+    with tarfile.open(fileobj=io.BytesIO(bundle), mode="r:gz") as archive:
         for member in archive:
             name = member.name.removeprefix(PREFIX)
             require(member.isfile() and member.name==PREFIX+name and name not in files
@@ -265,4 +284,8 @@ def verify(path,registration,disposition):
                     and not name.startswith("/"),"unexpected archive member")
             files[name] = archive.extractfile(member).read()
     require(files.pop("SHA256SUMS",None)==smoke.checksums(files),"invalid manifest")
-    return validate(files,registration,disposition)
+    return files
+
+
+def verify(path,registration,disposition):
+    return validate(members(read(path, 40*LIMIT)),registration,disposition)

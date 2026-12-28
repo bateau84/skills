@@ -45,6 +45,31 @@ class Pair(unittest.TestCase):
         with self.assertRaises(ValueError):
             host.check_profile(directory,hashes)
 
+    def test_opencode_267_browser_denials_preserve_resolved_hash(self):
+        role = dict(host.config()["agents"][host.AGENT], id=host.AGENT)
+        role["permissions"] = [{"action":"read","resource":"*","effect":"allow"}, *host.RULES,
+                               {"action":"browser","resource":"*","effect":"deny"},
+                               {"action":"skill","resource":"browser","effect":"deny"}]
+        resolved = {k: role[k] for k in ("id", "system", "steps", "permissions")}
+        with patch.object(subprocess,"check_output",return_value=json.dumps([role])):
+            self.assertEqual(host.debug_agent(self.work,{}),
+                             smoke.sha(json.dumps(resolved,sort_keys=True).encode()))
+
+    def test_agent_rejects_changed_rules_and_unrecognized_suffixes(self):
+        browser = dict(action="browser",resource="*",effect="deny")
+        skill = dict(action="skill",resource="browser",effect="deny")
+        role = dict(host.config()["agents"][host.AGENT], id=host.AGENT)
+        for rules in (None, [browser,skill], host.RULES[1:]+[browser,skill],
+                      host.RULES+[browser], host.RULES+[skill,browser],
+                      host.RULES+[dict(browser,effect="allow"),skill],
+                      host.RULES+[browser,dict(skill,effect="ask")],
+                      host.RULES+[browser,dict(skill,resource="*")],
+                      host.RULES+[browser,skill,dict(action="shell",resource="*",effect="deny")]):
+            with self.subTest(rules=rules), patch.object(
+                    subprocess,"check_output",return_value=json.dumps([dict(role,permissions=rules)])):
+                with self.assertRaisesRegex(ValueError,"permission"):
+                    host.debug_agent(self.work,{})
+
     def test_model_evidence_and_no_broad_export(self):
         raw = b'{"sessionID":"ses_example"}'
         info = dict(id="ses_example")
