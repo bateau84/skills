@@ -68,12 +68,16 @@ class NativeGo(unittest.TestCase):
                 bad[i] = other
                 self.assertNotEqual(outcome(bad), "effective")
 
+    @patch.object(study.neutral, "unpack")
     @patch.object(subprocess, "run")
-    def test_timeout_removes_only_named_container(self, run):
+    def test_timeout_removes_only_named_container(self, run, unpack):
         run.side_effect = [subprocess.TimeoutExpired("podman", 120), None]
-        self.assertEqual(study.run_go("image", b"", b"")["status"], "inconclusive")
+        self.assertEqual(study.run_go("a" * 64, b"", b"")["status"], "inconclusive")
         cmd, cleanup = [call.args[0] for call in run.call_args_list]
+        unpack.assert_called_once()
         self.assertIn("--network=none", cmd)
+        self.assertIn("--no-hosts", cmd)
+        self.assertIn("--rootfs", cmd)
         self.assertEqual(cleanup[-1], cmd[cmd.index("--name")+1])
 
 

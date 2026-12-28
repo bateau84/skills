@@ -1,5 +1,7 @@
 # Do Go testing skills help when a worker can run the tests?
 
+Start with [one native operational evaluation](NATIVE.md). The [reduced comparison](REDUCED.md) is a separate offline design. Neither consumes the earlier trial registration.
+
 For the separate skill economy and repair experiment, use [Kiln 03](KILN03.md). The protocol below remains the original study.
 
 Measure whether the tests distinguish a correct implementation from plausible wrong ones. Earlier answer-only results motivated this experiment. They use different tasks and execution conditions, so keep their counts separate.
@@ -20,6 +22,10 @@ Freeze the schedule, model, settings, skill hashes and local Go image ID before 
 
 Use Python 3.11+ and rootless Podman on Linux. Set `TASKS` to a new private path. Keep everything outside the workspaces except the files explicitly supplied below.
 
+Checks use a read-only, unpacked image to keep the host user's container storage path out of mount information. Allow about 850 MB for the Go image. Use a trusted pinned image with explicit, single-line `KEY=value` environment entries. On SELinux systems the image directory needs the [label required by Podman](https://docs.podman.io/en/latest/markdown/podman-run.1.html#rootfs).
+
+Each process creates and removes its own copy unless `KILN_ROOTS` points to a dedicated host-owned directory with mode 0700. Use a path free of host names and outside all applicant workspaces. Remove the directory after its last container stops. If the copy is altered or incomplete, stop its users and prepare a fresh one.
+
 ```bash
 P=experiments/go-native-testing
 py=(uv run --no-project python -I -B)
@@ -32,7 +38,7 @@ export GO_IMAGE
 "${py[@]}" "$P/study.py" controls
 ```
 
-Keep the controls JSON. Require both correct implementations to pass and both mutants to fail for each task before spending model calls. These scripts never contact a provider. The operator launches native sessions separately.
+Keep the controls JSON. Require both correct implementations to pass and both mutants to fail for each task before spending model calls. The original study.py commands below do not contact a provider. The operator launches native sessions separately.
 
 For each cell send only `$TASKS/$task/brief.md` as the assignment. Copy `$TASKS/$task/repo` into its own empty workspace. Only `logic_test.go` may be added. No Git metadata, hidden files or links. Relay public checks through the coordinator. Never mount this study or the other tasks into an applicant session.
 

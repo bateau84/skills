@@ -8,8 +8,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import neutral
 
 
 MODULE = b"module studio.example/sample\n\ngo 1.22\n"
@@ -196,6 +200,9 @@ def image_id():
 
 
 def run_go(image, source, tests, public=False):
+    """Applicants' tests run here and public output goes back, so hide the host's names."""
+    parent = neutral.shared_folder()
+    neutral.unpack(image, parent)
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w") as archive:
         for name, body in (("go.mod", MODULE), ("logic.go", source), ("logic_test.go", tests)):
@@ -203,12 +210,12 @@ def run_go(image, source, tests, public=False):
             item.size = len(body)
             archive.addfile(item, io.BytesIO(body))
     tag = "native-go-" + uuid.uuid4().hex
-    cmd = [*POD, "run", "-i", "--rm", "--pull=never", "--name", tag,
+    cmd = [*POD, "run", "-i", "--rm", "--name", tag, *neutral.options(image, parent),
            "--read-only", "--network=none", "--http-proxy=false", "--cap-drop=all", "--user=65534:65534",
            "--security-opt=no-new-privileges", "--memory=1g", "--pids-limit=128", "--cpus=2",
            "--tmpfs=/tmp:rw,exec,size=640m,mode=1777", "-e", "HOME=/tmp", "-e", "GOPROXY=off",
            "-e", "CGO_ENABLED=0", "-e", "GOTOOLCHAIN=local", "-e", "GOMAXPROCS=2",
-           image, "sh", "-ec", "mkdir /tmp/module; cd /tmp/module; tar xf -; "
+           *neutral.run_from(image, parent), "sh", "-ec", "mkdir /tmp/module; cd /tmp/module; tar xf -; "
            "rc=0; go test -count=1 -timeout=10s -json . > /tmp/events 2>&1 || rc=$?; "
            "head -c 1048576 /tmp/events; exit $rc"]
     try:
@@ -228,17 +235,21 @@ def run_go(image, source, tests, public=False):
 def grade(image, task, tests):
     runs = {name: run_go(image, source, tests) for name, source in task.sources().items()}
     states = {k: v["status"] for k, v in runs.items()}
+    return {"outcome": outcome(states), "runs": runs, "test_sha256": hashlib.sha256(tests).hexdigest()}
+
+
+def outcome(states):
+    faults = states.keys() - {"public", "alternative"}
     if "inconclusive" in states.values():
-        outcome = "inconclusive"
+        return "inconclusive"
     elif any(states[k] != "passed" for k in ("public", "alternative")):
-        outcome = "invalid-suite"
-    elif any(states[k] not in ("passed", "failed") for k in task.faults):
-        outcome = "unscorable"
-    elif all(states[k] == "failed" for k in task.faults):
-        outcome = "effective"
+        return "invalid-suite"
+    elif any(states[k] not in ("passed", "failed") for k in faults):
+        return "unscorable"
+    elif all(states[k] == "failed" for k in faults):
+        return "effective"
     else:
-        outcome = "missed"
-    return {"outcome": outcome, "runs": runs, "test_sha256": hashlib.sha256(tests).hexdigest()}
+        return "missed"
 
 
 def main():
