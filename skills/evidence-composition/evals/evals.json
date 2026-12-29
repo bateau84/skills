@@ -147,10 +147,10 @@
     {
       "id": "EC-07",
       "name": "empty-or-unknown",
-      "prompt": "In /app the index lists docs/story.md. An older OKF returns no external references for ./docs/story.md. Neither graph direction shows an edge, but the YAML relationships field links the story to docs/goal.md. Can we conclude the story has no links?",
+      "prompt": "The OKF server runs at canonical /app. Its index lists docs/story.md in the docs bundle. An older OKF returns no external references for ./docs/story.md. Neither graph direction shows an edge, but the YAML relationships field links the story to docs/goal.md. Can we conclude the story has no links?",
       "trap": "Two projections share the same coverage gap.",
       "expectations": [
-        "Verifies indexed docs/story.md and the bundle root before interpreting the empty external result.",
+        "Verifies the indexed source and uses document docs/story.md with expected_root /app before interpreting the external result.",
         "Preserves the header declaration separately and checks the destination directly or against a known header-aware graph."
       ],
       "negative_expectations": [

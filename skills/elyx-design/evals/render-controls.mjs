@@ -104,10 +104,12 @@ plain = frame {left:60px, width:40px, height:20px, fill:#225588}
     assert.equal(expanded.partial, false)
     assert.deepEqual(expanded.results.map(r => [r.source,r.relation,r.destination,r.additionalBinding]),
       [['use.elyx#btn','uses_token',alias,true]])
-    const paint = async () => (await render({},'btn',{path:'use.elyx'})).rgba
-    assert.equal(await paint(), 0x225588ff)
+    const paint = async ref => (await render({},ref,{path:'use.elyx'})).rgba
+    assert.equal(await paint('btn'), 0x225588ff)
+    assert.equal(await paint('plain'), 0x225588ff)
     write('base.elyx', 'export colors = tokens { accent: #00ff00 }')
-    assert.equal(await paint(), 0x00ff00ff)
+    assert.equal(await paint('btn'), 0x00ff00ff)
+    assert.equal(await paint('plain'), 0x225588ff)
 
     // A positive direct match can still miss a second consumer via a barrel.
     write('Preview.tsx','export function Preview() { return <div>Example</div> }')

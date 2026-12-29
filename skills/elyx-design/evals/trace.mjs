@@ -3,7 +3,7 @@
 // The default mode exercises real Elyx with simulated MCP replies.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {accessSync, constants, statSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs'
+import {accessSync, constants, statSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs'
 import {resolve, join, delimiter} from 'node:path'
 
 const live = process.argv.includes('--live')
@@ -60,10 +60,11 @@ async function server(command) {
     return r.structuredContent ?? JSON.parse(r.content[0].text)
   }
 }
-const doc = 'progress.md', path = 'screen.elyx', symbol = 'bar'
+const indexedDoc = join('docs','progress.md') // native graph spelling
+const doc = 'docs/progress.md', path = 'screen.elyx', symbol = 'bar'
 const declaration = {document:doc,relation:'illustrated_by',path,symbol}
 const source = 'progress.js', fn = 'drawProgress'
-const okfFixture = async name => name === 'graph_concept' ? {file_path:doc} : {references:[declaration]}
+const okfFixture = async name => name === 'graph_concept' ? {file_path:indexedDoc} : {references:[declaration]}
 const draw = {file:source,symbol_name:fn,kind:'function',line:1}
 const codeFixture = async () => ({index_status:'fresh',definitions:[{...draw,file:'other.js'},draw]})
 // Older servers return [] for unknown documents and omit header edges.
@@ -72,12 +73,14 @@ async function checkDocuments(okf) {
   const empty = 'empty.md'
   assert.equal((await okf('graph_concept',{file_path:empty})).file_path,empty)
   const refs = document => okf('external_references',{expected_root:root,document})
+  await assert.rejects(okf('external_references',{expected_root:join(root,'docs'),document:doc}),
+    /expected_root differs/)
   assert.deepEqual((await refs(empty)).references,[])
-  for (const missing of ['missing.md','./'+empty]) {
+  for (const missing of ['missing.md','./'+empty,'progress.md']) {
     await assert.rejects(okf('graph_concept',{file_path:missing}),/concept not found/)
     if (requireHeaders) await assert.rejects(refs(missing),/concept not found/)
   }
-  const {outgoing} = await okf('graph_relationships',{file_path:doc})
+  const {outgoing} = await okf('graph_relationships',{file_path:indexedDoc})
   const {incoming} = await okf('graph_relationships',{file_path:empty})
   if (!outgoing?.length && !incoming?.length && !requireHeaders) {
     console.log('LIMIT: header edge absent in both graph directions. Read relationships in source.')
@@ -85,7 +88,7 @@ async function checkDocuments(okf) {
   }
   const forward = one(outgoing), reverse = one(incoming)
   assert.equal(forward.target,empty)
-  assert.equal(reverse.source,doc)
+  assert.equal(reverse.source,indexedDoc)
   for (const edge of [forward,reverse]) {
     assert.equal(edge.relationship_key,'related')
     assert.equal(edge.line,0)
@@ -108,7 +111,7 @@ function one(items) {
   return items[0]
 }
 async function trace(okf,code) {
-  assert.equal((await okf('graph_concept',{file_path:doc})).file_path,doc)
+  assert.equal((await okf('graph_concept',{file_path:indexedDoc})).file_path,indexedDoc)
   const refs = await okf('external_references',{expected_root:root,document:doc})
   const ref = one(refs.references.filter(r=>r.relation==='illustrated_by'))
   assert.deepEqual(ref,declaration)
@@ -139,6 +142,7 @@ try {
   cli('--create','.')
   write('package.json','{"type":"module"}')
   write('empty.md','---\ntype: Guide\ntitle: No external references\ndescription: Known empty control\ntags: [evaluation]\n---\nNo links.\n')
+  mkdirSync(join(root,'docs'))
   write(doc,`---
 type: Architecture
 title: Evaluation progress
