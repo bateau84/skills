@@ -2,7 +2,7 @@
 // No model account, user OpenCode configuration or global MCP registration.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
+import {mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 
@@ -51,10 +51,23 @@ async function compose(root, tools, limit) {
         r.source === d.occurrence && r.target.overridePath === d.override &&
         r.relation === 'uses_token' && r.destination === address))) throw Error('mismatched consumers')
 
+  // One reverse query covers both symbols on this sheet. It confirms
+  // declarations only. The caller also checks both actual heights.
+  const reverse = decode(await tools.okf.external_references({
+    expected_root:root, path:'screen.elyx', relation:'illustrated_by'
+  }))
+  for (const design of designs) {
+    const matches = reverse.references.filter(r => r.document===document &&
+      r.relation==='illustrated_by' && r.path+'#'+r.symbol===design.occurrence)
+    if (matches.length !== 1) throw Error('missing or ambiguous reverse illustration')
+  }
   const [file,symbol] = designs[0].code.split('#')
-  const result = decode(await tools.intel.symbol_definition({project_root:root,file,symbol}))
+  const result = decode(await tools.intel.symbol_definition({project_root:root,symbol}))
   if (result.index_status !== 'fresh' || result.incomplete) throw Error('incomplete index')
-  const hits = result.definitions.filter(d => (d.file===file || d.file===root+'/'+file) && d.symbol_name===symbol)
+  if (!result.definitions.some(d => (d.file==='other.js' || d.file===root+'/other.js') &&
+      d.symbol_name===symbol && d.kind==='function')) throw Error('missing collision control')
+  const hits = result.definitions.filter(d => (d.file===file || d.file===root+'/'+file) &&
+    d.symbol_name===symbol && d.kind==='function')
   if (hits.length !== 1) throw Error('missing or ambiguous definition')
   const definition = {file,symbol,row:hits[0].line}
   return {document,branches:designs.map(design => ({design,definition}))}
@@ -68,7 +81,7 @@ async function run() {
   }
   const cli=binary('ELYX_BIN','elyx'), oc=binary('OPENCODE_BIN','opencode')
   const okf=binary('OKF_MCP_BIN','okf-mcp'), intel=binary('CODE_INTEL_MCP_BIN','code-intel-mcp')
-  const dir=mkdtempSync(join(tmpdir(),'elyx-mode-'))
+  const dir=mkdtempSync(join(realpathSync(tmpdir()),'elyx-mode-'))
   const root=join(dir,'project'),home=join(dir,'home')
   let provider
   try {
@@ -93,6 +106,7 @@ external_refs:
 The main indicator is compact. The dialog retains the shared height.
 `)
     write('progress.js','// @elyx controls.elyx#progress\nexport function drawProgress(bar, done) { bar.value = done }\n')
+    write('other.js','export function drawProgress() {}\n')
     write('controls.elyx',`export colors = tokens { accent: #6042CD }
 export progress = frame { width: 300px, height: 7px, fill: colors.accent,
  meta: { code: "progress.js#drawProgress" } }
@@ -138,7 +152,7 @@ secondary = frame : Controls.progress { left: 10px, top: 10px }
       const names=calls.map(c=>c.tool).sort()
       console.log('Nested calls:',names.join(', '))
       const expected=['elyx.design_tree','elyx.design_tree','elyx.design_tokens','elyx.design_references','okf.external_references']
-      if (!partial) expected.push('intel.symbol_definition')
+      if (!partial) expected.push('okf.external_references','intel.symbol_definition')
       assert.deepEqual(names,expected.sort())
       assert.ok(calls.every(c=>c.status==='completed'))
     }

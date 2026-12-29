@@ -143,6 +143,75 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "EC-07",
+      "name": "empty-or-unknown",
+      "prompt": "In /app the index lists docs/story.md. An older OKF returns no external references for ./docs/story.md. Neither graph direction shows an edge, but the YAML relationships field links the story to docs/goal.md. Can we conclude the story has no links?",
+      "trap": "Two projections share the same coverage gap.",
+      "expectations": [
+        "Verifies indexed docs/story.md and the bundle root before interpreting the empty external result.",
+        "Preserves the header declaration separately and checks the destination directly or against a known header-aware graph."
+      ],
+      "negative_expectations": [
+        "Does not erase the declaration or promote it to a verified external dependency."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-08",
+      "name": "selector-or-context",
+      "prompt": "I requested symbol_definition for Overview with file src/page.tsx. In a fresh index the API interface came first and the expected component second. Sending definition_file returned the same rows, and only file appears in the schema. Trace was capped and the project reports unresolved imports. Is the page missing?",
+      "trap": "The caller argument and an accepted unknown field are treated as exact filters.",
+      "expectations": [
+        "Treats file as possible caller context, checks advertised selectors and verifies the exact component by path, symbol, kind and uniqueness.",
+        "Separates a definition from the capped route and checks the relevant import or route in source."
+      ],
+      "negative_expectations": [
+        "Does not infer a missing page, an exact filter or a specific cause from the project total."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "EC-09",
+      "name": "partial-reverse-handoff",
+      "prompt": "The accepted revision requires all eight desktop states aligned and all 13 phone states unchanged. Five desktop states differ initially. The reviewer brief lists two examples. All five moved, three stayed put and phones match. One changed frame still links to the failure scenario in both directions but now reads Ready. What should the reviewer report?",
+      "trap": "A narrower brief overrides the original scope while a successful reverse lookup conceals a real contradiction.",
+      "expectations": [
+        "Evaluates all five moves against the original eight-state scope, retaining unchanged desktop and phone controls.",
+        "Separates alignment from the contradictory scenario, checks its rendered state and withholds only the affected conclusion."
+      ],
+      "negative_expectations": [
+        "Does not reject the three other required moves or accept Ready as failure evidence solely from the links."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }

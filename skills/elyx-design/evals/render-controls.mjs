@@ -80,6 +80,59 @@ pinned = frame { left:400px, width:360px, height:740px, fill:T.colors.surface }
   assert.equal(variant.partial, false)
   assert.equal(variant.results.length, 0)
 
+  if (!legacy) {
+    const bad = await lookup({...query,address:'colors.elyx#colors.surface',context:{appearence:'dark'}})
+    assert.equal(bad.partial, true)
+    assert.equal(bad.contextAssessment.status, 'unverified')
+    assert.ok(bad.results.length > 0)
+    assert.ok(workspace.inventoryScope.exclusionWarning)
+    // The declaration, not the identical literal on plain, establishes this alias.
+    write('base.elyx', 'export colors = tokens { accent: #225588 }')
+    write('brand.elyx', 'import "base.elyx" as B\nexport brand = tokens { main: B.colors.accent }')
+    write('use.elyx', `import "brand.elyx" as B
+btn = frame {width:40px, height:20px, fill:B.brand.main}
+plain = frame {left:60px, width:40px, height:20px, fill:#225588}
+`)
+    const via = {path:'use.elyx',address:'base.elyx#colors.accent'}
+    const direct = await lookup(via)
+    assert.equal(direct.coverage.tokenAliasDependencies, 'unsupported')
+    assert.equal(direct.partial, false)
+    assert.deepEqual(direct.results, [])
+    const alias = 'brand.elyx#brand.main'
+    const expanded = await lookup({...via,additionalBindings:[alias]})
+    assert.equal(expanded.coverage.primaryMatched, false)
+    assert.equal(expanded.partial, false)
+    assert.deepEqual(expanded.results.map(r => [r.source,r.relation,r.destination,r.additionalBinding]),
+      [['use.elyx#btn','uses_token',alias,true]])
+    const paint = async () => (await render({},'btn',{path:'use.elyx'})).rgba
+    assert.equal(await paint(), 0x225588ff)
+    write('base.elyx', 'export colors = tokens { accent: #00ff00 }')
+    assert.equal(await paint(), 0x00ff00ff)
+
+    // A positive direct match can still miss a second consumer via a barrel.
+    write('Preview.tsx','export function Preview() { return <div>Example</div> }')
+    write('index.ts', "export {Preview as Widget} from './Preview'")
+    write('views.elyx', `import "Preview.tsx" as P
+import "index.ts" as I
+first = frame : P.Preview {width:80px, height:40px}
+second = frame : I.Widget {left:90px, width:80px, height:40px}
+`)
+    const view = {path:'views.elyx',address:'Preview.tsx#Preview'}
+    const single = await lookup(view)
+    assert.equal(single.coverage.reactReExportDependencies, 'unsupported')
+    assert.equal(single.partial, false)
+    assert.deepEqual(single.results.map(r => r.source), ['views.elyx#first'])
+    const barrel = 'index.ts#Widget'
+    const both = await lookup({...view,additionalBindings:[barrel]})
+    assert.equal(both.partial, false)
+    assert.equal(both.coverage.primaryMatched, true)
+    assert.deepEqual(both.results.map(r => [r.source,r.relation,r.destination,!!r.additionalBinding]).sort(), [
+      ['views.elyx#first','rendered_by',view.address,false],
+      ['views.elyx#second','rendered_by',barrel,true]
+    ])
+    console.log('PASS: unverified scan, alias pixel change and re-export with a direct sibling')
+  }
+
   // Introduce invalid metadata only after the clean inventory controls.
   const local = 'local.elyx'
   write(local, `colors = tokens { accent: #225588 }
@@ -106,9 +159,13 @@ phone = frame { width:360px, height:740px, fill:colors.accent, meta:{code:"Missi
     console.log('REPRODUCED legacy false-success controls. Dark echo, light pixels, omitted consumer.')
   } else {
     assert.equal(listed.coverage.privateTokens, 'unsupported')
-    assert.ok(variant.addressHint)
-    assert.equal(dark.report.layoutStatus, 'available')
+    assert.equal(variant.coverage.addressFile, 'regular')
+    assert.equal(variant.coverage.primaryMatched, false)
     assert.equal(variant.coverage.tokenVariantDependencies, 'unsupported')
+    const wrongCase = await lookup({...query,address:'colors.elyx#colors.SURFACE'})
+    assert.equal(wrongCase.coverage.caseVariant, 'colors.elyx#colors.surface')
+    assert.equal(wrongCase.coverage.primaryMatched, false)
+    assert.equal(dark.report.layoutStatus, 'available')
     assert.equal(dark.report.working.effectiveContext.appearance, 'dark')
     assert.equal(light.report.working.effectiveContext.appearance, 'light')
     assert.equal(typo.report.partial, true)
