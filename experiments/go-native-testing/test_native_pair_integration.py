@@ -1,4 +1,5 @@
 """Offline end-to-end pair. Only the OpenCode executable and Go execution are scripted."""
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -67,6 +68,19 @@ def check():
     reply = json.loads(response.splitlines()[-1])["result"]
     assert not reply.get("isError")
     return reply["content"][0]["text"]
+
+limit = Path(sys.argv[0]).with_name("quota")
+if limit.exists():
+    observe()
+    turn = 1
+    emit("step_start")
+    if limit.read_text():
+        emit("text", text=limit.read_text())
+    body = json.dumps({"error":{"code":"subscription_sharing_usage_limit_exceeded"}})
+    print(json.dumps(dict(type="error", sessionID=session,
+          error=dict(type="provider.chatgpt-limit", message="PRIVATE PROVIDER TEXT",
+                     response=dict(body=body)))))
+    sys.exit(1)
 
 marker = Path(sys.argv[0]).with_name("fail-second")
 if marker.exists():
@@ -137,6 +151,89 @@ class NativePairIntegration(unittest.TestCase):
         with patch.object(pair.smoke, "run_command", side_effect=AssertionError):
             self.assertEqual(len(pair.check_profile()), 64)
         self.assertFalse(self.job.exists())
+        self.go.assert_not_called()
+
+    def refused(self, partial="", legacy=False):
+        previous, parent = self.stopped()
+        marker = self.job.parent / "quota"
+        marker.write_text(partial)
+        # The first continuation recorded the event digest but exported no cause.
+        with patch.object(pair.host, "usage_refusal", return_value=False) if legacy else nullcontext():
+            result = pair.run(previous, parent)
+            self.assertEqual((result["reserved"], result["pipeline"]), (1, "incomplete"))
+            path = pair.archive.pack(previous)
+        marker.unlink()
+        if not legacy:
+            files = pair.archive.members(path.read_bytes())
+            self.assertIn(b"subscription usage limit", files["REPORT.md"])
+            self.assertNotIn(b"PRIVATE PROVIDER TEXT", b"".join(files.values()))
+            self.assertNotIn(b"subscription_sharing_usage_limit_exceeded", b"".join(files.values()))
+        lab = self.job.parent / "original-recovery"
+        lab.mkdir()
+        self.go.reset_mock()
+        return lab / "run", (*parent, pair.smoke.sha(path.read_bytes()))
+
+    def test_recover_legacy_refusal_and_count_every_reservation(self):
+        job, args = self.refused(legacy=True)
+        reg = pair.recovery(job, *args)
+        self.assertEqual(reg["budget"]["replacement_sessions"], 1)
+        self.assertEqual(reg["recovery"]["replacement_for"], reg["order"][0])
+        self.assertFalse(job.exists())
+        self.go.assert_not_called()
+        result = pair.run(job, replace_refusal=args)
+        self.assertEqual([c["variant"] for c in result["cells"]], reg["order"])
+        self.assertEqual((result["reserved"], result["campaign_reserved"]), (2, 3))
+        self.assertTrue(result["controlled_pair"])
+        bundle = pair.archive.pack(job)
+        self.assertEqual(bundle.name, "kiln-native-02-recovery.tar.gz")
+        self.assertEqual(pair.archive.verify(bundle, pair.registration, pair.disposition), result)
+        with self.assertRaisesRegex(ValueError, "single unused"):
+            pair.run(job, replace_refusal=args)
+        self.assertEqual(self.go.call_count, 16)
+
+    def test_recovery_plan_rejects_changed_version_before_job_creation(self):
+        job, args = self.refused()
+        argv = ["native_pair.py", "plan", "--check-profile", "--replace-refusal", *map(str,args)]
+        with (patch.object(sys, "argv", argv),
+              patch.object(pair.smoke, "opencode_version", return_value="2.6.8"),
+              self.assertRaisesRegex(ValueError, "OpenCode version differs")):
+            pair.main()
+        self.go.assert_not_called()
+        self.assertFalse(job.exists())
+
+    def test_second_refusal_keeps_charge_and_stops_before_next_worker(self):
+        job, args = self.refused()
+        (self.job.parent/"quota").touch()
+        result = pair.run(job, replace_refusal=args)
+        self.assertEqual((result["reserved"], result["campaign_reserved"]), (1, 2))
+        self.assertFalse((job/"worker-2").exists())
+        self.assertFalse(result["controlled_pair"])
+        self.assertEqual(pair.archive.verify(pair.archive.pack(job),pair.registration,pair.disposition),result)
+        self.assertEqual(self.go.call_count, 4)
+
+    def test_no_replacement_after_partial_text_even_without_step_finish(self):
+        job, args = self.refused(partial="unfinished thought")
+        with self.assertRaisesRegex(ValueError, "other activity"):
+            pair.run(job, replace_refusal=args)
+        self.assertFalse(job.exists())
+        self.go.assert_not_called()
+
+    def test_prior_digest_marker_and_raw_events_are_required(self):
+        job, args = self.refused()
+        other = self.job.parent / "original-continuation" / "run"
+        with self.assertRaisesRegex(ValueError, "wrong original archive"):
+            pair.run(job, replace_refusal=(*args[:2], "c"*64))
+        with self.assertRaisesRegex(ValueError, "single unused"):
+            pair.run(self.job, replace_refusal=args)
+        (other/"worker-2").mkdir()
+        with self.assertRaisesRegex(ValueError, "prior session"):
+            pair.run(job, replace_refusal=args)
+        (other/"worker-2").rmdir()
+        path = other / "worker-1" / "events.jsonl"
+        path.write_bytes(path.read_bytes().replace(b"PRIVATE PROVIDER TEXT", b"changed"))
+        with self.assertRaisesRegex(ValueError, "verified subscription"):
+            pair.run(job, replace_refusal=args)
+        self.assertFalse(job.exists())
         self.go.assert_not_called()
 
     def test_unused_slots_continue_once_in_original_order_and_pack(self):

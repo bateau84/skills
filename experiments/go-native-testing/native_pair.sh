@@ -7,14 +7,15 @@ py=(uv run --no-project python -I -B)
 runner=("${py[@]}" "$p/native_pair.py")
 case "${1:-}" in
   plan)
+    shift
     echo "Running offline tests with scripted workers."
     for test in "$p"/test_native*.py; do "${py[@]}" "$test" >/dev/null; done
     echo "Inspecting the installed OpenCode version and isolated agent. No applicant will run."
-    "${runner[@]}" plan --check-profile
+    "${runner[@]}" plan --check-profile "$@"
     exit 0
     ;;
   run|pack) ;;
-  *) echo "Usage: bash native_pair.sh plan | run PRIVATE_DIR --live [--continue-from ORIGINAL_LAB ARCHIVE_SHA256] | pack PRIVATE_DIR --screened [--withhold-responses]" >&2; exit 2 ;;
+  *) echo "Usage: bash native_pair.sh plan | run PRIVATE_DIR --live [--continue-from LAB SHA | --replace-refusal LAB SHA REFUSED_SHA] | pack PRIVATE_DIR --screened [--withhold-responses]" >&2; exit 2 ;;
 esac
 lab=${2:?supply a private parent directory}
 [[ "$lab" = /* && -d "$lab" && ! -L "$lab" && -O "$lab" && $(stat -c %a "$lab") == 700 ]] || {
@@ -22,7 +23,8 @@ lab=${2:?supply a private parent directory}
 }
 job="$lab/run"
 if [[ "$1" = run ]]; then
-  [[ ( $# = 3 || ( $# = 6 && "$4" = --continue-from ) ) && "$3" = --live && ! -e "$job" && ! -L "$job" ]] || {
+  [[ ( $# = 3 || ( $# = 6 && "$4" = --continue-from ) || ( $# = 7 && "$4" = --replace-refusal ) )
+     && "$3" = --live && ! -e "$job" && ! -L "$job" ]] || {
     echo "Supply --live once. Never overwrite or repeat an existing job." >&2; exit 2;
   }
   pod=(podman --remote=false)
@@ -38,8 +40,9 @@ if [[ "$1" = run ]]; then
   exec env -u KILN_ROOTS GO_IMAGE="$image" TMPDIR="${KILN_TMPDIR:-/var/tmp}" "${runner[@]}" run "$job" "${@:3}"
 fi
 [[ "${3:-}" == --screened ]] || { echo "Review the staged export before packaging." >&2; exit 2; }
-"${runner[@]}" pack "$job" "${@:3}"
-archive="$job/kiln-native-02.tar.gz"
+packed=$("${runner[@]}" pack "$job" "${@:3}")
+archive=$("${py[@]}" -c 'import json,sys; print(json.load(sys.stdin)["archive"])' <<<"$packed")
+printf '%s\n' "$packed"
 "${runner[@]}" verify "$archive"
 destination=$(mktemp -d "$lab/verified-XXXXXXXX")
 tar --no-same-owner -xzf "$archive" -C "$destination"

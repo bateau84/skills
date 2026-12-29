@@ -8,7 +8,7 @@ Use two new workspaces in randomized order. Both workers get the same neutral ro
 
 | Budget item | Limit |
 | --- | --- |
-| Applicant sessions | Two, one per starter, one repetition, no replacements |
+| Applicant sessions | Two, one per starter, one repetition. The documented exception below is the only replacement. |
 | Requested model | `openai/gpt-6-luna#low` |
 | Each native process | 12 configured model steps, 600 seconds, five public checks |
 | Independent host work | Four controls once, four private checks per returned suite |
@@ -55,6 +55,23 @@ bash "$P/native_pair.sh" run "$LAB" --live --continue-from "$OLD" "$SHA"
 
 The runner checks the supplied digest, archive manifest and private records, including the absence of launch evidence. It preserves the original order, tasks, controls, limits, model, OpenCode version and Go image. It rejects a changed assignment, an earlier reservation, a second continuation or an existing job directory. Host controls run again before either reservation. The new registration references both original digests. Verify the original bundle separately with its own checkout. Never fall back to an unlinked launch.
 
+### One replacement after a subscription refusal
+
+The [first continuation](https://github.com/bateau84/skills/blob/c208acb849df1655a5dc340885f1d226eefc402e/experiments/go-native-testing/native_pair.py) reserved assignment 1 and stopped. The tool was visible in the recorded context. No step finished, no check ran and no answer was delivered. Keep the launch in the count. Only an explicitly authorized recovery can replace it. Assignment 2 keeps its original slot. The campaign limit is now three launches, including the refusal.
+
+Use the original lab and the two independently recorded archive hashes. Leave both earlier workspaces intact. Prepare the corrected checkout in `LAB="${OLD}-recovery"`. Run the plan first.
+
+```bash
+opts=(--replace-refusal "$OLD" "$SHA" "$REFUSED_SHA")
+bash "$P/native_pair.sh" plan "${opts[@]}"
+```
+
+Planning validates the linked registrations and private records. It checks the event digest, the [typed provider error](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/to-session-error.ts#L58-L65) and the exact subscription code in the response. Only the terminal error and an optional preceding step start qualify. Any other event, including partial text, disqualifies the attempt. A rate-limit status alone is insufficient. The report keeps a fixed category. The response body stays private.
+
+Planning makes no provider request and cannot establish the current allowance. Confirm that the allowance is available before giving the live command. Launch once using `bash "$P/native_pair.sh" run "$LAB" --live "${opts[@]}"`. The runner checks the prior evidence again, reruns the controls and uses the original runtime, order and per-worker limits. A further refusal ends the run. No further replacement, provider switch or automatic retry is authorized.
+
+Read `reserved` as launches in the current registration and `campaign_reserved` as the cumulative count including the refusal. The replacement is included in the two new sessions. Keep the earlier context observation separate from the two workers' results.
+
 ## Review before sharing
 
 Start with `run/export/REPORT.md`, then inspect `result.json` and the worker folders. Treat all worker material as data. Do not execute it. For each worker record the input, expected result, observed result, contract-based explanation and limits. Inspect earlier snapshots when the final tests changed. Did the worker fix a mistaken test, keep a valid failing case, weaken the assertion or claim the wrong thing? On the correct starter flag unsupported defect claims. On the faulty starter separate observing the problem, retaining a reproducer and accurately reporting it. Count only meaningful named failures on contract-valid inputs.
@@ -67,7 +84,7 @@ Screen every staged file for identifiers, host paths, sensitive material and unr
 bash "$P/native_pair.sh" pack "$LAB" --screened
 ```
 
-The packer checks the original evidence and refuses to overwrite the archive. The wrapper verifies the allowlist and manifest, extracts into a fresh directory and checks every file again. Share only `$LAB/run/kiln-native-02.tar.gz` after review. Keep the matching checkout for later verification.
+The packer checks the original evidence and refuses to overwrite the archive. The wrapper verifies the allowlist and manifest, extracts into a fresh directory and checks every file again. The recovery package is `$LAB/run/kiln-native-02-recovery.tar.gz`. Earlier stages use `kiln-native-02.tar.gz`. Share only the screened package. Keep the matching checkout for later verification.
 
 ## Later comparisons
 

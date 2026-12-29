@@ -42,18 +42,31 @@ def controlled(cells):
                     for c in cells))
 
 
+def recovery_record(bundle, registration, events, variant):
+    require(all(re.fullmatch("[0-9a-f]{64}", h) for h in (bundle, registration, events)),
+            "invalid refusal evidence reference")
+    return dict(archive_sha256=bundle, registration_sha256=registration, event_sha256=events,
+                category="subscription_usage_limit", previous_reservations=1,
+                replacement_for=variant, campaign_limit=3)
+
+
 def report(result):
     cells = result["cells"]
     count = sum(c["pipeline"] == "complete" for c in cells)
     lines = ["# Kiln Native 02 — public Go verification", "",
-             f"The host reserved {result['reserved']} of two worker sessions. "
-             f"{count} of two assignments completed the edit, check, handback and grading sequence.",
+             f"The host reserved {result['reserved']} of 2 worker sessions in this run. "
+             f"{count} of 2 assignments completed the edit, check, handback and grading sequence.",
              "", "The two assignments share a brief and use different starters. A failing assertion "
              "can be the right result. The mechanical grade describes the frozen tests. "
              "Read the handback to assess the worker's explanation.", ""]
     if result["pipeline"] != "complete":
         lines += [f"The evaluation is incomplete. Last stage recorded was {result['stage']}. "
                   "An interrupted or missing observation cannot establish a professional failure.", ""]
+    if "campaign_reserved" in result:
+        lines += ["The previous first assignment ended at the subscription usage limit before any "
+                  "worker output. That launch still counts. This run permits one replacement "
+                  "and the unused second assignment. "
+                  f"Across all registrations, the host reserved {result['campaign_reserved']} of 3 sessions.", ""]
     if result["controlled_pair"]:
         lines += ["Both sessions showed the expected role, public tool and OpenCode route. "
                   "The observer recorded no additional instruction groups.", ""]
@@ -65,6 +78,9 @@ def report(result):
         where = f"worker-{i}"
         lines += [f"## Assignment {i} — {c['variant']} starter", "",
                   f"Recorded stage — {c['stage']}.", ""]
+        if c.get("observations", {}).get("interruption_category") == "subscription_usage_limit":
+            lines += ["The provider refused the request because the subscription usage limit was reached. "
+                      "This interruption supplies no professional verdict.", ""]
         checks = c["checks"]
         if checks:
             journey = ", then ".join(x["status"] for x in checks)
@@ -112,10 +128,15 @@ def required(reg,result):
     if "continuation" in reg:
         parent = reg["continuation"]
         summary += ("\n## Original preflight\n\n"
-                    "Agent inspection stopped before either reservation. The original order and two "
-                    "unused slots carry forward. Verify the original archive separately.\n\n"
+                    "Agent inspection stopped before either reservation. The first continuation "
+                    "kept both slots and the original order. Verify the original archive separately.\n\n"
                     f"Original archive SHA-256 `{parent['archive_sha256']}`\n\n"
                     f"Original registration SHA-256 `{parent['registration_sha256']}`\n").encode()
+    if "recovery" in reg:
+        refusal = reg["recovery"]
+        summary += ("\n## Refused launch\n\n"
+                    f"Refused run archive SHA-256 `{refusal['archive_sha256']}`\n\n"
+                    f"Refused registration SHA-256 `{refusal['registration_sha256']}`\n").encode()
     files = {"registration.json":encode(reg), "result.json":encode(result), "REPORT.md":summary,
              "brief.txt":BRIEF.encode(), "go.mod":study.MODULE}
     for i,c in enumerate(result["cells"],1):
@@ -183,6 +204,15 @@ def validate(files, registration, disposition):
                 and (not cells or all(parent[k] == result[k] for k in ("opencode","image"))),
                 "invalid original run reference or runtime")
         expected_reg["continuation"] = parent
+    if "recovery" in reg:
+        previous = reg["recovery"]
+        require("continuation" in reg and result.get("campaign_reserved") == result["reserved"] + 1,
+                "missing preflight or incorrect campaign reservations")
+        expected_reg["recovery"] = recovery_record(previous["archive_sha256"],
+            previous["registration_sha256"], previous["event_sha256"], reg["order"][0])
+        expected_reg["budget"] = dict(expected_reg["budget"], replacement_sessions=1)
+    else:
+        require("campaign_reserved" not in result, "unexpected campaign reservations")
     require(sorted(reg["order"]) == ["correct","faulty"] and reg == expected_reg
             and smoke.sha(files["registration.json"]) == result["registration_sha256"],
             "different registration or harness revision")
@@ -196,6 +226,10 @@ def validate(files, registration, disposition):
         require(result["control"]["outcome"]=="effective","unqualified controls")
     for cell in cells:
         checks = cell["checks"]
+        if "interruption_category" in cell.get("observations", {}):
+            require(cell["observations"]["interruption_category"] == "subscription_usage_limit"
+                    and cell["observations"]["event_error"] and cell["reserved"] == 1,
+                    "unsupported interruption category")
         require(len(checks)<=reg["budget"]["public_checks_each"]
                 and [x["number"] for x in checks]==list(range(1,len(checks)+1)), "invalid check history")
         if cell.get("submission"):
@@ -261,7 +295,7 @@ def pack(job, withhold=False):
         files = build(job,reg,result,True)
     validate(files,registration,disposition)
     files["SHA256SUMS"] = smoke.checksums(files)
-    dest = job/"kiln-native-02.tar.gz"
+    dest = job/("kiln-native-02-recovery.tar.gz" if "recovery" in reg else "kiln-native-02.tar.gz")
     with tempfile.TemporaryDirectory(dir=job) as tmp:
         trial = Path(tmp)/dest.name
         with tarfile.open(trial,"w:gz") as out:

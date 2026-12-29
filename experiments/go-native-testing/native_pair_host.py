@@ -262,3 +262,20 @@ def verify_bridge(root, checks):
             or smoke.sha(calls[3]["content"][0]["text"].encode()) != checks.records[0]["feedback_sha256"]):
         raise ValueError("public Go-check delivery failed")
     return checks.records[0]
+
+
+def usage_refusal(raw: bytes) -> bool:
+    """Recognize the terminal OpenCode 2.6.7 usage refusal without exporting any provider text."""
+    try:
+        event = json.loads(raw.rstrip().rpartition(b"\n")[2])
+        if event["type"] != "error" or event["error"]["type"] != "provider.chatgpt-limit":
+            return False
+        # OpenCode sets the type by substring. Confirm the exact HTTP or stream error code.
+        body = json.loads(event["error"]["response"]["body"])
+        if not isinstance(body, dict):
+            return False
+        if body.get("type") == "response.failed":
+            body = body["response"]
+        return body["error"]["code"] == "subscription_sharing_usage_limit_exceeded"
+    except (KeyError, TypeError, ValueError, RecursionError):
+        return False

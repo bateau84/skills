@@ -1,4 +1,4 @@
-"""Kiln Native 02. Two isolated, test-only sessions. No participant retries."""
+"""Kiln Native 02. Two isolated, test-only sessions. No automatic retries."""
 import argparse
 import json
 import os
@@ -123,6 +123,8 @@ def event_evidence(raw, records):
         and last_check[0] != terminal and text_indices.get(terminal,-1) > last_check[1])
     obs["feedback_matched"] = (bool(records) and obs["answer_after_feedback"]
         and delivered == [x["feedback_sha256"] for x in records])
+    if host.usage_refusal(raw):
+        obs["interruption_category"] = "subscription_usage_limit"
     return obs, answer
 
 
@@ -235,15 +237,12 @@ def run_cell(job, folder, cell, image, registration_hash):
     cell["stage"] = cell["pipeline"] = disposition(cell)
 
 
-def continuation(job, previous, expected_sha256):
-    """Only a first-assignment profile stop with both original slots unused qualifies."""
-    previous = Path(previous).absolute()
+def prior_run(previous, expected_sha256, expected_reg=None):
+    """Read a digest-pinned, screened bundle alongside its private originals."""
     require = archive.require
-    require(previous.is_dir() and not previous.is_symlink()
-            and job == previous.with_name(previous.name + "-continuation") / "run",
-            "use the single continuation directory beside the original lab")
     old = previous / "run"
-    require(old.is_dir() and not old.is_symlink(), "missing original run")
+    require(previous.is_dir() and not previous.is_symlink()
+            and old.is_dir() and not old.is_symlink(), "missing original run")
     bundle = archive.read(old / "kiln-native-02.tar.gz")
     require(smoke.sha(bundle) == expected_sha256, "wrong original archive")
     files = archive.members(bundle)
@@ -252,7 +251,7 @@ def continuation(job, previous, expected_sha256):
     parent = json.loads(files["registration.json"])
     result = json.loads(files["result.json"])
     order = parent["order"]
-    reg = registration(order)
+    reg = expected_reg or registration(order)
     # Only the runner, profile inspection and packaging code may have changed.
     sources = dict(reg["sources"])
     for name in ("native_pair.py", "native_pair_host.py", "native_pair_archive.py"):
@@ -260,9 +259,20 @@ def continuation(job, previous, expected_sha256):
     require(sorted(order) == sorted(VARIANTS) and parent == dict(reg, sources=sources)
             and smoke.sha(files["registration.json"]) == result["registration_sha256"],
             "original assignment or budget differs")
+    return reg, result
+
+
+def continuation(job, previous, expected_sha256):
+    """Only a first-assignment profile stop with both original slots unused qualifies."""
+    previous = Path(previous).absolute()
+    require = archive.require
+    require(job == previous.with_name(previous.name + "-continuation") / "run",
+            "use the single continuation directory beside the original lab")
+    old = previous / "run"
+    reg, result = prior_run(previous, expected_sha256)
     require(result["pipeline"] == "incomplete" and result["reserved"] == 0
             and result["stage"] == "assignment 1" and result.get("exception") == "ValueError"
-            and result["cells"] == [dict(variant=order[0], reserved=0, pipeline="incomplete",
+            and result["cells"] == [dict(variant=reg["order"][0], reserved=0, pipeline="incomplete",
                                          checks=[], stage="agent inspection")],
             "original run was not an unused first profile stop")
     first = old / "worker-1"
@@ -276,8 +286,53 @@ def continuation(job, previous, expected_sha256):
     return reg
 
 
-def run(job, continue_from=None):
-    if continue_from:
+def recovery(job, original, original_sha, refused_sha):
+    """Permit one explicit exception only for a refusal before any work."""
+    original = Path(original).absolute()
+    prior = original.with_name(original.name + "-continuation")
+    expected = original.with_name(original.name + "-recovery")
+    require = archive.require
+    require(job == expected / "run" and not expected.is_symlink() and not os.path.lexists(job),
+            "recovery requires the single unused recovery directory")
+    reg = continuation(prior / "run", original, original_sha)
+    _, result = prior_run(prior, refused_sha, reg)
+    old = prior / "run"
+    worker = old / "worker-1"
+    require(result["pipeline"] == "incomplete" and result["reserved"] == 1
+            and len(result["cells"]) == 1 and result["stage"] == "evaluation ended"
+            and all(result[k] == reg["continuation"][k] for k in ("image", "opencode"))
+            and not worker.is_symlink() and not os.path.lexists(old / "worker-2")
+            and not os.path.lexists(old / "STOP"), "unexpected prior session or runtime")
+    cell = result["cells"][0]
+    marker = json.loads(archive.read(worker / "launch.json"))
+    require(marker["registered"] == result["registration_sha256"] and marker["reserved"] == 1
+            and archive.read(worker / "cell.json") == archive.encode(cell)
+            and cell["variant"] == reg["order"][0] and cell["reserved"] == 1
+            and cell["pipeline"] == cell["stage"] == "native interruption" and cell["exit"] == 1
+            and cell["checks"] == [] and not cell["check_failure"] and not cell["declined"]
+            and not {"answer_sha256", "final_sha256", "submission"}.intersection(cell)
+            and not any(os.path.lexists(worker / name) for name in ("answer.txt", "final", "grade.json"))
+            and not any(worker.glob("check-*")), "prior worker has activity or inconsistent records")
+    raw = archive.read(worker / "events.jsonl", 64 * archive.LIMIT)
+    obs, _ = event_evidence(raw, [])
+    category = obs.pop("interruption_category", None)
+    recorded = dict(cell["observations"])
+    require(category == "subscription_usage_limit" and recorded.pop("interruption_category", category) == category
+            and obs == recorded and obs["session_ids_seen"] == 1 and not obs["tool_events"]
+            and not obs["step_finishes"] and not obs["retries_seen"],
+            "no verified subscription refusal before work")
+    kinds = [json.loads(line)["type"] for line in raw.splitlines() if line.strip()]
+    require(kinds in (["error"], ["step_start", "error"]), "prior event stream includes other activity")
+    reg["recovery"] = archive.recovery_record(refused_sha, result["registration_sha256"],
+                                              obs["event_sha256"], reg["order"][0])
+    reg["budget"] = dict(BUDGET, replacement_sessions=1)
+    return reg
+
+
+def run(job, continue_from=None, replace_refusal=None):
+    if replace_refusal:
+        reg = recovery(job, *replace_refusal)
+    elif continue_from:
         reg = continuation(job, *continue_from)
     else:
         order = list(VARIANTS)
@@ -289,13 +344,15 @@ def run(job, continue_from=None):
     start = time.monotonic()
     result = dict(registration_sha256=key, pipeline="incomplete", stage="preflight",
                   started_unix=int(time.time()), cells=[], provider_requests=None, cost=None)
-    print(f"Registered {key}. At most two sessions. No replacement sessions.",flush=True)
+    if replace_refusal:
+        print("One launch already counted. One replacement and one unused assignment remain.", flush=True)
+    print(f"Registered {key}. At most two sessions in this run. No retries.",flush=True)
     try:
         result["stage"] = "OpenCode version check"
         result["opencode"] = smoke.opencode_version()
         result["stage"] = "Go image check"
         result["image"] = study.image_id()
-        if continue_from:
+        if "continuation" in reg:
             result["stage"] = "original runtime check"
             archive.require(all(result[k] == reg["continuation"][k] for k in ("opencode", "image")),
                             "OpenCode version or Go image changed since the original run")
@@ -333,6 +390,8 @@ def run(job, continue_from=None):
     finally:
         result["elapsed_seconds"] = round(time.monotonic()-start,3)
         result["reserved"] = sum(c["reserved"] for c in result["cells"])
+        if replace_refusal:
+            result["campaign_reserved"] = 1 + result["reserved"]
         result["controlled_pair"] = archive.controlled(result["cells"])
         smoke.write(job/"result.json",result)
         archive.stage(job, reg, result)
@@ -346,6 +405,8 @@ def main():
     plan_parser = subs.add_parser("plan")
     plan_parser.add_argument("--check-version",action="store_true")
     plan_parser.add_argument("--check-profile",action="store_true")
+    recovery_args = ("ORIGINAL_LAB", "ORIGINAL_SHA256", "REFUSED_SHA256")
+    plan_parser.add_argument("--replace-refusal", nargs=3, metavar=recovery_args)
     for name,flag in (("run","--live"),("pack","--screened")):
         p = subs.add_parser(name)
         p.add_argument("job",type=Path)
@@ -353,19 +414,31 @@ def main():
         if name=="pack":
             p.add_argument("--withhold-responses",action="store_true")
         else:
-            p.add_argument("--continue-from", nargs=2, metavar=("ORIGINAL_LAB", "ARCHIVE_SHA256"))
+            mode = p.add_mutually_exclusive_group()
+            mode.add_argument("--continue-from", nargs=2, metavar=("ORIGINAL_LAB", "ARCHIVE_SHA256"))
+            mode.add_argument("--replace-refusal", nargs=3, metavar=recovery_args)
     subs.add_parser("verify").add_argument("archive",type=Path)
     args = parser.parse_args()
     if args.action=="plan":
         plan = dict(budget=BUDGET, model=host.MODEL, live_calls=0)
+        if args.replace_refusal:
+            original = Path(args.replace_refusal[0]).absolute()
+            lab = original.with_name(original.name + "-recovery")
+            reg = recovery(lab / "run", *args.replace_refusal)
+            plan.update(recovery=reg["recovery"], order=reg["order"], budget=reg["budget"],
+                        provider_allowance="unknown")
         if args.check_version or args.check_profile:
             plan["opencode"] = smoke.opencode_version()
+            if args.replace_refusal:
+                archive.require(plan["opencode"] == reg["continuation"]["opencode"],
+                                "OpenCode version differs from the original run")
         if args.check_profile:
             plan["resolved_agent_sha256"] = check_profile()
         print(json.dumps(plan,indent=2))
     elif args.action=="run":
-        result = run(args.job.absolute(), args.continue_from)
-        print(json.dumps({k:result[k] for k in ("pipeline","controlled_pair","stage","reserved","elapsed_seconds")}))
+        result = run(args.job.absolute(), args.continue_from, args.replace_refusal)
+        fields = ("pipeline","controlled_pair","stage","reserved","campaign_reserved","elapsed_seconds")
+        print(json.dumps({k:result[k] for k in fields if k in result}))
         return 0 if result["pipeline"]=="complete" else 2
     else:
         path = archive.pack(args.job.absolute(),args.withhold_responses) if args.action=="pack" else args.archive
