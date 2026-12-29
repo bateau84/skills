@@ -19,19 +19,18 @@ This compares delivered text. No companion skills or native skill discovery are 
 
 ## Prepare offline
 
-If the working copy changed, recover the original with `git show 05793699f4e8af00b51210bbf717ade421514a99:skills/golang-testing/SKILL.md > "$PRIVATE/baseline.md"` in a fresh private directory and set `export REDUCED_CURRENT="$PRIVATE/baseline.md"`.
+The study reads `frozen-golang-testing-1.2.0.md` in this directory, a copy of golang-testing 1.2.0 at commit `05793699f4e8af00b51210bbf717ade421514a99`, not the live `skills/golang-testing/SKILL.md`, which has since been revised. Its required raw SHA-256 is `26e1ba96ade4a7ac8d3eda9a504167a827d6dbeae85940c3d41350dd98464b90`. `reduced.py` refuses any other bytes, so `--current` and `REDUCED_CURRENT` are no longer needed.
 
-From the research checkout, set `TASKS` to a new private directory outside all worktrees. Set `REDUCED_CURRENT` to the frozen original skill file if the working copy has moved on. Its required raw SHA-256 is `26e1ba96ade4a7ac8d3eda9a504167a827d6dbeae85940c3d41350dd98464b90`.
+From the research checkout, set `TASKS` to a new private directory outside all worktrees.
 
 ```bash
 set -euo pipefail
 umask 077
 P=experiments/go-native-testing
 py=(uv run --no-project python -I -B)
-export REDUCED_CURRENT="${REDUCED_CURRENT:-skills/golang-testing/SKILL.md}"
 "${py[@]}" "$P/test_reduced.py"
-"${py[@]}" "$P/reduced.py" prepare "${TASKS:?}" --current "$REDUCED_CURRENT"
-"${py[@]}" "$P/reduced.py" verify "$TASKS"
+"${py[@]}" "$P/reduced.py" prepare "${TASKS:?}"
+"${py[@]}" "$P/reduced.py" verify "${TASKS:?}"
 ```
 
 Record the first printed manifest digest independently and require the same value at verification. Keep `plan.json`, `registration.json`, `SHA256SUMS` and all packet paths private and immutable. Verification reconstructs the plan, guidance, repositories and protocol hashes from the recorded seed, pinned body and local scripts. A matching digest checks continuity with the original preparation. Keep later evidence elsewhere. Never regenerate to select a different order.

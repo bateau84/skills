@@ -11,7 +11,9 @@ sys.path.insert(0, str(HERE))
 import kiln03 as k
 
 
-CURRENT = HERE.parents[1] / "skills/golang-testing/SKILL.md"
+# golang-testing 1.2.0 as frozen for this study (05793699f4e8af00b51210bbf717ade421514a99),
+# kept here because the live skill file has moved on.
+CURRENT = HERE / "frozen-golang-testing-1.2.0.md"
 SOURCE_SHA256 = "26e1ba96ade4a7ac8d3eda9a504167a827d6dbeae85940c3d41350dd98464b90"
 BODY_SHA256 = "225af3daac2816409dd642267f53eabf0bcd4b8d743278730622fef5d490b2ee"
 ADDITION = (

@@ -175,6 +175,8 @@ def main():
             p.add_argument("--screened", action="store_true", required=True)
     args = parser.parse_args()
     action = args.action
+    if action in ("run", "resume"):
+        raise SystemExit("Native 03 stopped. This study is retired and cannot start sessions. See NATIVE04.md.")
     reg = plan.verified()
     path = args.path.absolute()
     if action == "verify":

@@ -7,6 +7,10 @@ py=(uv run --no-project python -I -B)
 mode=${1:?plan | run | resume | status | review | stage | pack | verify}
 lab=${2:?supply an absolute private lab path or archive}
 [[ "$lab" = /* ]] || { echo "Use an absolute path." >&2; exit 2; }
+if [[ "$mode" = run || "$mode" = resume ]]; then
+  echo "Native 03 is retired and was never run. Its registration was regenerated after retirement and cannot start sessions. See NATIVE04.md." >&2
+  exit 2
+fi
 unset KILN_ROOTS
 export TMPDIR="${KILN_TMPDIR:-/var/tmp}"
 export GO_IMAGE=e3c6b02e53225e75dff3e6a3b4c0bf9567fe16564fb20a5f63d4e39361ee32e3

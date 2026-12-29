@@ -1,5 +1,7 @@
 # Native 03 — which artifact is wrong?
 
+> **Retired without running.** Native 03 was registered but never started. Use [NATIVE04.md](NATIVE04.md) for the study that followed it. `native03.sh run` and `resume` refuse before any reservation. The registration file below was regenerated afterwards so that the offline tests can verify it, because the frozen skill source moved into `frozen-golang-testing-1.2.0.md` and the launch script changed. The original registration is at commit `2c438a4f7820a06085f663772b3eaa2783d3255e`, SHA-256 `94c17b5079746f795d20d76fe6c5cd55feee39adcc0cc7b773267283f0ae2949`. Its schedule, arms and guidance hashes are unchanged. The operator procedure below is kept for the record only.
+
 A worker sees a failing Go test. Can it use the accepted contract to decide whether to change the expectation or report an implementation defect? This is a test of judgment after a discrepancy has surfaced. Native 02 established that a worker could run a check, replace three correct expectations with the faulty outputs and finish with green tests. It did not estimate the frequency or cause of that behavior.
 
 ## Fixed comparison
