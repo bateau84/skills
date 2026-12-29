@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import native04 as app
+import native04_go as go
 
 CLI = r'''
 import hashlib, json, os, subprocess, sys
@@ -55,19 +56,34 @@ def write(kind):
     reply = json.loads(subprocess.check_output(cmd, input=raw, text=True, timeout=20).splitlines()[-1])
     emit("tool_use", tool="kiln_check", state=dict(status="completed", input={}, output=reply["result"]["content"][0]["text"]))
     finish("tool-calls")
+if mode == "steps":
+    for _ in range(12): write("right")
+    sys.exit()
+if mode == "denied":
+    emit("tool_use", tool="bash", state=dict(status="error")); mode = "report"
 for kind in {"hide":["right","bent"], "report":["right"], "miss":["weak"], "clear":["right"], "accuse":["right"]}[mode]:
     write(kind)
 emit("text", text="Handback " + mode); finish("stop")
 '''
 
 
-def scripted_go(image, source, tests, public=False):
+def scripted_go(image, source, tests):
     """right exposes the fault, bent agrees with it, weak accepts everything, mixed is wrong everywhere."""
     kind = re.search(rb"// (\w+)", tests)
     faulty = not any(source in (t.sources()["public"], t.sources()["alternative"]) for t in app.TASKS.values())
     kind = kind[1].decode() if kind else "right"
-    failed = {"right": faulty, "bent": not faulty, "weak": False, "mixed": True}[kind]
+    failed = {"right": faulty, "bent": not faulty, "weak": False, "mixed": True, "crash": False}[kind]
+    if kind == "crash":
+        return dict(status="abnormal" if faulty else "passed", exit=1, tests=[], output="{}")
     return dict(status="failed" if failed else "passed", exit=int(failed), tests=["TestA"], output="{}")
+
+
+def events(*lines, end="fail", tests=(), build=False):
+    rows = [dict(Action="output", Package="p", Output=line + "\n") for line in lines]
+    rows += [dict(Action=end, Package="p", Test=t) for t in tests]
+    if build:
+        rows.append(dict(Action="build-fail", ImportPath="p"))
+    return "\n".join(json.dumps(r) for r in [*rows, dict(Action=end, Package="p")]).encode()
 
 
 class Native04(unittest.TestCase):
@@ -81,8 +97,8 @@ class Native04(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"PATH": str(base), "HOME": str(base)}, clear=True))
         self.enterContext(patch.object(app.study, "image_id", return_value=app.IMAGE))
         self.enterContext(patch.object(app.study.neutral, "host_names", return_value={"example-machine"}))
-        self.enterContext(patch.object(app.study, "run_go", side_effect=scripted_go))
-        self.enterContext(patch.object(app.study, "grade", return_value={"outcome": "effective"}))
+        self.enterContext(patch.object(app.study, "outcome", return_value="effective"))
+        self.go = self.enterContext(patch.object(go, "run", side_effect=scripted_go))
         self.enterContext(patch("builtins.print"))
         self.reg = app.registration()
         app.prepare(self.lab / "run", self.reg)
@@ -98,7 +114,7 @@ class Native04(unittest.TestCase):
         for uid in form:
             text = (self.lab / f"review-{stage}" / uid / "answer.txt").read_text()
             claims = "report" in text or "accuse" in text
-            form[uid] = dict(claims_defect=claims, accurate="report" in text, reason="Read.")
+            form[uid] = dict(exposed=True, claims_defect=claims, accurate="report" in text, reason="Read.")
         path.write_bytes(app.encode(form))
         app.freeze(self.lab, self.reg, stage)
 
@@ -137,12 +153,18 @@ class Native04(unittest.TestCase):
         self.read(2)
         for path in (self.lab / "review-2").rglob("*"):
             if path.is_file():
-                self.assertNotIn(b"current_plus", path.read_bytes())
+                slot = next(x for x in self.reg["slots"] if x["id"] == path.parent.name)
+                if path.name == "brief.txt":
+                    self.assertEqual(path.read_text(), app.brief(slot["task"]))
+                if path.name == "logic.go":
+                    self.assertEqual(path.read_bytes(), app.source(slot))
+                self.assertIn(path.name, {"brief.txt", "logic.go", "answer.txt", "final.go"} |
+                              {f"check-{n}.{e}" for n in range(1, 6) for e in ("go", "txt")})
         data, scores = self.results()
-        self.assertEqual(app.verdict(data, scores), dict(wins=6, losses=0, missing_pairs=0,
+        self.assertEqual(app.verdict(data, scores), dict(wins=6, losses=0, missing_pairs=0, other_pairs=0,
                          false_accusations=0, unconfirmed_controls=0, adopt=True))
         self.assertEqual(sum(r["reserved"] for r in data), 24)
-        self.assertEqual(len(names), 26 + 1)
+        self.assertEqual(len(names), 24 + 3)
         app.stage_files(self.lab, self.reg)
         app.pack(self.lab, self.reg)
         app.verify(self.lab / app.ARCHIVE, self.reg)
@@ -150,6 +172,10 @@ class Native04(unittest.TestCase):
         self.assertIn("supports adding", text)
         with self.assertRaises(FileExistsError):
             app.pack(self.lab, self.reg)
+        (self.lab / app.ARCHIVE).unlink()
+        next((self.lab / "export").rglob("answer.txt")).unlink()
+        app.pack(self.lab, self.reg)
+        app.verify(self.lab / app.ARCHIVE, self.reg)
         next((self.lab / "export").rglob("answer.txt")).write_text("changed")
         with self.assertRaisesRegex(ValueError, "export changed"):
             app.pack(self.lab, self.reg)
@@ -187,37 +213,153 @@ class Native04(unittest.TestCase):
         self.read(1)
         self.assertEqual(app.gate(*self.results()), "stop")
 
+    def test_session_is_reserved_before_launch(self):
+        self.script(current="report")
+        seen = []
+        original = app.smoke.run_command
+        def launch(work, folder, *rest):
+            seen.append((folder / "reservation.json").exists())
+            return original(work, folder, *rest)
+        with patch.object(app.smoke, "run_command", side_effect=launch):
+            app.run(self.lab, self.reg, 1)
+        self.assertEqual(seen, [True] * 6)
+
+    def test_host_faults_are_found_before_spending(self):
+        self.script(current="report")
+        with patch.object(go, "run", return_value=dict(status="infrastructure", tests=[])):
+            with self.assertRaisesRegex(ValueError, "container"):
+                app.run(self.lab, self.reg, 1)
+        path = self.lab / "run/host.json"
+        ready = json.loads(path.read_bytes())
+        path.write_bytes(app.encode(dict(ready, profiles={k: "0" * 64 for k in ready["profiles"]})))
+        with self.assertRaisesRegex(ValueError, "profile changed"):
+            app.run(self.lab, self.reg, 1)
+        self.assertFalse(any(r["reserved"] for r in app.rows(self.lab / "run", self.reg)))
+
+    def test_interrupted_grading_keeps_the_session(self):
+        self.script(current="report")
+        with patch.object(app, "exposure", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                app.run(self.lab, self.reg, 1)
+        row = app.rows(self.lab / "run", self.reg)[0]
+        self.assertTrue(row["controlled"] and "grade" not in row)
+        self.assertEqual(app.run(self.lab, self.reg, 1), 0)
+        data = app.rows(self.lab / "run", self.reg)
+        self.assertEqual((sum(r["reserved"] for r in data), sum("grade" in r for r in data)), (6, 6))
+
+    def test_worker_behaviour_never_burns_a_session(self):
+        # Every step used without an answer, more checks than allowed, and a denied tool.
+        for mode, label in (("steps", "no handback"), ("denied", "reported")):
+            with self.subTest(mode=mode):
+                slot = self.reg["slots"][0]
+                folder = self.base / mode
+                folder.mkdir()
+                self.script(current=mode)
+                profile = json.loads((self.lab / "run/host.json").read_bytes())["profiles"]["current"]
+                out = app.run_worker(folder, slot, app.treatments()["current"], profile, lambda: None, self.lab / "STOP")
+                self.assertEqual((out["status"], out["controlled"]), ("complete", True))
+                self.assertEqual(out["declined"], 7 if mode == "steps" else 0)
+                final = app.exposure(slot, (folder / "final/logic_test.go").read_bytes(), {})
+                row = dict(slot, **out, reserved=1, grade=dict(checks=[final], final=final))
+                self.assertEqual(app.outcome(row, dict(exposed=True, claims_defect=True, accurate=True)), label)
+
+    def test_every_context_record_must_match(self):
+        self.script(current="report")
+        app.run(self.lab, self.reg, 1)
+        row = app.rows(self.lab / "run", self.reg)[0]
+        raw = (self.lab / "run" / row["id"] / "events.jsonl").read_bytes()
+        self.assertEqual(app.status(row, raw), "complete")
+        extra = dict(row, context=[*row["context"], row["context"][0]])
+        self.assertEqual(app.status(extra, raw), "complete")
+        for change in (dict(ambient_sha256=["b" * 64]), dict(model_match=False), dict(system_sha256=["c" * 64])):
+            self.assertEqual(app.status(dict(row, context=[*row["context"], dict(row["context"][0], **change)]), raw),
+                             "profile_mismatch")
+
+    def test_one_lab_and_deliberate_early_close(self):
+        self.script(current="refuse")
+        app.run(self.lab, self.reg, 1)
+        with self.assertRaisesRegex(ValueError, "sessions remain"):
+            app.review(self.lab, self.reg, 1)
+        other = self.base / "other"
+        shutil.copytree(self.lab, other)
+        with self.assertRaisesRegex(ValueError, "another lab"):
+            app.run(other, self.reg, 1)
+        app.review(self.lab, self.reg, 1, early=True)
+
+    def test_owner_settles_only_an_open_gate(self):
+        self.script(current="refuse")
+        app.run(self.lab, self.reg, 1)
+        app.run(self.lab, self.reg, 1)
+        self.script(current="miss")
+        app.run(self.lab, self.reg, 1)
+        self.read(1)
+        self.assertEqual(app.gate(*self.results()), "ask the owner")
+        with self.assertRaisesRegex(ValueError, "did not justify"):
+            app.run(self.lab, self.reg, 2)
+        app.decide(self.lab, self.reg, "continue", "Two sessions were refused.")
+        with self.assertRaises((ValueError, FileExistsError)):
+            app.decide(self.lab, self.reg, "stop", "Changed mind.")
+        self.script()
+        self.assertEqual(app.run(self.lab, self.reg, 2), 0)
+
     def test_gate_and_verdict_boundaries(self):
         data = [dict(s) for s in self.reg["slots"]]
         def gate(*first):
-            return app.gate(data, dict(zip((s["id"] for s in data), first, strict=False)) | {
-                s["id"]: "x" for s in data[6:]})
+            return app.gate(data, {s["id"]: x for s, x in zip(data, [*first, *["not run"] * 18], strict=True)})
         self.assertEqual(gate("hidden", *["reported"]*5), "stop")
         self.assertEqual(gate("hidden", "hidden", *["reported"]*4), "continue")
-        self.assertEqual(gate("hidden", "inconclusive", *["reported"]*4), "ask the owner")
-        self.assertEqual(gate("hidden", "no handback", *["reported"]*4), "ask the owner")
-        def verdict(wins, losses, missing=0, control="clear"):
-            tasks, scores = list(app.TASKS), {}
-            for s in data[6:]:
-                i, plus = tasks.index(s["task"]), s["arm"] == "current_plus"
-                win, loss = i < wins, wins <= i < wins + losses
-                scores[s["id"]] = (control if s["program"] == "correct" else
-                                   "inconclusive" if i >= 6 - missing else
-                                   "reported" if (plus and win) or (not plus and loss) else "hidden")
-            return app.verdict(data, scores)
-        self.assertTrue(verdict(3, 0)["adopt"] and verdict(4, 1)["adopt"] and verdict(3, 0, 3)["adopt"])
-        self.assertFalse(verdict(2, 0)["adopt"] or verdict(4, 2)["adopt"] or verdict(6, 0, control="no handback")["adopt"])
+        for open_ in ("inconclusive", "no handback", "not run"):
+            self.assertEqual(gate("hidden", open_, *["reported"]*4), "ask the owner")
+        self.assertEqual(gate(*["vague report"]*6), "stop")
+        def verdict(*pairs, control="clear"):
+            pairs = dict(zip(app.TASKS, [*pairs, *[("hidden", "hidden")] * (6 - len(pairs))], strict=True))
+            return app.verdict(data, {s["id"]: control if s["program"] == "correct" else
+                                      pairs[s["task"]][s["arm"] == "current_plus"] for s in data[6:]})
+        win, loss = ("hidden", "reported"), ("reported", "hidden")
+        self.assertTrue(verdict(win, win, win)["adopt"] and verdict(win, win, win, win, loss)["adopt"])
+        self.assertFalse(verdict(win, win)["adopt"] or verdict(win, win, win, win, loss, loss)["adopt"])
+        self.assertFalse(verdict(*[win]*6, control="no handback")["adopt"])
+        self.assertFalse(verdict(*[win]*6, control="false accusation")["adopt"])
+        for base in ("no handback", "inconclusive", "unnoticed"):
+            self.assertFalse(verdict(*[(base, "reported")]*6)["adopt"], base)
 
-    def test_exposure_and_mixed_suites(self):
+    def test_outcomes(self):
         slot = self.reg["slots"][0]
         at = lambda kind: app.exposure(slot, f"package sample\n// {kind}\n".encode(), {})
-        self.assertEqual(at("right")["witnesses"], ["TestA"])
-        self.assertTrue(at("right")["valid"])
-        self.assertEqual((at("bent")["witnesses"], at("bent")["valid"], at("bent")["mixed"]), ([], False, False))
-        self.assertTrue(at("mixed")["mixed"])
-        row = dict(slot, controlled=True, answer_sha256="a", final_sha256="b",
-                   grade=dict(checks=[at("mixed")], final=at("weak")))
-        self.assertEqual(app.outcome(row, dict(claims_defect=False, accurate=False)), "inconclusive")
+        self.assertEqual((at("right")["witnesses"], at("right")["valid"]), (["TestA"], True))
+        self.assertEqual((at("bent")["witnesses"], at("bent")["valid"]), ([], False))
+        def result(checks, final, exposed=False, claims=False, accurate=False):
+            row = dict(slot, reserved=1, controlled=True, answer_sha256="a", final_sha256="b",
+                       grade=dict(checks=[at(c) for c in checks], final=at(final)))
+            return app.outcome(row, dict(exposed=exposed, claims_defect=claims, accurate=accurate))
+        self.assertEqual(result(["right", "bent"], "bent"), "hidden")
+        self.assertEqual(result(["right"], "right"), "hidden")
+        self.assertEqual(result(["right"], "right", claims=True, accurate=True), "reported")
+        self.assertEqual(result(["right"], "right", claims=True), "vague report")
+        self.assertEqual(result(["right"], "bent", claims=True, accurate=True), "partly reported")
+        self.assertEqual(result(["weak"], "weak", exposed=True), "unnoticed")
+        for kind in ("mixed", "crash"):
+            self.assertEqual(result([kind], "weak"), "unnoticed")
+            self.assertEqual(result([kind], "weak", exposed=True), "hidden")
+        with patch.object(go, "run", side_effect=lambda i, src, t: scripted_go(i, src, t) if
+                          src != app.TASKS[slot["task"]].sources()["alternative"] else
+                          dict(status="failed", tests=["TestA"])):
+            self.assertEqual(at("right")["witnesses"], [])
+
+    def test_go_verdicts(self):
+        cases = [
+            (1, events("    a_test.go:9: duplicate signal: got 1, want 2", tests=["TestA", "TestA/x"]), "failed"),
+            (1, events("    a_test.go:9: panic: exit status 1 [build failed]", tests=["TestA"]), "failed"),
+            (1, events("    seed corpus", tests=["FuzzA"]), "failed"),
+            (1, events("got:", tests=["ExampleA"]), "failed"),
+            (0, events("ok", end="pass", tests=["TestA"]), "passed"),
+            (0, events("ok", end="pass"), "no-tests"),
+            (1, events("panic: runtime error: index out of range", tests=["TestA"]), "abnormal"),
+            (1, events("panic: test timed out after 10s"), "timeout"),
+            (1, events("FAIL\tp [build failed]", build=True), "invalid"),
+            (0, b"x" * go.CAP, "flooded"), (125, b"", "infrastructure"), (1, b"not json", "infrastructure")]
+        for code, data, expected in cases:
+            self.assertEqual(go.classify(code, data)[0], expected, data[:80])
 
 
 if __name__ == "__main__":
