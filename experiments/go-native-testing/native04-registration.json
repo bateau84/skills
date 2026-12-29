@@ -22,7 +22,7 @@
   },
   "guidance_source": "golang-testing 1.2.1 at de7b81a185315bcdc7cebac2fae0b5fa975effa5",
   "image": "e3c6b02e53225e75dff3e6a3b4c0bf9567fe16564fb20a5f63d4e39361ee32e3",
-  "model": "openai/gpt-6-luna#low",
+  "model": "opencode-go/gpt-6-luna#low",
   "opencode": "2.6.7",
   "rules": {
     "adopt_false_accusations": 0,
@@ -202,12 +202,12 @@
     }
   ],
   "sources": {
-    "NATIVE04.md": "40bbcda01f9f05366f757e498209562b4dce3c313cf6d7e8250114cc0f6cc48b",
+    "NATIVE04.md": "e79e97916ccd172d4886f935ad67fbe9d6a1dc56350fe04476c354356ca9d94c",
     "kiln03.py": "faec55e3c0a408f2503b8e226d01c5dab83ea1731771b46d9e06e767041c2699",
     "native03_export.py": "308078266e8212aab1f41bf546e67eb8174ad0276f449408a7addbf5095c52a7",
     "native03_host.py": "05585970064fbe66038df88003001f72dd7929f529a4ecac161f87c48c90012e",
     "native04-guidance.md": "850cc0c7c5e7a0bdaea0cc0d779d0024cedf7f76959feff03d2a6412dee8e3b5",
-    "native04.py": "f121bef759eee7c27c260a18fc52187e099260a36b6c017ebdb4dba3a4ddf32a",
+    "native04.py": "9842115cf9ac47c160d0d2af60b53d3b30581464e38b4ea64f0e55e5b230ffab",
     "native04.sh": "26f681377125090d7ded1a85836914daf60a63910c4e342b1bf9465adbc4ac19",
     "native04_go.py": "6d7b21eb064da8b90f0f355e7fda534a34c51da5690b8e81705866f4f0728ccf",
     "native_check.py": "bfb57c8ca1519e7fcaa8041675fcb2cb7f79406239820cdd2cf5f27a2e8aa17c",

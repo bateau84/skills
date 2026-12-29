@@ -6,6 +6,8 @@ It replaces [Native 03](NATIVE03.md), which was registered and never run. Native
 
 ## Design
 
+Workers use `opencode-go/gpt-6-luna#low`, the model from Native 02 reached through OpenCode Go instead of a ChatGPT sign-in. The owner chose this route on 29 December 2026. The two providers may serve the model differently, so do not pool these sessions with Native 02.
+
 Each worker gets a contract and a Go program, writes its own tests, and may use the public check five times. It may not edit the program. The brief asks it to report discrepancies and does not say how to resolve them. The six tasks are dial, beacon, stock, dispatch, credits and windows, each with its first registered fault.
 
 | Stage | Sessions | Question |
@@ -58,4 +60,4 @@ Use Linux, OpenCode 2.6.7, rootless Podman and the pinned Go image. Set `P=exper
 6. `bash "$P/native04.sh" freeze "$LAB" --stage 1` finishes any grading, locks the reading and prints the decision. If it says `continue`, repeat steps 2 to 6 with `--stage 2`. If it says `ask the owner`, record the answer with `decide "$LAB" --owner-says continue --reason "..."` or `stop`.
 7. `stage "$LAB"` writes `$LAB/export`. Screen every file and delete any evidence file that must stay private. `pack "$LAB" --screened` lists what was removed, then creates and verifies `kiln-native-04.tar.gz`.
 
-Each worker has at most 12 steps and 600 seconds. Noisy, failing or crashing tests, extra check requests and recovered provider retries do not cost a session. A provider refusal, a lost process or a changed profile does. There are no live judges or replacements. Never execute worker code on the host.
+Each worker has at most 12 steps and 600 seconds. Noisy, failing or crashing tests, extra check requests and recovered provider retries do not cost a session. A provider refusal, a lost process or a changed profile does. The harness calls no judges and replaces no sessions. Never execute worker code on the host.

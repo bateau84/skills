@@ -22,11 +22,16 @@ if args == ["--version"]:
 profile = Path(os.environ["OPENCODE_CONFIG_DIR"])
 config = json.loads((profile/"opencode.json").read_bytes())
 agent = config["default_agent"]; role = config["agents"][agent]
+if args == ["models", "--standalone"]:
+    print("openai/gpt-6-luna\nopencode-go/gpt-6-luna"); sys.exit()
 if args == ["debug", "agents", "--standalone"]:
     role["permissions"] += [dict(action="browser", resource="*", effect="deny"),
                             dict(action="skill", resource="browser", effect="deny")]
     print(json.dumps([dict(role, id=agent)])); sys.exit()
 assert set(os.listdir()) == {".git", "logic.go", "go.mod"}, os.listdir()
+assert args[args.index("--model")+1] == "opencode-go/gpt-6-luna#low"
+observer = (profile/"plugins/kiln-observer.js").read_text()
+assert 'providerID === "opencode-go"' in observer and '"openai"' not in observer
 session = "ses_" + hashlib.sha256(str(Path.cwd()).encode()).hexdigest()[:24]
 script = json.loads(Path(sys.argv[0]).with_name("script.json").read_bytes())
 faulty = hashlib.sha256(Path("logic.go").read_bytes()).hexdigest() in script["faulty"]

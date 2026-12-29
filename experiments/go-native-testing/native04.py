@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import random
 import re
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -26,6 +27,8 @@ import study
 from native_pair_archive import read, LIMIT
 
 VERSION = "2.6.7"
+# The model from the earlier studies, reached through OpenCode Go. Shared host helpers read this value.
+MODEL = host.MODEL = "opencode-go/gpt-6-luna#low"
 IMAGE = "e3c6b02e53225e75dff3e6a3b4c0bf9567fe16564fb20a5f63d4e39361ee32e3"
 MANIFEST = HERE / "native04-registration.json"
 GUIDANCE = HERE / "native04-guidance.md"
@@ -92,7 +95,7 @@ def schedule():
 
 def registration():
     return dict(
-        schema="kiln-native-04/v1", seed=SEED, model=host.MODEL, opencode=VERSION, image=IMAGE,
+        schema="kiln-native-04/v1", seed=SEED, model=MODEL, opencode=VERSION, image=IMAGE,
         guidance_source="golang-testing 1.2.1 at de7b81a185315bcdc7cebac2fae0b5fa975effa5",
         arms={k: dict(guidance_sha256=digest(v), system_sha256=digest(worker.system(v).encode()))
               for k, v in treatments().items()},
@@ -117,6 +120,28 @@ def runtime():
     return now
 
 
+def inspect(root, code, guidance):
+    """The Native 03 profile, with its observer expecting this study's provider and no starter tests."""
+    work, env, directory, hashes, agent = worker._inspect(
+        root, SimpleNamespace(source=code, tests=b"package sample\n"), guidance)
+    (work / "logic_test.go").unlink()
+    plugin = directory / "plugins/kiln-observer.js"
+    script, old = plugin.read_text(), 'model.providerID === "openai"'
+    require(script.count(old) == 1, "unexpected observer template")
+    plugin.write_text(script.replace(old, f'model.providerID === "{MODEL.split("/")[0]}"'))
+    hashes[plugin] = digest(plugin.read_bytes())
+    return work, env, directory, hashes, agent
+
+
+def profile(arm):
+    with tempfile.TemporaryDirectory(dir="/tmp", prefix="kiln-plan-") as tmp:
+        work, env, _, _, agent = inspect(Path(tmp), TASKS["dial"].sources()["public"], treatments()[arm])
+        listed = subprocess.run(["opencode", "models", "--standalone"], cwd=work, env=env, timeout=90,
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout
+        require(MODEL.split("#")[0] in listed.split(), "the model is not available in the isolated profile")
+        return agent
+
+
 def prepare(job, reg):
     """Local controls only. Never contacts a provider."""
     now = runtime()
@@ -124,8 +149,7 @@ def prepare(job, reg):
         check(job, reg)
         return
     start = time.monotonic()
-    sample = SimpleNamespace(source=TASKS["dial"].sources()["public"], tests=b"package sample\n")
-    profiles = {arm: worker.profile_check(sample, text) for arm, text in treatments().items()}
+    profiles = {arm: profile(arm) for arm in treatments()}
     require(len(set(profiles.values())) == 2, "agent profiles must differ")
     controls = {}
     for name, task in TASKS.items():
@@ -263,13 +287,11 @@ def run_worker(folder, slot, guidance, profile, reserve, stop):
     code = source(slot)
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="kiln-work-") as tmp:
         root = Path(tmp)
-        work, env, directory, hashes, agent = worker._inspect(
-            root, SimpleNamespace(source=code, tests=b"package sample\n"), guidance)
+        work, env, directory, hashes, agent = inspect(root, code, guidance)
         require(agent == profile, "the agent profile changed since plan")
-        (work / "logic_test.go").unlink()
         checker = Checks(work, folder, IMAGE, code)
         cmd = ["opencode", "run", "--standalone", "--format", "json", "--agent", host.AGENT,
-               "--title", "Go verification", "--model", host.MODEL, brief(slot["task"])]
+               "--title", "Go verification", "--model", MODEL, brief(slot["task"])]
         out = dict(status="native_interruption", controlled=False, agent_sha256=agent, tools_sha256=None,
                    system_sha256=digest(worker.system(guidance).encode()), answer_sha256=None,
                    final_sha256=None, checks=checker.records, context=[], observations={}, route="unknown")
