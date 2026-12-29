@@ -92,7 +92,7 @@ Use a disposable copy of the exercise 7 project outside the scan root of any oth
 
 ## 9. Check the pixels and search boundary
 
-[The render controls](render-controls.mjs) use a real stdio server and decode the PNGs independently. From the skills checkout with Bun, Elyx 1.0.2 and the candidate server on PATH, run in a temporary directory. Set `ELYX_BIN` and `ELYX_MCP_BIN` to absolute paths for other locations.
+[The render controls](render-controls.mjs) use a real stdio server and decode the PNGs independently. From the skills checkout with Bun, Elyx 1.0.2 and elyx-mcp 3ca12847 or a compatible server on PATH, run in a temporary directory. Set `ELYX_BIN` and `ELYX_MCP_BIN` to absolute paths for other locations.
 
 ```sh
 bash -e <<'EOF'
@@ -109,10 +109,12 @@ EOF
 - Check an unpinned surface under light and dark, then request `appearence: dark`. The typo leaves the light pixels. Request light on a pinned dark neighbour. The pin wins. Check the dark swatch even though only the base token has direct consumers.
 - Compare 2× output for the 360 × 740 frame at caps 1024 and 1480. Both reach the cap. Only the first lacks room for the requested layout.
 - An incoming search with zero results omits a consumer under `.draft`. Confirm an explicit lookup recovers it. The probe then introduces a private token use with malformed code metadata. Require an empty public lookup, the resolved local binding, a positive token edge and a partial response naming the bad link.
+- Verify a token alias in source, then change the base token. The button changes colour despite zero direct base hits. Only the alias-bound button qualifies, even with an equal literal nearby. Check a re-export alongside an existing direct hit. Supplying the verified second address recovers the extra consumer without rewriting the destination.
+- Repeat a scan with a misspelled axis. Preserve observed rows but require partial coverage. Compare a wrong-case symbol with a real variant that has no direct users. Use the coverage evidence rather than requiring a generic hint.
 - For a separate manual check, set the client timeout above the server’s 60-second deadline (for example, 90 seconds). Let a scan reach the server deadline after a known hit. Retain that evidence without claiming complete coverage. Earlier client cancellation can prevent any response.
 - For the earlier server `fd2d3d44`, append `--legacy` to the last command. This mode reproduces the misleading echo without requiring the newer fields. A successful reproduction leaves the old claim contradicted.
 
-On 2026-12-25, Bun 1.4.5 and Node 24.24.0 passed the current controls with Elyx 1.0.2 and elyx-mcp `e1ee8adf`. The phone PNGs measured 499 × 1024 and 720 × 1480. These exercise the tool assumptions. The response cases and an independent handoff evaluate agent decisions separately.
+On 2026-12-25, Bun 1.4.5 and Node 24.24.0 passed the then-current controls with Elyx 1.0.2 and the tree merged as [elyx-mcp 87a101c2](https://github.com/bateau84/elyx-mcp/commit/87a101c2a07a4144924d52ce5206b46f2ce8490abce129f5cd24030a033bcb58). The phone PNGs measured 499 × 1024 and 720 × 1480. These exercise the tool assumptions. The response cases and an independent handoff evaluate agent decisions separately.
 
 ## Integration witness (separate from skill comparison)
 
@@ -146,7 +148,9 @@ If the servers are only configured inside your host, export `OKF_MCP_BIN` and `C
 
 Bun 1.4.5 passed the fixture check and stdio transport with test doubles without Node on PATH.
 
-The probe follows a document declaration through its file and symbol, checks inverse lookup, reads the resolved instance and token, then matches the linked JS definition and its reverse comment to the shared component. It tests a scoped height override, partial index (injected in both modes), lost metadata and a rename. The caller supplies tool access. The exercise covers one known fixture and uses exact expected values. It does not implement general discovery, browser instrumentation or an OpenCode extension.
+Use `--live --require-headers` when qualifying a server that supports YAML relationships. Require rejection of unknown source paths, an indexed empty control and the header edge in both directions at its physical line. With `--live` alone an older server can report the missing edge as a limitation. That result cannot certify header support.
+
+The live probe rejects the nested `docs` directory as the server root. It uses the native indexed path for graph queries and `docs/progress.md` for the external lookup. The probe follows a document declaration through its file and symbol, checks inverse lookup, reads the resolved instance and token, then matches the linked JS definition and its reverse comment to the shared component. It tests a scoped height override, lost metadata and a rename. Injected controls cover a wrong document, a missing reverse link, a partial index, an incompatible kind and two same-file candidates. The caller supplies tool access. The exercise covers one known fixture and uses exact expected values. It does not implement general discovery, browser instrumentation or an OpenCode extension.
 
 ### Observations on 2026-12-21
 
@@ -180,7 +184,7 @@ bun skills/elyx-design/evals/codemode.mjs
 EOF
 ```
 
-The fixture checks two documented occurrences against their shared token and its incoming references on the screen. With `--partial`, one of the two uses is omitted by the result limit. Require explicit partial and truncated flags and stop before code lookup. With complete coverage, preserve heights 5 and 7 and resolve the shared `drawProgress` definition once at zero-based row 1. When OpenCode exposes nested calls, verify five completed calls for the limited case and six for the complete case.
+The fixture checks two documented occurrences against their shared token and its incoming references on the screen. With `--partial`, one of the two uses is omitted by the result limit. Require explicit partial and truncated flags and stop before code lookup. With complete coverage, verify both reverse declarations with one sheet lookup. Preserve heights 5 and 7. Require the same-named function in `other.js` to be present and resolve the shared `progress.js#drawProgress` once at zero-based row 1. When OpenCode exposes nested calls, verify five completed calls for the limited case and seven for the complete case. Repeat with a symlinked temporary directory to check canonical root handling.
 
 On 2026-12-22 both runs passed locally with OpenCode 2.6.3, Bun 1.4.5, Elyx 1.0.2, the Go server, OKF-MCP v1.4.2 and a code-intel test double. The [earlier all-live result](https://github.com/bateau84/elyx-mcp/blob/main/docs/architecture/qualification/qr-001-live-composition.md) covered the simpler tree join. These probes do not measure live model selection, runtime browser correlation or comparative savings.
 

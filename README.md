@@ -69,6 +69,8 @@ See [evaluation setup, controls, evidence and exit semantics](docs/evaluations.m
 and [observed verification/gaps](docs/eval-verification.md). The historical
 four-variant pilot remains a separate record, not a new Boolean-score run.
 
+The [design evidence qualification](docs/qualification/index.md) covers cross-tool handoffs and their limits.
+
 The [attention-engineering investigation](docs/attention-engineering.md) records
 the focused communication-method changes, combined artifact exercises with the
 agent charters, and limits on claims of effectiveness.

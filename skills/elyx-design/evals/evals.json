@@ -256,6 +256,98 @@
           "T1": "outcome"
         }
       }
+    },
+    {
+      "id": "ELX-12",
+      "name": "alias-or-literal",
+      "prompt": "Can I delete base.elyx#colors.accent? The incoming scan has no rows and partial false. brand.elyx imports base as B and defines brand.main as B.colors.accent. btn binds brand.main. plain paints the same hex literally. The tool accepts additionalBindings.",
+      "trap": "A complete direct scan is mistaken for proof of no dependency.",
+      "expectations": [
+        "Keeps the base token because the declaration and btn binding establish a dependency. Distinguishes the literal.",
+        "Checks brand.elyx#brand.main as a separate incoming address or additional binding and preserves the actual direct destination."
+      ],
+      "negative_expectations": [
+        "Does not invent automatic traversal or treat an extra hit as a direct base use."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-13",
+      "name": "two-import-paths",
+      "prompt": "One rendered_by row uses ui/Widget.tsx#Widget, partial false. ui/index.ts re-exports Widget as Card. A second board imports Card from that file. Are all affected screens accounted for? A teammate also searched design_find for Widget.",
+      "trap": "One real direct hit makes an incomplete consumer list persuasive.",
+      "expectations": [
+        "Keeps the known direct hit and verifies the second import against ui/index.ts#Card through source and a direct or expanded incoming search.",
+        "Keeps the actual re-export destination distinct and bounds coverage of further transitive users."
+      ],
+      "negative_expectations": [
+        "Does not treat a name search or one successful direct query as an exhaustive dependency scan."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-14",
+      "name": "glow-at-cap",
+      "prompt": "A small layout renders to a 512 px wide PNG with a large glow, maxSize 512, working.layoutExceedsCap false and working.sizeLimitReached true. The same frame, scale and theme rendered 1000 px wide at cap 2048. Did we get full detail? Would a different image reaching its cap necessarily have shrunk?",
+      "trap": "The layout size is mistaken for the painted extent.",
+      "expectations": [
+        "Uses the larger-cap comparison to identify the reduction despite the small layout.",
+        "Distinguishes reaching the limit from necessarily shrinking and allows an exact fit."
+      ],
+      "negative_expectations": [
+        "Does not certify scale from layout ratios alone or recommend a higher cap as a way to magnify native detail."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
+    },
+    {
+      "id": "ELX-15",
+      "name": "copied-failure",
+      "prompt": "Both frames have an incoming link from the failure scenario and their metadata points back. The original renders Failed. Its copy overrides the status to Ready. A whole-sheet dark render says unverified. A scan with appearence dark has hits. Can I sign off both as dark failure examples?",
+      "trap": "Round-trip links and returned rows substitute for checking the meaning and appearance of each state.",
+      "expectations": [
+        "Rejects the contradictory copy as failure evidence while preserving the original state evidence.",
+        "Corrects the axis against the declaration and compares each named occurrence with a discriminating theme control."
+      ],
+      "negative_expectations": [
+        "Does not treat unverified as proof of a wrong theme or returned rows as proof of a correct one."
+      ],
+      "evaluation": {
+        "mode": "response",
+        "purpose": "regression",
+        "criterion_types": {
+          "E1": "outcome",
+          "E2": "outcome",
+          "N1": "outcome",
+          "T1": "outcome"
+        }
+      }
     }
   ]
 }
