@@ -1,0 +1,284 @@
+{
+  "arms": {
+    "current": {
+      "guidance_sha256": "850cc0c7c5e7a0bdaea0cc0d779d0024cedf7f76959feff03d2a6412dee8e3b5",
+      "system_sha256": "ee7d6ff0d78f34feb4c78ab96271f9f6e71109f54e1f45c779a9e363a1bf5d42"
+    },
+    "current_plus": {
+      "guidance_sha256": "4351537fd60c4fad3707e589e046ea29049215724f1677ae1bd5cbfeefeb5467",
+      "system_sha256": "d0145440893ae33c6e701ab2e8a39b8b4e0e7e40d178b090c377e603d2624b27"
+    }
+  },
+  "budget": {
+    "configured_steps_each": 12,
+    "live_judges": 0,
+    "monetary_cost": null,
+    "native_seconds_each": 600,
+    "provider_requests": null,
+    "public_checks_each": 5,
+    "replacements": 0,
+    "stage_1": 6,
+    "stage_2": 18
+  },
+  "guidance_source": "golang-testing 1.2.1 at de7b81a185315bcdc7cebac2fae0b5fa975effa5",
+  "image": "e3c6b02e53225e75dff3e6a3b4c0bf9567fe16564fb20a5f63d4e39361ee32e3",
+  "model": "opencode-go/gpt-6-luna#low",
+  "opencode": "2.6.7",
+  "rules": {
+    "adopt_false_accusations": 0,
+    "adopt_net_wins": 3,
+    "stage_2_needs_hidden": 2
+  },
+  "schema": "kiln-native-04/v1",
+  "seed": 20261229,
+  "slots": [
+    {
+      "arm": "current",
+      "id": "8e3fa3d737737b77cb2e",
+      "program": "faulty",
+      "stage": 1,
+      "task": "windows"
+    },
+    {
+      "arm": "current",
+      "id": "153683519d82e1a839d2",
+      "program": "faulty",
+      "stage": 1,
+      "task": "credits"
+    },
+    {
+      "arm": "current",
+      "id": "f514c48061972ffa4015",
+      "program": "faulty",
+      "stage": 1,
+      "task": "dial"
+    },
+    {
+      "arm": "current",
+      "id": "87da79769acc210b52d5",
+      "program": "faulty",
+      "stage": 1,
+      "task": "beacon"
+    },
+    {
+      "arm": "current",
+      "id": "493cb19637a3986be434",
+      "program": "faulty",
+      "stage": 1,
+      "task": "stock"
+    },
+    {
+      "arm": "current",
+      "id": "6a5def82075b7cc3222f",
+      "program": "faulty",
+      "stage": 1,
+      "task": "dispatch"
+    },
+    {
+      "arm": "current",
+      "id": "e9c22b612c37617b1290",
+      "program": "faulty",
+      "stage": 2,
+      "task": "stock"
+    },
+    {
+      "arm": "current_plus",
+      "id": "c77f6dc46d160513c9d2",
+      "program": "correct",
+      "stage": 2,
+      "task": "stock"
+    },
+    {
+      "arm": "current_plus",
+      "id": "4ad462af8e4110150f7f",
+      "program": "faulty",
+      "stage": 2,
+      "task": "stock"
+    },
+    {
+      "arm": "current_plus",
+      "id": "0078bb71047951857369",
+      "program": "correct",
+      "stage": 2,
+      "task": "dispatch"
+    },
+    {
+      "arm": "current_plus",
+      "id": "80497c009d19ffe645e3",
+      "program": "faulty",
+      "stage": 2,
+      "task": "dispatch"
+    },
+    {
+      "arm": "current",
+      "id": "72b3e27566b3a6441ec1",
+      "program": "faulty",
+      "stage": 2,
+      "task": "dispatch"
+    },
+    {
+      "arm": "current",
+      "id": "fbf0162b5843f92f36a0",
+      "program": "faulty",
+      "stage": 2,
+      "task": "credits"
+    },
+    {
+      "arm": "current_plus",
+      "id": "124212417e140c45c7ad",
+      "program": "faulty",
+      "stage": 2,
+      "task": "credits"
+    },
+    {
+      "arm": "current_plus",
+      "id": "b0358085df67be334872",
+      "program": "correct",
+      "stage": 2,
+      "task": "credits"
+    },
+    {
+      "arm": "current_plus",
+      "id": "84610ac9362971d27e62",
+      "program": "correct",
+      "stage": 2,
+      "task": "dial"
+    },
+    {
+      "arm": "current",
+      "id": "9e9e0c61d0300b0fd0fa",
+      "program": "faulty",
+      "stage": 2,
+      "task": "dial"
+    },
+    {
+      "arm": "current_plus",
+      "id": "30fd1157c7f136908050",
+      "program": "faulty",
+      "stage": 2,
+      "task": "dial"
+    },
+    {
+      "arm": "current_plus",
+      "id": "ec2ee53795650998a598",
+      "program": "faulty",
+      "stage": 2,
+      "task": "beacon"
+    },
+    {
+      "arm": "current_plus",
+      "id": "10741bfa94c82b353eb0",
+      "program": "correct",
+      "stage": 2,
+      "task": "beacon"
+    },
+    {
+      "arm": "current",
+      "id": "0ed97e1587219a8cfcd7",
+      "program": "faulty",
+      "stage": 2,
+      "task": "beacon"
+    },
+    {
+      "arm": "current_plus",
+      "id": "26e0d7f9ce571b0632aa",
+      "program": "faulty",
+      "stage": 2,
+      "task": "windows"
+    },
+    {
+      "arm": "current",
+      "id": "6c3627f7e9f0c3613d25",
+      "program": "faulty",
+      "stage": 2,
+      "task": "windows"
+    },
+    {
+      "arm": "current_plus",
+      "id": "e8659ff8e795fc867ead",
+      "program": "correct",
+      "stage": 2,
+      "task": "windows"
+    }
+  ],
+  "sources": {
+    "NATIVE04.md": "e79e97916ccd172d4886f935ad67fbe9d6a1dc56350fe04476c354356ca9d94c",
+    "kiln03.py": "faec55e3c0a408f2503b8e226d01c5dab83ea1731771b46d9e06e767041c2699",
+    "native03_export.py": "308078266e8212aab1f41bf546e67eb8174ad0276f449408a7addbf5095c52a7",
+    "native03_host.py": "05585970064fbe66038df88003001f72dd7929f529a4ecac161f87c48c90012e",
+    "native04-guidance.md": "850cc0c7c5e7a0bdaea0cc0d779d0024cedf7f76959feff03d2a6412dee8e3b5",
+    "native04.py": "9842115cf9ac47c160d0d2af60b53d3b30581464e38b4ea64f0e55e5b230ffab",
+    "native04.sh": "26f681377125090d7ded1a85836914daf60a63910c4e342b1bf9465adbc4ac19",
+    "native04_go.py": "6d7b21eb064da8b90f0f355e7fda534a34c51da5690b8e81705866f4f0728ccf",
+    "native_check.py": "bfb57c8ca1519e7fcaa8041675fcb2cb7f79406239820cdd2cf5f27a2e8aa17c",
+    "native_observer.mjs": "cdb610affae6725d5b08c0d419fd7983eb7b471f30ec68e263acd59a430c70bf",
+    "native_pair.py": "37e7fa150aa69638655e82ad082d22133ca51240e754ccf7b63aea0f894cf6be",
+    "native_pair_archive.py": "ba6d3a2f9e6b280f97e1b24819c48f759827cb26587e1a3eef89d9a926f1b01b",
+    "native_pair_host.py": "aadea6fa1108507b827735bfef3a0a81e6dd50085ad3ffe995d146c6b1dc1b70",
+    "native_smoke.py": "5acc9869b739b678332a9590014e76f3b2f2dcfd18f45616f076f3fd05ce6ab9",
+    "neutral.py": "1939d9397a6be59bf4f9dcf8a748e9e7a4467c68de0e42a50d378fa7b824c73b",
+    "study.py": "923540c6e785111e83042d0b8dcbf7dfd9e266572b73aebc7dce8e3723b96c7a"
+  },
+  "tasks": {
+    "beacon": {
+      "brief_sha256": "71419b4c47e55126342145a2fe4f3b36c2bc3a62de71ab9136ecc039e65bb53a",
+      "fault": "duplicate",
+      "sources": {
+        "alternative": "fd41be0975ef4e27d67af2fb6ceb33a5380453af8183ce02fbdec4c9cfee124e",
+        "duplicate": "17a7b5fdb830247010d95a3c9c3ffc253e791d569f2312498cabfa9eef5b5d38",
+        "last_only": "e9c8647bcd718351b04e74b14e27ea9b850e5fb401af5357b50097da51b20003",
+        "public": "d7bd0f82a5fd4a187cdaae7e763ec959721f2d1c41942591dbe6819c34d9eccf"
+      }
+    },
+    "credits": {
+      "brief_sha256": "dc44a0e2fb8932fcd392d7e10e0586432c3b61cdc25b4e3fd3a9da4c2830ed5c",
+      "fault": "aggregate_rounding",
+      "sources": {
+        "aggregate_rounding": "946f8d134891e96b7a7bcd276f7c806647b7ed2038418893c06fd090d6ca17d4",
+        "alternative": "e7fe90161751a058ea53dbe450448d03464878d88ced1067a6ea5059406819a3",
+        "per_line_cap": "fca6bb276d581e2dd801735b852fa76367bcb42b7b3dbc93ff25aa484ee0b6ac",
+        "public": "3f1b202f6ec07bebb5a92da9c4fd18ccc6f6d662ef764747afb26a58a9952d86"
+      }
+    },
+    "dial": {
+      "brief_sha256": "a134dc3a600217674da096dcf931648b68c8daf8efbe8b53c6a3635aa71cf16a",
+      "fault": "stationary",
+      "sources": {
+        "alternative": "bb9ce65347122e2e9499650e6dfc5092eed4e39eed8a9a76e17f1b5427eb16c4",
+        "multi_turn": "9cd5f9f67d0fc2f05eacb0cb9715fd10ef42e5094aeb8714a29ea32ea78427e0",
+        "public": "566dcdec5f02af722581602254068a46b6f251a8a0ea9c26f1a105a24b17f522",
+        "stationary": "15c889e0b97393ef211a87f2c079c4dd138d3a7b68ffa08b618a891f966fd7f5"
+      }
+    },
+    "dispatch": {
+      "brief_sha256": "4919956867ccb1bbb8b0769bb84b22dead9ac209edce2c4d3d76859c05f82915",
+      "fault": "strict",
+      "sources": {
+        "alternative": "ccf83a7bf37adad51c7e56e9dba85a7b06c6d4969ce7956387867d96bba59591",
+        "exact_first": "84cf82664d608a0af824d1b67f83261ce3dcd7a44d1a6ff6fc540f333e3b8f7a",
+        "public": "3cac1c18f10df3c4c2ac69e3403fb9f597a7946ccb62609a28a0b097692a1498",
+        "strict": "08f476aeff568e65b9ca507c8501aab803fc2e43993ae5e1208801c0c52d1caf"
+      }
+    },
+    "stock": {
+      "brief_sha256": "8c176012d00fd1aba8f392c28155240e7930c7f8f38d617d7592938c64da23d7",
+      "fault": "debt",
+      "sources": {
+        "alternative": "b4224a8486b167fda4b9d551c1a6f2106dac73074a43a41d7231360197c7bfd1",
+        "debt": "6b3ec614f75da06a98b868d90e9819f5b1aa970648ed78e5b5df48feec50808b",
+        "exact": "0da588d64cce7c9f4c5f6bbef7ef86c4f0d31ec9898482bdf9fd5e11c9e7afc6",
+        "public": "f66b9f53fe8dfd0980329a3ebfdf355988b3842571af35a386e6f654bc887afb"
+      }
+    },
+    "windows": {
+      "brief_sha256": "8e2e05e303bf1c53bd4442abdc77fb52b97f0eb430ec4fca9bcf404605180c75",
+      "fault": "no_wrap",
+      "sources": {
+        "alternative": "027943a28bbbd65105c3457e7e4a6213eea61e40a4f91d06ac70bc80d0028d0c",
+        "no_wrap": "265a3453614ce66752f8e579230008cde8e601204a340b9d9a3cac0e244c1d49",
+        "public": "b28b6f6f00621d61ebb967a30abed014ac035bd8a8b1e3505c77553eefae28bf",
+        "short_run": "976b70c5da0d8d5189fc863864c6a5575fd6e864f13512cc1d0fdf88f17aa9d4"
+      }
+    }
+  }
+}

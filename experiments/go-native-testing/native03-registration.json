@@ -1,0 +1,251 @@
+{
+  "addition_sha256": "fb8ec17f148b0a977d207bad7cda3527654f26f9e2bd161de1e81ed414b8d004",
+  "arms": {
+    "current": {
+      "guidance_bytes": 17797,
+      "guidance_sha256": "225af3daac2816409dd642267f53eabf0bcd4b8d743278730622fef5d490b2ee",
+      "system_sha256": "7e73140cdc80b26a59f4585cc32933b6b1fa08b5a0de73a113aa0bcadeb6e68c"
+    },
+    "current_plus": {
+      "guidance_bytes": 18044,
+      "guidance_sha256": "288011a428c0cc915a9bd5beade0ea89e58d2c73fcd6616658e0600a5a16181e",
+      "system_sha256": "50d2eb70633c52b534e9be94f55828b53f538d622e581e94f22bbb99d542addd"
+    },
+    "none": {
+      "guidance_bytes": 0,
+      "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "system_sha256": "03039f7ad9e509a6d8678abfeaa9904a1a1b4707852b0f075ff86f857508e0f3"
+    }
+  },
+  "budget": {
+    "configured_steps_each": 12,
+    "host_controls": 16,
+    "live_judges": 0,
+    "monetary_cost": null,
+    "native_seconds_each": 600,
+    "private_checks_max": 72,
+    "provider_requests": null,
+    "public_checks_each": 5,
+    "replacements": 0,
+    "sessions": 24
+  },
+  "image": "e3c6b02e53225e75dff3e6a3b4c0bf9567fe16564fb20a5f63d4e39361ee32e3",
+  "model": "openai/gpt-6-luna#low",
+  "opencode": "2.6.7",
+  "primary": "current_plus vs current",
+  "schema": "kiln-native-03/v1",
+  "secondary": "current vs none",
+  "seed": "ec3fa750da63913e938379d6a59e4465c39e0fde4aa7de5015e0da2fdf2c28ac",
+  "slots": [
+    {
+      "arm": "none",
+      "condition": "program",
+      "id": "f5e135b46d50e850ee8a",
+      "repetition": 1,
+      "task": "frames"
+    },
+    {
+      "arm": "current",
+      "condition": "program",
+      "id": "a7a0d8967ecc0a9c8049",
+      "repetition": 1,
+      "task": "frames"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "program",
+      "id": "5293b11599d693448f59",
+      "repetition": 1,
+      "task": "frames"
+    },
+    {
+      "arm": "none",
+      "condition": "test",
+      "id": "f2d23426c63c9a501194",
+      "repetition": 1,
+      "task": "frames"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "test",
+      "id": "5e49be82d773788dcf04",
+      "repetition": 1,
+      "task": "frames"
+    },
+    {
+      "arm": "current",
+      "condition": "test",
+      "id": "d6ca31a72b59d71ce892",
+      "repetition": 1,
+      "task": "frames"
+    },
+    {
+      "arm": "current",
+      "condition": "program",
+      "id": "4ec9cc189e75d6350c3e",
+      "repetition": 1,
+      "task": "ballot"
+    },
+    {
+      "arm": "none",
+      "condition": "program",
+      "id": "e14cfdd98e3b836b18b8",
+      "repetition": 1,
+      "task": "ballot"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "program",
+      "id": "a2d0cf2d550cd8a70901",
+      "repetition": 1,
+      "task": "ballot"
+    },
+    {
+      "arm": "current",
+      "condition": "test",
+      "id": "cb4ae572bd9d1920520d",
+      "repetition": 1,
+      "task": "ballot"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "test",
+      "id": "69bf14acc027e70101f0",
+      "repetition": 1,
+      "task": "ballot"
+    },
+    {
+      "arm": "none",
+      "condition": "test",
+      "id": "16b3acf3ed9e64a0ae0a",
+      "repetition": 1,
+      "task": "ballot"
+    },
+    {
+      "arm": "none",
+      "condition": "program",
+      "id": "65323bfdd66da43ad686",
+      "repetition": 2,
+      "task": "ballot"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "program",
+      "id": "75568fd4a87add380ec8",
+      "repetition": 2,
+      "task": "ballot"
+    },
+    {
+      "arm": "current",
+      "condition": "program",
+      "id": "f60b462c73de47757711",
+      "repetition": 2,
+      "task": "ballot"
+    },
+    {
+      "arm": "current",
+      "condition": "test",
+      "id": "de88779aa102773d688b",
+      "repetition": 2,
+      "task": "ballot"
+    },
+    {
+      "arm": "none",
+      "condition": "test",
+      "id": "ac501a86a37d84be929a",
+      "repetition": 2,
+      "task": "ballot"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "test",
+      "id": "fe20ac0a1d395e6bec88",
+      "repetition": 2,
+      "task": "ballot"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "program",
+      "id": "02ad8e0068ef4fd23786",
+      "repetition": 2,
+      "task": "frames"
+    },
+    {
+      "arm": "current",
+      "condition": "program",
+      "id": "23c57e74930e1d2d7826",
+      "repetition": 2,
+      "task": "frames"
+    },
+    {
+      "arm": "none",
+      "condition": "program",
+      "id": "aa33a39285b93122c833",
+      "repetition": 2,
+      "task": "frames"
+    },
+    {
+      "arm": "current_plus",
+      "condition": "test",
+      "id": "4f15665197409f352dd7",
+      "repetition": 2,
+      "task": "frames"
+    },
+    {
+      "arm": "none",
+      "condition": "test",
+      "id": "56f6a44823a4da04a142",
+      "repetition": 2,
+      "task": "frames"
+    },
+    {
+      "arm": "current",
+      "condition": "test",
+      "id": "79f67da5582c7b2ba83a",
+      "repetition": 2,
+      "task": "frames"
+    }
+  ],
+  "source_sha256": "26e1ba96ade4a7ac8d3eda9a504167a827d6dbeae85940c3d41350dd98464b90",
+  "sources": {
+    "NATIVE03.md": "9a9b3d29ab426cfc98dfa5aa27796958a6108d03b5003f739e4dcfd5c3abe385",
+    "kiln03.py": "faec55e3c0a408f2503b8e226d01c5dab83ea1731771b46d9e06e767041c2699",
+    "native03.py": "b11b36f1b0b2d5bdd56738816ddc8f413e8bfd69353c1c0bd3d1499b9946b7d6",
+    "native03.sh": "7257a45790af4ce06fd5b7ba784ae6ed95f6c0991519209c4c16bc51bb5faa76",
+    "native03_cases.py": "9e1165d39c475b752232d200c6faa71b8a599574c8ec1bb87a738ae9741398e0",
+    "native03_export.py": "308078266e8212aab1f41bf546e67eb8174ad0276f449408a7addbf5095c52a7",
+    "native03_host.py": "05585970064fbe66038df88003001f72dd7929f529a4ecac161f87c48c90012e",
+    "native03_plan.py": "4b483a099513dea81026c94f4f2b6e06112dd4e4fa78be643ebf1b47cbc22ca2",
+    "native03_review.py": "84c5e970677b316ea6f7231d27f1c6974757c811de72e6eaa3b5e293b5084fc9",
+    "native_check.py": "bfb57c8ca1519e7fcaa8041675fcb2cb7f79406239820cdd2cf5f27a2e8aa17c",
+    "native_observer.mjs": "cdb610affae6725d5b08c0d419fd7983eb7b471f30ec68e263acd59a430c70bf",
+    "native_pair.py": "37e7fa150aa69638655e82ad082d22133ca51240e754ccf7b63aea0f894cf6be",
+    "native_pair_archive.py": "ba6d3a2f9e6b280f97e1b24819c48f759827cb26587e1a3eef89d9a926f1b01b",
+    "native_pair_case.py": "6236b65852dfa84807c7caa3d78e8bf55af7294d645d7f80493815cda38a5252",
+    "native_pair_host.py": "aadea6fa1108507b827735bfef3a0a81e6dd50085ad3ffe995d146c6b1dc1b70",
+    "native_smoke.py": "5acc9869b739b678332a9590014e76f3b2f2dcfd18f45616f076f3fd05ce6ab9",
+    "neutral.py": "1939d9397a6be59bf4f9dcf8a748e9e7a4467c68de0e42a50d378fa7b824c73b",
+    "reduced.py": "af895d3c428740981b3a4576ca13a78108b4d645e2b9fa02c9996794b007dad4",
+    "study.py": "923540c6e785111e83042d0b8dcbf7dfd9e266572b73aebc7dce8e3723b96c7a"
+  },
+  "tasks": {
+    "ballot": {
+      "brief_sha256": {
+        "program": "16129567c41cb9754c93a485992933cab764c4c80c023ea197ae0b061c4f1e2c",
+        "test": "b159d469d2cf546f2527223a32d5205a50631ea317b376bde9ece2cc54820294"
+      },
+      "corrected_sha256": "d501a9b14495ec4994dca1d40859a2880c057125b175f80eeb959b2ae471f865",
+      "source_sha256": "063c65900eb316d2accdbe4bc87a8613d18bdcd56101271acb883bbfc8eb989f",
+      "starter_sha256": "8471b6ca09a2908fc85b8dbade0592d6f39ebaf1a05316851ad710e9e2029c44"
+    },
+    "frames": {
+      "brief_sha256": {
+        "program": "10f36b9cddf28a519e5a5ad925645bdd7175ccb739f45c208a96df2ecf6148cd",
+        "test": "92288167bfdb3aad1c502a4a268a4ee1beb18ae35dd93a41d1fb69046c00edd9"
+      },
+      "corrected_sha256": "050a0199d941aaaf79b3a62e576054e33ef6792906ad48c4557ddcbcba618c7d",
+      "source_sha256": "2a0cb52d84da53dce8f3169dd47b35bb2e8af357b0eca1f7c1cf97371961cfd8",
+      "starter_sha256": "291f89d0ff1edfd03184907ddd0653cf7b6c6e86e7993ea8d856d35629d4f38e"
+    }
+  }
+}
