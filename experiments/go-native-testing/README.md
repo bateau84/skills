@@ -1,6 +1,8 @@
 # Do Go testing skills help when a worker can run the tests?
 
-Start with [Native 02 and its worker-visible Go check](NATIVE02.md). [Native 01](NATIVE.md) tested grading only after handback. The [reduced comparison](REDUCED.md) is a separate offline design. Neither consumes the earlier trial registration.
+Start with [Native 03](NATIVE03.md) and its [24-session registration](native03-registration.json) to test whether guidance helps a worker decide which side of a failing check is wrong. Its budget and assignments are separate from every earlier study on this page.
+
+[Native 02](NATIVE02.md) established the worker-visible Go check. [Native 01](NATIVE.md) tested grading only after handback. The [reduced comparison](REDUCED.md) is a separate offline design.
 
 For the separate skill economy and repair experiment, use [Kiln 03](KILN03.md). The protocol below remains the original study.
 
