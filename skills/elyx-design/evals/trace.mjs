@@ -3,10 +3,12 @@
 // The default mode exercises real Elyx with simulated MCP replies.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {accessSync, constants, statSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs'
+import {accessSync, constants, statSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs'
 import {resolve, join, delimiter} from 'node:path'
 
 const live = process.argv.includes('--live')
+const requireHeaders = process.argv.includes('--require-headers')
+if (requireHeaders && !live) throw Error('--require-headers needs --live')
 // Resolve before switching to the disposable project. Explicit paths also
 // let Bun users bypass the npm launcher's Node shebang.
 function executable(name, variable) {
@@ -58,11 +60,42 @@ async function server(command) {
     return r.structuredContent ?? JSON.parse(r.content[0].text)
   }
 }
-const doc = 'progress.md', path = 'screen.elyx', symbol = 'bar'
+const indexedDoc = join('docs','progress.md') // native graph spelling
+const doc = 'docs/progress.md', path = 'screen.elyx', symbol = 'bar'
 const declaration = {document:doc,relation:'illustrated_by',path,symbol}
 const source = 'progress.js', fn = 'drawProgress'
-const okfFixture = async () => ({references:[declaration]})
-const codeFixture = async () => ({index_status:'fresh',definitions:[{file:source,symbol_name:fn,line:1}]})
+const okfFixture = async name => name === 'graph_concept' ? {file_path:indexedDoc} : {references:[declaration]}
+const draw = {file:source,symbol_name:fn,kind:'function',line:1}
+const codeFixture = async () => ({index_status:'fresh',definitions:[{...draw,file:'other.js'},draw]})
+// Older servers return [] for unknown documents and omit header edges.
+// Require both directions when qualifying a header-aware build.
+async function checkDocuments(okf) {
+  const empty = 'empty.md'
+  assert.equal((await okf('graph_concept',{file_path:empty})).file_path,empty)
+  const refs = document => okf('external_references',{expected_root:root,document})
+  await assert.rejects(okf('external_references',{expected_root:join(root,'docs'),document:doc}),
+    /expected_root differs/)
+  assert.deepEqual((await refs(empty)).references,[])
+  for (const missing of ['missing.md','./'+empty,'progress.md']) {
+    await assert.rejects(okf('graph_concept',{file_path:missing}),/concept not found/)
+    if (requireHeaders) await assert.rejects(refs(missing),/concept not found/)
+  }
+  const {outgoing} = await okf('graph_relationships',{file_path:indexedDoc})
+  const {incoming} = await okf('graph_relationships',{file_path:empty})
+  if (!outgoing?.length && !incoming?.length && !requireHeaders) {
+    console.log('LIMIT: header edge absent in both graph directions. Read relationships in source.')
+    return
+  }
+  const forward = one(outgoing), reverse = one(incoming)
+  assert.equal(forward.target,empty)
+  assert.equal(reverse.source,indexedDoc)
+  for (const edge of [forward,reverse]) {
+    assert.equal(edge.relationship_key,'related')
+    assert.equal(edge.line,0)
+    assert.equal(readFileSync(join(root,doc),'utf8').split('\n')[edge.file_line-1],'  related: empty.md')
+  }
+  console.log('PASS: indexed empty document, header locations and inverse edge')
+}
 // code-intel returns zero-based source coordinates. Check the actual
 // declaration too, so an offset error cannot attach a nearby link.
 function checkReverseLink(lines, row) {
@@ -78,6 +111,7 @@ function one(items) {
   return items[0]
 }
 async function trace(okf,code) {
+  assert.equal((await okf('graph_concept',{file_path:indexedDoc})).file_path,indexedDoc)
   const refs = await okf('external_references',{expected_root:root,document:doc})
   const ref = one(refs.references.filter(r=>r.relation==='illustrated_by'))
   assert.deepEqual(ref,declaration)
@@ -91,7 +125,8 @@ async function trace(okf,code) {
   const result = await code('symbol_definition',{project_root:root,symbol:name,file})
   assert.equal(result.index_status,'fresh')
   assert.ok(!result.incomplete)
-  const def = one(result.definitions.filter(d=>resolve(root,d.file)===join(root,file)&&d.symbol_name===name))
+  const def = one(result.definitions.filter(d=>resolve(root,d.file)===join(root,file)&&
+    d.symbol_name===name && d.kind==='function'))
   const lines = readFileSync(join(root,file),'utf8').split('\n')
   checkReverseLink(lines, def.line)
   assert.equal(layer.instanceOf.file,join(root,'controls.elyx'))
@@ -106,11 +141,15 @@ async function trace(okf,code) {
 try {
   cli('--create','.')
   write('package.json','{"type":"module"}')
+  write('empty.md','---\ntype: Guide\ntitle: No external references\ndescription: Known empty control\ntags: [evaluation]\n---\nNo links.\n')
+  mkdirSync(join(root,'docs'))
   write(doc,`---
 type: Architecture
 title: Evaluation progress
 description: Main evaluation view
 tags: [evaluation]
+relationships:
+  related: empty.md
 external_refs:
   - relation: illustrated_by
     path: screen.elyx
@@ -132,10 +171,17 @@ secondary = frame : Controls.progress { left: 10px, top: 10px }
   write(path,screen)
   const okf = live ? await server(okfBin) : okfFixture
   const code = live ? await server(codeBin) : codeFixture
+  if (live) await checkDocuments(okf)
   const check = () => assert.equal(inspect('diagnostics',path).summary.total,0)
   const png = name => execFileSync(elyx,['render',path,'--ref',name,'-o','-'],{cwd:root})
   check()
   console.log(await trace(okf,code))
+  await assert.rejects(trace(async()=>({file_path:'other.md'}),code),/other.md/)
+  const oneWay = (name,args) => args.path ? {references:[]} : okfFixture(name)
+  await assert.rejects(trace(oneWay,code),/missing or ambiguous/)
+  for (const definitions of [[{...draw,kind:'interface'}],[draw,{...draw,line:9}]]) {
+    await assert.rejects(trace(okfFixture,async()=>({index_status:'fresh',definitions})),/missing or ambiguous/)
+  }
   const [link, signature] = readFileSync(join(root,source),'utf8').split('\n')
   assert.throws(()=>checkReverseLink([signature],0),/Missing or misplaced/)
   assert.throws(()=>checkReverseLink([link,'',signature],2),/Missing or misplaced/)

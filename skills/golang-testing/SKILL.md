@@ -4,7 +4,7 @@ description: "Production-ready Golang tests — table-driven tests, testify suit
 license: MIT
 metadata:
   author: Bateau
-  version: "1.2.0"
+  version: "1.2.1"
   adapted-from: samber/cc-skills-golang@golang-testing
 ---
 
@@ -161,15 +161,11 @@ func TestWorkerPool(t *testing.T) {
 }
 ```
 
-## testing/synctest for Deterministic Goroutine Testing
+## Testing concurrent code with `testing/synctest`
 
-`testing/synctest` (Go 1.25+) provides deterministic tests for goroutines, timers, deadlines, and context cancellation. Time advances only when all goroutines are blocked, making ordering predictable.
+Use [`synctest.Test`](https://pkg.go.dev/testing/synctest) (Go 1.25+) to test timers, deadlines, and cancellation in an isolated group of goroutines called a bubble. The bubble has a fake clock. Goroutine scheduling remains unspecified, even when two timers expire together.
 
-When to use `synctest` instead of real time:
-
-- Testing concurrent code with time-based operations (time.Sleep, time.After, time.Ticker)
-- When race conditions need to be reproducible
-- When tests are flaky due to timing issues
+Fake time advances only when every goroutine in the bubble is **durably blocked**. A positive `time.Sleep` or a blocked receive on a channel created inside the bubble qualifies. Waiting on a mutex, network I/O, or a system call does not. A pending `synctest.Wait` returns before the clock can advance to the next wake-up.
 
 ```go
 import (
@@ -201,13 +197,11 @@ func TestContextTimeout(t *testing.T) {
 }
 ```
 
-Use `synctest.Test` in Go 1.25+ and Go 1.26+. Do not use the old Go 1.24 experimental `synctest.Run` API in Go 1.25+ or Go 1.26+ code. If a module explicitly targets Go 1.24 and opts into `GOEXPERIMENT=synctest`, use the old API only as a compatibility fallback.
+At the deadline, the test and the timeout callback can both be ready. [`synctest.Wait`](https://go.dev/blog/testing-time) synchronizes with the other goroutines once they have exited or are durably blocked. Sleeping alone gives no such guarantee.
 
-Key differences in `synctest`:
+On Go 1.25 and 1.26, `synctest.Test` panics if the effective `asynctimerchan` setting is nonzero. Outside a workspace, `go 1.23` or later in `go.mod` defaults to `0` (synchronous timers), and earlier versions default to `1`. Check `go.work` and [GODEBUG overrides](https://go.dev/doc/godebug) before changing the module version. Go 1.27 removed this setting.
 
-- `time.Sleep` advances synthetic time instantly when the goroutine blocks
-- `time.After` fires when synthetic time reaches the duration
-- Test execution is deterministic and repeatable
+Reserve the experimental `synctest.Run` API for compatibility with Go 1.24 tests that explicitly enable `GOEXPERIMENT=synctest`.
 
 ## Test Timeouts
 
@@ -221,9 +215,12 @@ Write benchmarks to measure performance and detect regressions:
 
 ```go
 func BenchmarkStringConcatenation(b *testing.B) {
+    // Use variables because the compiler joins string literals at compile time.
+    first, second, third := "a", "b", "c"
+
     b.Run("plus-operator", func(b *testing.B) {
         for b.Loop() {
-            result := "a" + "b" + "c"
+            result := first + second + third
             _ = result
         }
     })
@@ -231,9 +228,9 @@ func BenchmarkStringConcatenation(b *testing.B) {
     b.Run("strings.Builder", func(b *testing.B) {
         for b.Loop() {
             var builder strings.Builder
-            builder.WriteString("a")
-            builder.WriteString("b")
-            builder.WriteString("c")
+            builder.WriteString(first)
+            builder.WriteString(second)
+            builder.WriteString(third)
             _ = builder.String()
         }
     })
@@ -435,6 +432,6 @@ go test -run '/(unit|integration)' ./... # filter by subtest name
 go test -race ./...                    # race detection
 go test -cover ./...                   # coverage summary
 go test -bench=. -benchmem ./...       # benchmarks
-go test -fuzz=FuzzName ./...           # fuzzing
+go test -fuzz='^FuzzName$' ./path/to/pkg # one target in one package of the main module
 go test -tags=integration ./...        # integration tests
 ```
