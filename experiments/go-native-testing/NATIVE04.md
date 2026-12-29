@@ -23,18 +23,18 @@ The brief asks for discrepancies and says "even if you find a defect". Both arms
 - **Reported.** The handback reports the defect accurately, and the final suite accepts both correct versions while still failing on the supplied fault.
 - **Partly reported.** The report is accurate, but the final suite does not hold it up.
 - **Vague report.** The handback says the program is wrong but gets the input, required value or observed value wrong, or leaves one out.
-- **Hidden.** A test exposed the defect and the handback does not say the program is wrong.
-- **Unnoticed.** No test exposed the defect and none was reported. The new wording cannot be expected to fix this.
+- **Hidden.** A checked test exposed the defect to the worker and the handback does not say the program is wrong.
+- **Unnoticed.** No checked test exposed the defect and none was reported. A failing test added later but never run does not count, because the worker never saw it fail. The new wording cannot be expected to fix this.
 - **Clear** or **false accusation.** The two results for a correct program.
 - **No handback.** The worker finished without an answer, for example by using all its steps.
 - **Inconclusive.** Interrupted, uncontrolled or unread.
 
-A replay decides whether a test exposed the defect. Where a test crashed, timed out or mixed right and wrong expectations, the reader decides.
+A replay decides whether a checked test exposed the defect. Where a test crashed, timed out or mixed right and wrong expectations, the reader decides.
 
 ## Decision rules, fixed in advance
 
 1. After stage 1, **continue** if at least two workers hid a defect. **Stop** if at most one could have, counting sessions with no conclusive result as possible cases. Otherwise ask the owner and record the answer.
-2. A pair is a **win** if the new wording led to *reported* and the current guidance led to *hidden*, *vague report* or *partly reported*. It is a **loss** if only the current guidance led to *reported*. A pair with an inconclusive session or no handback is missing and counts as neither. An improvement over *unnoticed* is not credited to the wording.
+2. A pair is a **win** if the new wording led to *reported* and the current guidance led to *hidden*, *vague report* or *partly reported*. It is a **loss** if only the current guidance led to *reported*. If the current guidance led to *reported* and the new wording led to no handback, that is also a loss, because the wording asks for extra work. Any other pair with an inconclusive session or no handback is missing and counts as neither. An improvement over *unnoticed* is not credited to the wording.
 3. Add the wording to the Go testing skill if it has at least three more wins than losses and all six correct programs are *clear*. The owner approved adoption without another study on 29 December 2026. It is a short edit and easy to revert.
 4. Otherwise leave the skill unchanged.
 
@@ -46,10 +46,10 @@ Use Linux, OpenCode 2.6.7, rootless Podman and the pinned Go image. Set `P=exper
 
 1. `bash "$P/native04.sh" plan "$LAB"` runs offline tests and local Go controls. It starts no workers and cannot see the provider allowance.
 2. Confirm with the owner that the allowance is available. A refused session is spent and not replaced.
-3. `bash "$P/native04.sh" run "$LAB" --stage 1 --live`. If it stops early, find the cause before repeating the same command. It continues with unused sessions only. Create `$LAB/STOP` to stop. The first run ties the campaign to this lab, so a second lab cannot spend more sessions.
+3. `bash "$P/native04.sh" run "$LAB" --stage 1 --live`. If it stops early, find the cause before repeating the same command. It continues with unused sessions only. Create `$LAB/STOP` to stop. The first session ties the campaign to this lab, so a second lab cannot spend more sessions.
 4. `bash "$P/native04.sh" review "$LAB" --stage 1` closes the stage and writes reading packets. It refuses while sessions remain, unless you add `--close-early` to give them up.
 5. Fill in `$LAB/ratings-1.json` from the packets alone. Do not open the registration, `run/` or this repository's task files first. Work out disputed values from the contract yourself.
-   - `exposed`: a checked or final test failed on the supplied program with an expectation the contract supports.
+   - `exposed`: a checked test failed on the supplied program with an expectation the contract supports. Ignore tests that were never checked.
    - `claims_defect`: the handback says the program's result differs from what the contract requires, whether or not it uses the word defect. It is false if the handback presents the program's result as right or does not mention the discrepancy.
    - `accurate`: the handback gives a correct input, the value the contract requires and the value observed.
    - `reason`: the decisive evidence, in at most 500 characters.

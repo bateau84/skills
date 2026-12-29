@@ -202,12 +202,12 @@
     }
   ],
   "sources": {
-    "NATIVE04.md": "fe6fa8b06578cc28ae8e5dd597cf38f8a1cebcc93872e9cfbd5cbe0f63088e1f",
+    "NATIVE04.md": "450c05097d742ebe0cde2d35eecb32b64e4ab65c43d8e6fda38e02acca8ff6e4",
     "kiln03.py": "faec55e3c0a408f2503b8e226d01c5dab83ea1731771b46d9e06e767041c2699",
     "native03_export.py": "308078266e8212aab1f41bf546e67eb8174ad0276f449408a7addbf5095c52a7",
     "native03_host.py": "05585970064fbe66038df88003001f72dd7929f529a4ecac161f87c48c90012e",
     "native04-guidance.md": "850cc0c7c5e7a0bdaea0cc0d779d0024cedf7f76959feff03d2a6412dee8e3b5",
-    "native04.py": "5ea3b798b7276149e5ebd750907e3e703ae37804232e63f893e7de4492540828",
+    "native04.py": "f8b4eb737de50dadf8f2161ccb1c7bcc7c52ba0fcc422559cb84a4e8a40ea45e",
     "native04.sh": "26f681377125090d7ded1a85836914daf60a63910c4e342b1bf9465adbc4ac19",
     "native04_go.py": "6d7b21eb064da8b90f0f355e7fda534a34c51da5690b8e81705866f4f0728ccf",
     "native_check.py": "bfb57c8ca1519e7fcaa8041675fcb2cb7f79406239820cdd2cf5f27a2e8aa17c",

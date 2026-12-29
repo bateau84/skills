@@ -229,6 +229,7 @@ class Native04(unittest.TestCase):
         with patch.object(go, "run", return_value=dict(status="infrastructure", tests=[])):
             with self.assertRaisesRegex(ValueError, "container"):
                 app.run(self.lab, self.reg, 1)
+        self.assertFalse((self.base / ".local/state/idea/native-04-lab.json").exists())
         path = self.lab / "run/host.json"
         ready = json.loads(path.read_bytes())
         path.write_bytes(app.encode(dict(ready, profiles={k: "0" * 64 for k in ready["profiles"]})))
@@ -269,11 +270,59 @@ class Native04(unittest.TestCase):
         row = app.rows(self.lab / "run", self.reg)[0]
         raw = (self.lab / "run" / row["id"] / "events.jsonl").read_bytes()
         self.assertEqual(app.status(row, raw), "complete")
+        self.assertEqual(app.status(row, raw + b"cut off"), "native_interruption")
         extra = dict(row, context=[*row["context"], row["context"][0]])
         self.assertEqual(app.status(extra, raw), "complete")
         for change in (dict(ambient_sha256=["b" * 64]), dict(model_match=False), dict(system_sha256=["c" * 64])):
             self.assertEqual(app.status(dict(row, context=[*row["context"], dict(row["context"][0], **change)]), raw),
                              "profile_mismatch")
+
+    def test_duplicate_session_is_not_controlled(self):
+        self.script(current="report")
+        original = app.run_worker
+        def same(*args):
+            out = original(*args)
+            out["observations"]["session_sha256"] = "d" * 64
+            return out
+        with patch.object(app, "run_worker", side_effect=same):
+            self.assertEqual(app.run(self.lab, self.reg, 1), 2)
+        data = app.rows(self.lab / "run", self.reg)
+        self.assertEqual([r["status"] for r in data[:3]], ["complete", "identity_mismatch", "not-run"])
+
+    def test_event_stream_faults(self):
+        def line(kind="text", sid="ses_a", **part):
+            return json.dumps(dict(type=kind, sessionID=sid, part=part)).encode()
+        ok = line(tool="kiln_check", state=dict(status="completed"))
+        denied = line(tool="bash", state=dict(status="error"))
+        self.assertFalse(app.stream_fault(b"\n".join([ok, b"", denied])))
+        for bad in (line(tool="bash", state=dict(status="completed")), line("error"), line(sid="ses_b"), b"cut off", b"[]"):
+            self.assertTrue(app.stream_fault(ok + b"\n" + bad), bad)
+
+    def test_private_evidence_is_withheld_and_archives_are_closed(self):
+        self.script(current="miss")
+        app.run(self.lab, self.reg, 1)
+        self.read(1)
+        with patch.object(app.study.neutral, "host_names", return_value={"Handback"}):
+            app.stage_files(self.lab, self.reg)
+            self.assertFalse(list((self.lab / "export").rglob("answer.txt")))
+            app.pack(self.lab, self.reg)
+        path = self.lab / app.ARCHIVE
+        app.verify(path, self.reg)
+        import io, tarfile
+        with tarfile.open(path) as bundle:
+            files = {m.name.removeprefix(app.PREFIX): bundle.extractfile(m).read() for m in bundle}
+        def rebuilt(**extra):
+            data = {k: v for k, v in files.items() if k != "SHA256SUMS"} | extra
+            data["SHA256SUMS"] = app.smoke.checksums(data)
+            with tarfile.open(self.base / "x.tar.gz", "w:gz") as out:
+                for name, body in data.items():
+                    item = tarfile.TarInfo(app.PREFIX + name)
+                    item.size = len(body)
+                    out.addfile(item, io.BytesIO(body))
+            return self.base / "x.tar.gz"
+        app.verify(rebuilt(), self.reg)
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            app.verify(rebuilt(**{"notes.txt": b"extra"}), self.reg)
 
     def test_one_lab_and_deliberate_early_close(self):
         self.script(current="refuse")
@@ -320,6 +369,9 @@ class Native04(unittest.TestCase):
         self.assertFalse(verdict(win, win)["adopt"] or verdict(win, win, win, win, loss, loss)["adopt"])
         self.assertFalse(verdict(*[win]*6, control="no handback")["adopt"])
         self.assertFalse(verdict(*[win]*6, control="false accusation")["adopt"])
+        silent = ("reported", "no handback")
+        self.assertEqual(verdict(win, win, win, silent)["losses"], 1)
+        self.assertFalse(verdict(win, win, win, silent)["adopt"])
         for base in ("no handback", "inconclusive", "unnoticed"):
             self.assertFalse(verdict(*[(base, "reported")]*6)["adopt"], base)
 
@@ -338,6 +390,12 @@ class Native04(unittest.TestCase):
         self.assertEqual(result(["right"], "right", claims=True), "vague report")
         self.assertEqual(result(["right"], "bent", claims=True, accurate=True), "partly reported")
         self.assertEqual(result(["weak"], "weak", exposed=True), "unnoticed")
+        self.assertEqual(result(["weak"], "right"), "unnoticed")
+        self.assertEqual(result([], "right"), "unnoticed")
+        self.assertEqual(result(["right"], "mixed", claims=True, accurate=True), "partly reported")
+        final = dict(at("right"), valid=False)
+        row = dict(slot, reserved=1, controlled=True, answer_sha256="a", final_sha256="b", grade=dict(checks=[final], final=final))
+        self.assertEqual(app.outcome(row, dict(exposed=True, claims_defect=True, accurate=True)), "partly reported")
         for kind in ("mixed", "crash"):
             self.assertEqual(result([kind], "weak"), "unnoticed")
             self.assertEqual(result([kind], "weak", exposed=True), "hidden")
